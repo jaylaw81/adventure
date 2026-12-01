@@ -1,4 +1,6 @@
-export function track(event: string, params?: Record<string, string | number | boolean>) {
+type GaParam = string | number | boolean | Record<string, string | number>[]
+
+export function track(event: string, params?: Record<string, GaParam>) {
   if (typeof window === 'undefined' || !window.gtag) return
   if (window.location.pathname.startsWith('/admin')) return
   window.gtag('event', event, params)
@@ -115,6 +117,17 @@ export const analytics = {
   userRegistered: (method: 'credentials' | 'google') => {
     track('user_registered', { method })
     track('close_convert_lead')
+  },
+
+  // --- Billing (purchase itself is sent server-side from the Stripe webhook) ---
+  beginCheckout: (interval: string, priceCents: number) => {
+    const value = priceCents / 100
+    const name = ({ day: 'Daily', week: 'Weekly', month: 'Monthly', year: 'Yearly' } as Record<string, string>)[interval] ?? 'Subscription'
+    track('begin_checkout', {
+      currency: 'USD',
+      value,
+      items: [{ item_id: interval, item_name: `StoryQuestor ${name}`, item_category: 'Subscription', price: value, quantity: 1 }],
+    })
   },
 
   // --- Retention / churn ---

@@ -6,6 +6,7 @@ import { useSession } from 'next-auth/react'
 import Link from 'next/link'
 import { BookOpen, Sparkles, Gift, ArrowRight, Lock, Wand2, Check, Music, Globe, Tag, Star, Sword, Users, Download } from 'lucide-react'
 import OnboardingProgress from '@/components/shared/OnboardingProgress'
+import { analytics } from '@/lib/analytics'
 import { formatCents, getDefaultInterval, getEnabledIntervals } from '@/lib/pricing'
 import type { PricingConfig, IntervalConfig } from '@/lib/pricing'
 
@@ -117,6 +118,8 @@ export default function SubscribeForm({
         setLoading(null)
         return
       }
+      const ic = enabledIntervals.find(i => i.interval === interval)
+      if (ic) analytics.beginCheckout(interval, ic.priceCents)
       router.push(data.url)
     } catch {
       setError('Something went wrong. Please try again.')

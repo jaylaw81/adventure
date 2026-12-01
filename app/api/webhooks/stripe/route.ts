@@ -5,6 +5,7 @@ import { stripe } from '@/lib/stripe'
 import { db } from '@/lib/db'
 import { users, friendInvites, subscriptionEvents } from '@/lib/schema'
 import { logFunnelEvent } from '@/lib/funnel'
+import { sendGaPurchase } from '@/lib/ga4Server'
 import { sendCheckoutReminderEmail, sendPaymentFailedEmail, sendCancellationEmail } from '@/lib/email'
 
 const CHECKOUT_REMINDER_COOLDOWN_MS = 30 * 86_400_000
@@ -171,6 +172,31 @@ export async function POST(req: Request) {
             unsubscribeToken: user.unsubscribeToken,
           }).catch(err => console.error('Cancellation email failed:', err))
         }
+        break
+      }
+
+      case 'invoice.paid': {
+        // GA4 ecommerce: first payment and each renewal → `purchase` (Drive online sales report)
+        const invoice = event.data.object as Stripe.Invoice
+        const subDetails = invoice.parent?.subscription_details
+        const gaClientId = subDetails?.metadata?.gaClientId
+        if (!subDetails || !gaClientId || invoice.amount_paid <= 0) break
+
+        const subscriptionId = typeof subDetails.subscription === 'string'
+          ? subDetails.subscription
+          : subDetails.subscription.id
+        const subscription = await stripe.subscriptions.retrieve(subscriptionId)
+
+        await sendGaPurchase({
+          clientId: gaClientId,
+          sessionId: subDetails.metadata?.gaSessionId ?? null,
+          transactionId: invoice.id,
+          valueCents: invoice.amount_paid,
+          currency: invoice.currency,
+          interval: subscription.items.data[0]?.price?.recurring?.interval ?? null,
+          billingReason: invoice.billing_reason ?? null,
+          paidAt: invoice.status_transitions?.paid_at ?? null,
+        })
         break
       }
 

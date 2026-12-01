@@ -7,6 +7,7 @@ import { users } from '@/lib/schema'
 import { stripe, SITE_URL } from '@/lib/stripe'
 import { getPricingConfig, getIntervalConfig, type BillingInterval } from '@/lib/pricing'
 import { logFunnelEvent } from '@/lib/funnel'
+import { gaIdsFromRequest } from '@/lib/ga4Server'
 
 export async function POST(req: Request) {
   try {
@@ -44,6 +45,10 @@ export async function POST(req: Request) {
     // are converted to a customer balance credit by the webhook once checkout completes.
     const pendingWeeks = user?.pendingFriendRewardWeeks ?? 0
 
+    // GA identifiers (consented visitors only) ride on the subscription so the webhook can
+    // report the first payment and every renewal to GA4 as purchases
+    const gaIds = gaIdsFromRequest(req)
+
     const checkoutSession = await stripe.checkout.sessions.create({
       mode: 'subscription',
       ...(user?.stripeCustomerId
@@ -65,6 +70,7 @@ export async function POST(req: Request) {
         interval,
         pendingFriendRewardWeeks: String(pendingWeeks),
       },
+      ...(gaIds ? { subscription_data: { metadata: { ...gaIds } } } : {}),
       allow_promotion_codes: true,
       success_url: `${SITE_URL}/?subscribed=1`,
       cancel_url: `${SITE_URL}/subscribe`,
