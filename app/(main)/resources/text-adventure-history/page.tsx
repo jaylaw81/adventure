@@ -1,8 +1,8 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
-import { Terminal, ArrowRight, Pencil } from 'lucide-react'
 import JsonLd from '@/components/JsonLd'
 import RelatedReading from '@/components/content/RelatedReading'
+import { ArticleHero, ClosingCta } from '@/components/marketing/Marketing'
 
 const SITE_URL = 'https://www.storyquestor.com'
 const PAGE_URL = `${SITE_URL}/resources/text-adventure-history`
@@ -70,29 +70,15 @@ export default function TextAdventureHistoryPage() {
       <JsonLd data={breadcrumbSchema} />
 
       {/* ── Hero ── */}
-      <section className="relative overflow-hidden px-6 pt-36 pb-20 -mt-16 text-center"
-        style={{ background: 'linear-gradient(135deg, #3d0d7e 0%, #1e1040 55%, #0f172a 100%)' }}>
-        <div className="absolute inset-0 pointer-events-none"
-          style={{ background: 'radial-gradient(ellipse at 50% 80%, rgba(124,58,237,0.25) 0%, transparent 65%)' }} />
-        <div className="relative max-w-3xl mx-auto">
-          <div className="inline-flex items-center gap-2 text-violet-300 text-sm font-medium px-4 py-1.5 rounded-full mb-6 border"
-            style={{ background: 'rgba(124,58,237,0.15)', borderColor: 'rgba(167,139,250,0.3)' }}>
-            <Terminal size={14} />
-            Resources
-          </div>
-          <h1 className="text-4xl sm:text-5xl font-extrabold text-white mb-5 leading-tight">
-            Text Adventure<br /><span className="text-amber-400">History</span>
-          </h1>
-          <p className="text-white/60 text-lg max-w-xl mx-auto">
-            No graphics, no fixed choices — just a cursor, a cave, and whatever you could think to type. The genre that made a computer feel like a co-author.
-          </p>
-        </div>
-      </section>
+      <ArticleHero
+        hub={{ href: '/resources', label: 'Resources' }}
+        title="A history of the text adventure"
+        deck={<>No graphics, no fixed choices — just a cursor, a cave, and whatever you could think to type. The genre that made a computer feel like a co-author.</>}
+      />
 
       {/* ── What makes it different ── */}
-      <section className="px-6 py-20 bg-white">
+      <section className="px-4 sm:px-6 py-12 sm:py-14 bg-white">
         <div className="max-w-3xl mx-auto">
-          <p className="text-xs font-semibold uppercase tracking-widest text-violet-500 mb-3">The Format</p>
           <h2 id="what-is-a-text-adventure" className="text-3xl font-extrabold mb-6" style={{ color: '#1e0a3c' }}>
             What Makes a Text Adventure Different
           </h2>
@@ -108,9 +94,8 @@ export default function TextAdventureHistoryPage() {
       </section>
 
       {/* ── Timeline ── */}
-      <section className="px-6 py-20" style={{ background: '#faf5ff' }}>
+      <section className="px-4 sm:px-6 py-12 sm:py-14 bg-white">
         <div className="max-w-3xl mx-auto">
-          <p className="text-xs font-semibold uppercase tracking-widest text-violet-500 mb-3">Timeline</p>
           <h2 id="timeline" className="text-3xl font-extrabold mb-10" style={{ color: '#1e0a3c' }}>
             From a Mainframe Cave to IFComp
           </h2>
@@ -132,9 +117,8 @@ export default function TextAdventureHistoryPage() {
       </section>
 
       {/* ── Infocom deep dive ── */}
-      <section className="px-6 py-20 bg-white">
+      <section className="px-4 sm:px-6 py-12 sm:py-14 bg-white">
         <div className="max-w-3xl mx-auto">
-          <p className="text-xs font-semibold uppercase tracking-widest text-amber-600 mb-3">Case Study</p>
           <h2 id="infocom" className="text-3xl font-extrabold mb-6" style={{ color: '#1e0a3c' }}>
             Infocom: Prose as the Special Effect
           </h2>
@@ -150,9 +134,8 @@ export default function TextAdventureHistoryPage() {
       </section>
 
       {/* ── Legacy ── */}
-      <section className="px-6 py-20" style={{ background: 'linear-gradient(135deg, #1a1025 0%, #0f172a 100%)' }}>
+      <section className="px-4 sm:px-6 py-12 sm:py-14 bg-white" style={{ background: 'linear-gradient(135deg, #1a1025 0%, #0f172a 100%)' }}>
         <div className="max-w-3xl mx-auto">
-          <p className="text-xs font-semibold uppercase tracking-widest text-amber-400 mb-3">Legacy</p>
           <h2 id="legacy" className="text-2xl sm:text-3xl font-extrabold text-white mb-6">
             A Hobbyist Genre That Never Actually Died
           </h2>
@@ -168,7 +151,7 @@ export default function TextAdventureHistoryPage() {
       </section>
 
       {/* ── Related reading ── */}
-      <section className="px-6 py-20 bg-white">
+      <section className="px-4 sm:px-6 py-12 sm:py-14 bg-white">
         <div className="max-w-5xl mx-auto">
           <RelatedReading
             heading="Keep Reading"
@@ -183,26 +166,11 @@ export default function TextAdventureHistoryPage() {
       </section>
 
       {/* ── CTA ── */}
-      <section className="relative overflow-hidden px-6 py-20 text-center bg-white border-t border-gray-100">
-        <div className="max-w-2xl mx-auto">
-          <h2 className="text-3xl sm:text-4xl font-extrabold text-gray-900 mb-4">You don&apos;t need a parser to branch a story today</h2>
-          <p className="text-gray-500 text-base mb-10 max-w-lg mx-auto">
-            StoryQuestor gives you a free visual canvas to build branching stories — connect scenes with a drag, no typed commands required.
-          </p>
-          <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
-            <Link href="/sign-up"
-              className="w-full sm:w-auto flex items-center justify-center gap-2 px-7 py-3.5 rounded-xl text-base font-semibold text-white hover:brightness-110 shadow-lg transition-all hover:scale-105"
-              style={{ background: 'linear-gradient(135deg, #7c3aed, #6d28d9)' }}>
-              <Pencil size={16} />
-              Start writing free
-            </Link>
-            <Link href="/resources"
-              className="w-full sm:w-auto flex items-center justify-center gap-2 px-7 py-3.5 rounded-xl text-base font-semibold text-gray-700 border border-gray-200 hover:bg-gray-50 transition-colors">
-              More resources <ArrowRight size={15} />
-            </Link>
-          </div>
-        </div>
-      </section>
+      <ClosingCta
+        heading="You don&apos;t need a parser to branch a story today"
+        body="StoryQuestor gives you a free visual canvas to build branching stories — connect scenes with a drag, no typed commands required."
+        secondary={{ href: '/resources', label: 'More resources' }}
+      />
     </div>
   )
 }

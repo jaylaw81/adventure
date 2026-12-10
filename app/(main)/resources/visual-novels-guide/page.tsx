@@ -1,8 +1,9 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
-import { Film, ArrowRight, Pencil, Music, Image as ImageIcon, GitBranch, Users2 } from 'lucide-react'
+import { Music, Image as ImageIcon, GitBranch, Users2 } from 'lucide-react'
 import JsonLd from '@/components/JsonLd'
 import RelatedReading from '@/components/content/RelatedReading'
+import { ArticleHero, ClosingCta } from '@/components/marketing/Marketing'
 
 const SITE_URL = 'https://www.storyquestor.com'
 const PAGE_URL = `${SITE_URL}/resources/visual-novels-guide`
@@ -81,29 +82,15 @@ export default function VisualNovelsGuidePage() {
       <JsonLd data={faqSchema} />
 
       {/* ── Hero ── */}
-      <section className="relative overflow-hidden px-6 pt-36 pb-20 -mt-16 text-center"
-        style={{ background: 'linear-gradient(135deg, #3d0d7e 0%, #1e1040 55%, #0f172a 100%)' }}>
-        <div className="absolute inset-0 pointer-events-none"
-          style={{ background: 'radial-gradient(ellipse at 50% 80%, rgba(124,58,237,0.25) 0%, transparent 65%)' }} />
-        <div className="relative max-w-3xl mx-auto">
-          <div className="inline-flex items-center gap-2 text-violet-300 text-sm font-medium px-4 py-1.5 rounded-full mb-6 border"
-            style={{ background: 'rgba(124,58,237,0.15)', borderColor: 'rgba(167,139,250,0.3)' }}>
-            <Film size={14} />
-            Resources
-          </div>
-          <h1 className="text-4xl sm:text-5xl font-extrabold text-white mb-5 leading-tight">
-            The Visual Novel<br /><span className="text-amber-400">Guide</span>
-          </h1>
-          <p className="text-white/60 text-lg max-w-xl mx-auto">
-            Branching narrative dressed as a slideshow with a soundtrack — one of interactive fiction&apos;s most visually distinctive branches.
-          </p>
-        </div>
-      </section>
+      <ArticleHero
+        hub={{ href: '/resources', label: 'Resources' }}
+        title="The visual novel guide"
+        deck={<>Branching narrative dressed as a slideshow with a soundtrack — one of interactive fiction&apos;s most visually distinctive branches.</>}
+      />
 
       {/* ── Definition ── */}
-      <section className="px-6 py-20 bg-white">
+      <section className="px-4 sm:px-6 py-12 sm:py-14 bg-white">
         <div className="max-w-3xl mx-auto">
-          <p className="text-xs font-semibold uppercase tracking-widest text-violet-500 mb-3">Definition</p>
           <h2 id="definition" className="text-3xl font-extrabold mb-6" style={{ color: '#1e0a3c' }}>
             What Is a Visual Novel?
           </h2>
@@ -119,18 +106,15 @@ export default function VisualNovelsGuidePage() {
       </section>
 
       {/* ── Anatomy ── */}
-      <section className="px-6 py-20" style={{ background: '#faf5ff' }}>
+      <section className="px-4 sm:px-6 py-12 sm:py-14 bg-white">
         <div className="max-w-5xl mx-auto">
-          <p className="text-xs font-semibold uppercase tracking-widest text-violet-500 mb-3">Anatomy</p>
           <h2 id="anatomy" className="text-3xl font-extrabold mb-10" style={{ color: '#1e0a3c' }}>
             The Four Pieces That Define the Format
           </h2>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-10 gap-y-4">
             {ANATOMY.map(a => (
-              <div key={a.title} className="rounded-2xl border border-violet-100 bg-white p-6">
-                <div className="w-10 h-10 rounded-xl bg-violet-100 border border-violet-200 flex items-center justify-center mb-4">
-                  <a.icon size={18} className="text-violet-600" />
-                </div>
+              <div key={a.title} className="border-t border-gray-200 pt-5 pb-3">
+                <a.icon size={20} className="text-violet-600 mb-3" aria-hidden />
                 <h3 className="text-base font-bold mb-2" style={{ color: '#1e0a3c' }}>{a.title}</h3>
                 <p className="text-sm text-gray-600 leading-relaxed">{a.body}</p>
               </div>
@@ -140,9 +124,8 @@ export default function VisualNovelsGuidePage() {
       </section>
 
       {/* ── Origins ── */}
-      <section className="px-6 py-20 bg-white">
+      <section className="px-4 sm:px-6 py-12 sm:py-14 bg-white">
         <div className="max-w-3xl mx-auto">
-          <p className="text-xs font-semibold uppercase tracking-widest text-amber-600 mb-3">Origins</p>
           <h2 id="origins" className="text-3xl font-extrabold mb-6" style={{ color: '#1e0a3c' }}>
             A Japanese Answer to the Same 1976 Idea
           </h2>
@@ -158,9 +141,8 @@ export default function VisualNovelsGuidePage() {
       </section>
 
       {/* ── Global spread ── */}
-      <section className="px-6 py-20" style={{ background: 'linear-gradient(135deg, #1a1025 0%, #0f172a 100%)' }}>
+      <section className="px-4 sm:px-6 py-12 sm:py-14 bg-white" style={{ background: 'linear-gradient(135deg, #1a1025 0%, #0f172a 100%)' }}>
         <div className="max-w-3xl mx-auto">
-          <p className="text-xs font-semibold uppercase tracking-widest text-amber-400 mb-3">Going Global</p>
           <h2 id="global-spread" className="text-2xl sm:text-3xl font-extrabold text-white mb-6">
             From Niche Import to Global Digital Storefronts
           </h2>
@@ -176,7 +158,7 @@ export default function VisualNovelsGuidePage() {
       </section>
 
       {/* ── Related reading ── */}
-      <section className="px-6 py-20 bg-white">
+      <section className="px-4 sm:px-6 py-12 sm:py-14 bg-white">
         <div className="max-w-5xl mx-auto">
           <RelatedReading
             heading="Keep Reading"
@@ -191,26 +173,11 @@ export default function VisualNovelsGuidePage() {
       </section>
 
       {/* ── CTA ── */}
-      <section className="relative overflow-hidden px-6 py-20 text-center bg-white border-t border-gray-100">
-        <div className="max-w-2xl mx-auto">
-          <h2 className="text-3xl sm:text-4xl font-extrabold text-gray-900 mb-4">Pair your story with art and sound</h2>
-          <p className="text-gray-500 text-base mb-10 max-w-lg mx-auto">
-            StoryQuestor lets you generate scene illustrations and attach ambient sound to any scene — no external tools required.
-          </p>
-          <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
-            <Link href="/sign-up"
-              className="w-full sm:w-auto flex items-center justify-center gap-2 px-7 py-3.5 rounded-xl text-base font-semibold text-white hover:brightness-110 shadow-lg transition-all hover:scale-105"
-              style={{ background: 'linear-gradient(135deg, #7c3aed, #6d28d9)' }}>
-              <Pencil size={16} />
-              Start writing free
-            </Link>
-            <Link href="/resources"
-              className="w-full sm:w-auto flex items-center justify-center gap-2 px-7 py-3.5 rounded-xl text-base font-semibold text-gray-700 border border-gray-200 hover:bg-gray-50 transition-colors">
-              More resources <ArrowRight size={15} />
-            </Link>
-          </div>
-        </div>
-      </section>
+      <ClosingCta
+        heading="Pair your story with art and sound"
+        body="StoryQuestor lets you generate scene illustrations and attach ambient sound to any scene — no external tools required."
+        secondary={{ href: '/resources', label: 'More resources' }}
+      />
     </div>
   )
 }

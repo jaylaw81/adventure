@@ -1,8 +1,9 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
-import { Drama, Pencil, ArrowRight, Ghost, Search, HeartHandshake, Swords, Rocket, GraduationCap } from 'lucide-react'
+import { ArrowRight, Ghost, Search, HeartHandshake, Swords, Rocket, GraduationCap } from 'lucide-react'
 import JsonLd from '@/components/JsonLd'
 import RelatedReading from '@/components/content/RelatedReading'
+import { ArticleHero, ClosingCta } from '@/components/marketing/Marketing'
 
 const SITE_URL = 'https://www.storyquestor.com'
 const PAGE_URL = `${SITE_URL}/guide/interactive-fiction-genres`
@@ -93,29 +94,15 @@ export default function InteractiveFictionGenresPage() {
       <JsonLd data={breadcrumbSchema} />
 
       {/* ── Hero ── */}
-      <section className="relative overflow-hidden px-6 pt-36 pb-16 -mt-16 text-center"
-        style={{ background: 'linear-gradient(135deg, #3d0d7e 0%, #1e1040 55%, #0f172a 100%)' }}>
-        <div className="absolute inset-0 pointer-events-none"
-          style={{ background: 'radial-gradient(ellipse at 50% 80%, rgba(245,158,11,0.15) 0%, transparent 65%)' }} />
-        <div className="relative max-w-3xl mx-auto">
-          <div className="inline-flex items-center gap-2 text-amber-300 text-sm font-medium px-4 py-1.5 rounded-full mb-6 border"
-            style={{ background: 'rgba(245,158,11,0.12)', borderColor: 'rgba(245,158,11,0.3)' }}>
-            <Drama size={14} />
-            Guide
-          </div>
-          <h1 className="text-4xl sm:text-5xl font-extrabold text-white mb-5 leading-tight">
-            Interactive Fiction<br /><span className="text-amber-400">Genres</span>
-          </h1>
-          <p className="text-white/60 text-lg max-w-xl mx-auto">
-            Genre doesn&apos;t just flavor a branching story — it changes which structural patterns and choice mechanics actually work.
-          </p>
-        </div>
-      </section>
+      <ArticleHero
+        hub={{ href: '/guide', label: 'Writing guide' }}
+        title="Interactive fiction genres"
+        deck={<>Genre doesn&apos;t just flavor a branching story — it changes which structural patterns and choice mechanics actually work.</>}
+      />
 
       {/* ── Intro ── */}
-      <section className="px-6 py-20 bg-white">
+      <section className="px-4 sm:px-6 py-12 sm:py-14 bg-white">
         <div className="max-w-3xl mx-auto">
-          <p className="text-xs font-semibold uppercase tracking-widest text-amber-600 mb-3">Why Genre Matters Structurally</p>
           <h2 id="genre-and-structure" className="text-3xl font-extrabold mb-6" style={{ color: '#1e0a3c' }}>
             Genre Conventions Shape How Readers Expect Choices to Work
           </h2>
@@ -131,13 +118,13 @@ export default function InteractiveFictionGenresPage() {
       </section>
 
       {/* ── Genre grid ── */}
-      <section className="px-6 py-20" style={{ background: '#faf5ff' }}>
+      <section className="px-4 sm:px-6 py-12 sm:py-14 bg-white">
         <div className="max-w-5xl mx-auto">
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-10 gap-y-4">
             {GENRES.map(g => {
               const c = COLOR_MAP[g.color]
               return (
-                <div key={g.name} className={`rounded-2xl border p-6 ${c.ring}`}>
+                <div key={g.name} className="border-t border-gray-200 pt-5 pb-3">
                   <div className="flex items-center gap-3 mb-3">
                     <g.icon size={20} className={c.icon} />
                     <h3 className="text-base font-bold" style={{ color: '#1e0a3c' }}>{g.name}</h3>
@@ -151,9 +138,8 @@ export default function InteractiveFictionGenresPage() {
       </section>
 
       {/* ── World Builder callout ── */}
-      <section className="px-6 py-20" style={{ background: 'linear-gradient(135deg, #1a1025 0%, #0f172a 100%)' }}>
+      <section className="px-4 sm:px-6 py-12 sm:py-14 bg-white" style={{ background: 'linear-gradient(135deg, #1a1025 0%, #0f172a 100%)' }}>
         <div className="max-w-3xl mx-auto">
-          <p className="text-xs font-semibold uppercase tracking-widest text-amber-400 mb-3">Making It Concrete</p>
           <h2 id="genre-mechanics" className="text-2xl sm:text-3xl font-extrabold text-white mb-6">
             Genres That Lean on Stats Need Stats
           </h2>
@@ -169,7 +155,7 @@ export default function InteractiveFictionGenresPage() {
       </section>
 
       {/* ── Explore link ── */}
-      <section className="px-6 py-16 bg-white">
+      <section className="px-4 sm:px-6 py-12 sm:py-14 bg-white">
         <div className="max-w-3xl mx-auto text-center">
           <p className="text-sm text-gray-500 mb-4">Curious what these genres look like in finished stories?</p>
           <Link
@@ -183,7 +169,7 @@ export default function InteractiveFictionGenresPage() {
       </section>
 
       {/* ── Related reading ── */}
-      <section className="px-6 py-20" style={{ background: '#faf5ff' }}>
+      <section className="px-4 sm:px-6 py-12 sm:py-14 bg-white">
         <div className="max-w-5xl mx-auto">
           <RelatedReading
             heading="Continue the Series"
@@ -198,25 +184,11 @@ export default function InteractiveFictionGenresPage() {
       </section>
 
       {/* ── CTA ── */}
-      <section className="relative overflow-hidden px-6 py-20 text-center bg-white border-t border-gray-100">
-        <div className="max-w-2xl mx-auto">
-          <h2 className="text-3xl sm:text-4xl font-extrabold text-gray-900 mb-4">Write in your genre, your way</h2>
-          <p className="text-gray-500 text-base mb-10 max-w-lg mx-auto">
-            StoryQuestor supports everything from pure prose branching to full RPG-style stats and combat.
-          </p>
-          <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
-            <Link href="/sign-up"
-              className="w-full sm:w-auto flex items-center justify-center gap-2 px-7 py-3.5 rounded-xl text-base font-semibold text-gray-900 bg-amber-500 hover:bg-amber-600 shadow-lg transition-all hover:scale-105">
-              <Pencil size={16} />
-              Start writing free
-            </Link>
-            <Link href="/guide"
-              className="w-full sm:w-auto flex items-center justify-center gap-2 px-7 py-3.5 rounded-xl text-base font-semibold text-gray-700 border border-gray-200 hover:bg-gray-50 transition-colors">
-              More writing guides <ArrowRight size={15} />
-            </Link>
-          </div>
-        </div>
-      </section>
+      <ClosingCta
+        heading="Write in your genre, your way"
+        body="StoryQuestor supports everything from pure prose branching to full RPG-style stats and combat."
+        secondary={{ href: '/guide', label: 'More writing guides' }}
+      />
     </div>
   )
 }

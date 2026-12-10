@@ -4,6 +4,7 @@ import { ExternalLink, BookOpen, Pencil } from 'lucide-react'
 import JsonLd from '@/components/JsonLd'
 import TimelineScroller from '@/components/cyoa/TimelineScroller'
 import RelatedReading from '@/components/content/RelatedReading'
+import { ArticleHero } from '@/components/marketing/Marketing'
 
 const SITE_URL = 'https://www.storyquestor.com'
 const PAGE_URL = `${SITE_URL}/resources/choose-your-own-adventure-history`
@@ -236,45 +237,15 @@ export default function CYOAHistoryPage() {
       <JsonLd data={breadcrumbSchema} />
 
       {/* ── Hero ── */}
-      <section
-        className="relative overflow-hidden px-6 pt-36 pb-20 -mt-16 text-center"
-        style={{ background: 'linear-gradient(135deg, #3d0d7e 0%, #1e1040 55%, #0f172a 100%)' }}
-      >
-        <div className="absolute inset-0 pointer-events-none"
-          style={{ background: 'radial-gradient(ellipse at 50% 80%, rgba(124,58,237,0.25) 0%, transparent 65%)' }} />
-        <div className="relative max-w-3xl mx-auto">
-          <div className="inline-flex items-center gap-2 text-amber-300 text-sm font-medium px-4 py-1.5 rounded-full mb-6 border"
-            style={{ background: 'rgba(245,158,11,0.12)', borderColor: 'rgba(245,158,11,0.3)' }}>
-            <BookOpen size={14} />
-            The Original Series
-          </div>
-          <h1 className="text-4xl sm:text-5xl font-extrabold text-white mb-5 leading-tight">
-            Choose Your Own<br />
-            <span className="text-amber-400">Adventure</span>
-          </h1>
-          <p className="text-white/60 text-lg max-w-xl mx-auto mb-8">
-            The book series that put readers in charge of the story — 184 books, 250 million copies sold, and a generation that never forgot the thrill of turning to page 47.
-          </p>
-          <div className="flex flex-wrap items-center justify-center gap-8 text-center">
-            {[
-              { num: '184', label: 'Original books' },
-              { num: '250M+', label: 'Copies sold' },
-              { num: '38', label: 'Languages' },
-              { num: '1979', label: 'Series launched' },
-            ].map(({ num, label }) => (
-              <div key={label}>
-                <p className="text-3xl font-extrabold text-amber-400">{num}</p>
-                <p className="text-xs text-white/40 mt-0.5 uppercase tracking-wider">{label}</p>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
+      <ArticleHero
+        hub={{ href: '/resources', label: 'Resources' }}
+        title="Choose Your Own Adventure: the series that handed readers the plot"
+        deck={<>The book series that put readers in charge of the story — 184 books, 250 million copies sold, and a generation that never forgot the thrill of turning to page 47.</>}
+      />
 
       {/* ── Origin Story ── */}
-      <section className="px-6 py-20 bg-white">
+      <section className="px-4 sm:px-6 py-12 sm:py-14 bg-white">
         <div className="max-w-3xl mx-auto">
-          <p className="text-xs font-semibold uppercase tracking-widest text-amber-500 mb-3">Origin</p>
           <h2 id="origin" className="text-3xl font-extrabold mb-6" style={{ color: '#1e0a3c' }}>
             A Bedtime Story That Changed Everything
           </h2>
@@ -299,9 +270,8 @@ export default function CYOAHistoryPage() {
       <TimelineScroller entries={TIMELINE} />
 
       {/* ── Featured Books ── */}
-      <section className="px-6 py-20 bg-white">
+      <section className="px-4 sm:px-6 py-12 sm:py-14 bg-white">
         <div className="max-w-5xl mx-auto">
-          <p className="text-xs font-semibold uppercase tracking-widest text-amber-500 mb-3">The Books</p>
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-3">
             <h2 id="books" className="text-3xl font-extrabold" style={{ color: '#1e0a3c' }}>
               Iconic Titles to Read (or Re-Read)
@@ -369,9 +339,8 @@ export default function CYOAHistoryPage() {
       </section>
 
       {/* ── The Authors ── */}
-      <section className="px-6 py-20" style={{ background: '#faf5ff' }}>
+      <section className="px-4 sm:px-6 py-12 sm:py-14 bg-white">
         <div className="max-w-5xl mx-auto">
-          <p className="text-xs font-semibold uppercase tracking-widest text-violet-500 mb-3">The Creators</p>
           <h2 id="authors" className="text-3xl font-extrabold mb-10" style={{ color: '#1e0a3c' }}>
             Edward Packard & R.A. Montgomery
           </h2>
@@ -420,9 +389,8 @@ export default function CYOAHistoryPage() {
       </section>
 
       {/* ── Legacy ── */}
-      <section className="px-6 py-20" style={{ background: 'linear-gradient(135deg, #1a1025 0%, #0f172a 100%)' }}>
+      <section className="px-4 sm:px-6 py-12 sm:py-14 bg-white" style={{ background: 'linear-gradient(135deg, #1a1025 0%, #0f172a 100%)' }}>
         <div className="max-w-3xl mx-auto">
-          <p className="text-xs font-semibold uppercase tracking-widest text-amber-400 mb-3">Legacy</p>
           <h2 id="legacy" className="text-3xl font-extrabold text-white mb-6">
             The Idea That Didn&apos;t End in 1998
           </h2>
@@ -459,7 +427,7 @@ export default function CYOAHistoryPage() {
       </section>
 
       {/* ── Related reading ── */}
-      <section className="px-6 py-20 bg-white">
+      <section className="px-4 sm:px-6 py-12 sm:py-14 bg-white">
         <div className="max-w-5xl mx-auto">
           <RelatedReading
             heading="Keep Reading"

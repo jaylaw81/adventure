@@ -3,6 +3,7 @@ import { getServerSession } from 'next-auth'
 import { authOptions } from '@/lib/auth'
 import LandingPage from '@/components/home/LandingPage'
 import Dashboard from '@/components/home/Dashboard'
+import { getShowcase } from '@/lib/showcase'
 
 const SITE_URL = 'https://www.storyquestor.com'
 
@@ -13,5 +14,7 @@ export const metadata: Metadata = {
 
 export default async function HomePage() {
   const session = await getServerSession(authOptions)
-  return session?.user ? <Dashboard /> : <LandingPage />
+  if (session?.user) return <Dashboard />
+  const art = await getShowcase(['dragon', 'owl', 'sunrise'])
+  return <LandingPage art={art} />
 }

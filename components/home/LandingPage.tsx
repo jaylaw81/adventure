@@ -3,12 +3,13 @@
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import Image from 'next/image'
-import {
-  BookOpen, GitBranch,
-  Sparkles, ArrowRight, Check, Play, ChevronRight, BookMarked, Clock
-} from 'lucide-react'
+import { ArrowRight, Check, BookMarked, GitBranch } from 'lucide-react'
 import { analytics } from '@/lib/analytics'
 import type { PricingConfig } from '@/lib/pricing'
+import type { ShowcaseImage } from '@/lib/showcase'
+import {
+  INK_BG, GradientButton, TextLink, StoryArt, Section, Steps, FeatureList, ClosingCta,
+} from '@/components/marketing/Marketing'
 
 type LatestPost = {
   slug: string
@@ -168,61 +169,33 @@ function HeroStoryViz() {
   )
 }
 
-function ReaderMockup() {
-  return (
-    <div aria-hidden="true" className="relative mx-auto w-72 rounded-[2rem] overflow-hidden shadow-2xl border-4 border-violet-200"
-      style={{ background: '#faf5ff' }}>
-      {/* Phone notch */}
-      <div className="h-7 flex items-center justify-center" style={{ background: '#2d0b69' }}>
-        <div className="w-20 h-3.5 rounded-full" style={{ background: '#1a1040' }} />
-      </div>
-      {/* Story content */}
-      <div className="px-5 py-5" style={{ background: '#faf5ff' }}>
-        <div className="flex items-center gap-2 mb-4">
-          <div className="text-xs text-violet-400 font-medium">Chapter 2</div>
-          <ChevronRight size={12} className="text-violet-300" />
-          <div className="text-xs text-violet-400">The Crossroads</div>
-        </div>
-        {/* Scene image placeholder */}
-        <div className="w-full h-28 rounded-xl mb-4 overflow-hidden relative"
-          style={{ background: 'linear-gradient(135deg, #2d0b69, #1a1040)' }}>
-          <div className="absolute inset-0 flex items-center justify-center opacity-30">
-            <div className="w-16 h-16 rounded-full border-2 border-violet-400 flex items-center justify-center">
-              <Sparkles size={24} className="text-violet-400" />
-            </div>
-          </div>
-          <div className="absolute bottom-2 right-2 text-xs text-white/40 bg-black/30 px-2 py-0.5 rounded">Scene image</div>
-        </div>
-        <p className="text-sm leading-relaxed mb-5" style={{ color: '#1e0a3c' }}>
-          The old wizard gestures toward two glowing portals. &ldquo;Choose wisely — each path leads to a different fate.&rdquo;
-        </p>
-        <div className="flex flex-col gap-2.5">
-          <button tabIndex={-1} className="w-full text-left px-4 py-2.5 rounded-xl border-2 border-violet-400 text-sm font-medium flex items-center justify-between"
-            style={{ background: '#f5f3ff', color: '#5b21b6' }}>
-            Step through the golden portal
-            <ArrowRight size={14} className="text-violet-500" />
-          </button>
-          <button tabIndex={-1} className="w-full text-left px-4 py-2.5 rounded-xl border border-violet-100 bg-white text-sm font-medium text-violet-700 flex items-center justify-between">
-            Take the silver portal
-            <ArrowRight size={14} className="text-violet-300" />
-          </button>
-          <button tabIndex={-1} className="w-full text-left px-4 py-2.5 rounded-xl border border-violet-100 bg-white text-sm font-medium text-violet-700 flex items-center justify-between">
-            Refuse both and walk away
-            <ArrowRight size={14} className="text-violet-300" />
-          </button>
-        </div>
-      </div>
-      {/* Phone home bar */}
-      <div className="py-2 flex justify-center border-t border-violet-100" style={{ background: '#faf5ff' }}>
-        <div className="w-24 h-1 rounded-full bg-violet-200" />
-      </div>
-    </div>
-  )
-}
-
 /* ── Landing Page ────────────────────────────────────────────────── */
 
-export default function LandingPage() {
+const STEPS = [
+  { title: 'Map it on the canvas', body: 'Drag scenes onto an infinite canvas and connect them with choices. You can see every branch, and every dead end, at a glance.' },
+  { title: 'Write and illustrate', body: 'Write each scene, then generate a cinematic image for it. No design skills needed.' },
+  { title: 'Publish and share', body: 'Publish with one click and share the link. Readers play through every branch and hunt for every ending.' },
+]
+
+const FEATURES = [
+  { title: 'World Builder', body: 'RPG-style adventures with a cast of heroes and foes. Attributes like HP, Gold and Strength shift with every choice, and foe encounters bring turn-based combat.' },
+  { title: 'Chapters', body: 'Break long stories into chapters, each with its own scenes, branches and a "Next chapter" transition.' },
+  { title: 'Dead-end checks', body: 'Built-in validation catches scenes with nowhere to go before your readers find them.' },
+  { title: 'Audience controls', body: 'Set age ratings and genre tags so the right readers find the right story.' },
+  { title: 'Ratings and reviews', body: 'Readers rate and review the endings they reach, so good stories rise on Explore.' },
+  { title: 'Free to read', body: 'Reading and browsing are always free, on any device, with no account needed.' },
+]
+
+const READER_POINTS = [
+  'A clean, distraction-free reading layout',
+  'Scene illustrations for every moment',
+  'Live character stats in World Builder stories',
+  'Turn-based combat with items and abilities',
+  'Ratings and reviews at every ending',
+  'Works on phone, tablet and desktop',
+]
+
+export default function LandingPage({ art = [] }: { art?: ShowcaseImage[] }) {
   const { amount: minPrice, interval: minInterval, trialDays } = usePricingText()
   const [latestPost, setLatestPost] = useState<LatestPost | null>(null)
 
@@ -238,295 +211,111 @@ export default function LandingPage() {
 
       {/* ── Hero ── */}
       {/* -mt-16 pulls the hero behind the transparent sticky header (h-16 = 64px) */}
-      <section className="relative overflow-hidden px-6 pt-36 pb-20 sm:pt-44 sm:pb-28 -mt-16"
-        style={{ background: 'linear-gradient(155deg, #160b30 0%, #0e1428 52%, #090d1c 100%)' }}>
-
-        {/* Atmospheric depth layers */}
-        <div className="absolute inset-0 pointer-events-none" style={{
-          background: 'radial-gradient(ellipse at 20% 55%, rgba(124,58,237,0.22) 0%, transparent 55%)',
-        }} />
-        <div className="absolute inset-0 pointer-events-none" style={{
-          background: 'radial-gradient(ellipse at 80% 20%, rgba(245,158,11,0.08) 0%, transparent 48%)',
-        }} />
-
-        <div className="relative max-w-6xl mx-auto">
-          <div className="flex flex-col lg:flex-row items-center gap-12 lg:gap-20">
-            {/* Left: copy */}
-            <div className="flex-1 text-center lg:text-left" style={{
-              animation: 'hero-rise 0.75s cubic-bezier(0.22,1,0.36,1) 0.05s both',
-            }}>
-              <h1
-                className="font-extrabold text-white mb-5 leading-[1.08]"
-                style={{
-                  fontSize: 'clamp(2.25rem, 3.5vw + 1.25rem, 4.75rem)',
-                  letterSpacing: '-0.025em',
-                  textWrap: 'balance',
-                }}
-              >
-                Create Stories Where Every Choice Matters
-              </h1>
-              <p className="text-lg sm:text-xl mb-4 max-w-lg" style={{ color: 'rgba(255,255,255,0.55)', lineHeight: '1.6' }}>
-                Design branching adventures on a visual canvas — from classic choose-your-own stories to full RPG worlds with characters and combat.
-              </p>
-              <p className="text-sm mb-8 max-w-lg" style={{ color: 'rgba(167,139,250,0.6)' }}>
-                {trialDays > 0
-                  ? 'Free to start — no credit card required.'
-                  : `Start today — plans start at just ${minPrice}/${minInterval}.`}
-              </p>
-              <div className="flex flex-col sm:flex-row items-center justify-center lg:justify-start gap-4">
-                <Link
-                  href="/sign-up"
-                  onClick={() => analytics.landingSignInClicked('hero')}
-                  className="w-full sm:w-auto flex items-center justify-center gap-2 px-7 py-3.5 rounded-xl text-base font-semibold text-white transition-all"
-                  style={{
-                    background: '#7c3aed',
-                    boxShadow: '0 4px 20px rgba(124,58,237,0.4)',
-                  }}
-                  onMouseEnter={e => {
-                    (e.currentTarget as HTMLAnchorElement).style.boxShadow = '0 6px 28px rgba(124,58,237,0.6)'
-                    ;(e.currentTarget as HTMLAnchorElement).style.transform = 'translateY(-2px)'
-                  }}
-                  onMouseLeave={e => {
-                    (e.currentTarget as HTMLAnchorElement).style.boxShadow = '0 4px 20px rgba(124,58,237,0.4)'
-                    ;(e.currentTarget as HTMLAnchorElement).style.transform = ''
-                  }}
-                >
-                  Start creating
-                  <ArrowRight size={16} />
-                </Link>
-                <Link
-                  href="/demo"
-                  className="w-full sm:w-auto flex items-center justify-center gap-2 px-7 py-3.5 rounded-xl text-base font-semibold transition-colors"
-                  style={{ color: 'rgba(255,255,255,0.65)', border: '1px solid rgba(255,255,255,0.12)' }}
-                  onMouseEnter={e => {
-                    (e.currentTarget as HTMLAnchorElement).style.background = 'rgba(255,255,255,0.05)'
-                    ;(e.currentTarget as HTMLAnchorElement).style.color = 'rgba(255,255,255,0.9)'
-                  }}
-                  onMouseLeave={e => {
-                    (e.currentTarget as HTMLAnchorElement).style.background = ''
-                    ;(e.currentTarget as HTMLAnchorElement).style.color = 'rgba(255,255,255,0.65)'
-                  }}
-                >
-                  <Play size={15} />
-                  Try the editor
-                </Link>
-              </div>
+      <section className="-mt-16 px-4 sm:px-6 pt-32 pb-20 sm:pt-40 sm:pb-28" style={{ background: INK_BG }}>
+        <div className="mx-auto grid max-w-6xl items-center gap-12 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] lg:gap-16">
+          <div style={{ animation: 'hero-rise 0.75s cubic-bezier(0.22,1,0.36,1) 0.05s both' }}>
+            <h1
+              className="font-extrabold text-white leading-[1.02]"
+              style={{ fontSize: 'clamp(2.5rem, 5vw, 3.75rem)', letterSpacing: '-0.03em', textWrap: 'balance' } as React.CSSProperties}
+            >
+              Write stories where every choice matters
+            </h1>
+            <p className="mt-6 max-w-xl text-lg sm:text-xl text-violet-100/80 leading-relaxed">
+              Design branching adventures on a visual canvas, from classic choose your own adventure stories to full RPG worlds with characters and combat.
+            </p>
+            <div className="mt-9 flex flex-wrap items-center gap-x-6 gap-y-4">
+              <GradientButton href="/sign-up" onClick={() => analytics.landingSignInClicked('hero')}>
+                Start writing free <ArrowRight size={16} aria-hidden />
+              </GradientButton>
+              <TextLink href="/demo">Try the editor without an account</TextLink>
             </div>
-
-            {/* Right: reader story experience */}
-            <div className="flex-1 w-full max-w-lg" style={{
-              animation: 'hero-rise 0.85s cubic-bezier(0.22,1,0.36,1) 0.18s both',
-            }}>
-              <HeroStoryViz />
-            </div>
+            <p className="mt-6 text-sm text-violet-200/70">
+              {trialDays > 0
+                ? 'Your first story is free. No card needed.'
+                : `Plans start at ${minPrice}/${minInterval}.`}
+            </p>
+          </div>
+          <div className="w-full max-w-lg justify-self-center lg:justify-self-end" style={{ animation: 'hero-rise 0.85s cubic-bezier(0.22,1,0.36,1) 0.18s both' }}>
+            <HeroStoryViz />
           </div>
         </div>
       </section>
 
-      {/* ── How It Works ── */}
-      <section className="px-6 py-24" style={{ background: '#f5f3ff' }}>
-        <div className="max-w-5xl mx-auto">
-          <h2
-            className="text-3xl sm:text-4xl font-extrabold mb-16 text-center"
-            style={{ color: '#1e0a3c', letterSpacing: '-0.02em', textWrap: 'balance' }}
-          >
-            From idea to adventure in minutes
-          </h2>
-          <div className="grid grid-cols-1 md:grid-cols-3 divide-y md:divide-y-0 md:divide-x divide-violet-200">
-            {[
-              {
-                step: '1',
-                icon: GitBranch,
-                iconColor: '#7c3aed',
-                title: 'Build your canvas',
-                desc: 'Drag scenes onto an infinite canvas and connect them. Map every branch of your story visually.',
-              },
-              {
-                step: '2',
-                icon: Sparkles,
-                iconColor: '#d97706',
-                title: 'Write & illustrate',
-                desc: 'Write scene content and generate cinematic images for each moment — no design skills needed.',
-              },
-              {
-                step: '3',
-                icon: BookOpen,
-                iconColor: '#6d28d9',
-                title: 'Publish & share',
-                desc: 'Hit publish and share your link. Readers play through every branch and discover every ending.',
-              },
-            ].map(({ step, icon: Icon, iconColor, title, desc }) => (
-              <div key={step} className="relative flex flex-col gap-4 px-8 py-10 md:px-10">
-                <span
-                  className="absolute top-6 right-7 text-7xl font-black leading-none select-none pointer-events-none"
-                  style={{ color: 'rgba(124,58,237,0.07)', fontVariantNumeric: 'tabular-nums' }}
-                >
-                  {step}
-                </span>
-                <div className="w-10 h-10 rounded-lg flex items-center justify-center"
-                  style={{ background: 'rgba(124,58,237,0.1)' }}>
-                  <Icon size={19} style={{ color: iconColor }} />
-                </div>
-                <div>
-                  <h3 className="text-base font-bold mb-2" style={{ color: '#1e0a3c' }}>{title}</h3>
-                  <p className="text-sm leading-relaxed" style={{ color: '#4b3d6b' }}>{desc}</p>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
+      {/* ── How it works ── */}
+      <Section heading="From idea to adventure in an afternoon" intro={<p>No code and no file juggling. If you can outline a plot, you can build one.</p>}>
+        <Steps items={STEPS} />
+      </Section>
 
-      {/* ── Reader Experience ── */}
-      <section className="px-6 py-24 bg-white">
-        <div className="max-w-6xl mx-auto">
-          <div className="flex flex-col lg:flex-row items-center gap-12 lg:gap-20">
-            {/* Phone mockup */}
-            <div className="flex-1 flex justify-center">
-              <ReaderMockup />
-            </div>
-
-            <div className="flex-1 text-center lg:text-left">
-              <h2
-                className="text-3xl sm:text-4xl font-extrabold mb-5"
-                style={{ color: '#1e0a3c', letterSpacing: '-0.02em', textWrap: 'balance' }}
-              >
-                A beautiful reading experience for your audience
-              </h2>
-              <p className="text-base leading-relaxed mb-8 max-w-lg" style={{ color: '#4b5563' }}>
-                Readers get an immersive, mobile-friendly experience. Every scene loads instantly, choices feel natural, and scene images bring the story to life.
-              </p>
-              <ul className="flex flex-col gap-3 text-sm">
-                {[
-                  'Clean, distraction-free reading layout',
-                  'Tap choices to navigate branches',
-                  'Scene illustrations for every moment',
-                  'Live character stats sidebar in World Builder stories',
-                  'Turn-based foe combat with items and abilities',
-                  'Rate and review stories at the end',
-                  'Works on any device — phone, tablet, desktop',
-                ].map(item => (
-                  <li key={item} className="flex items-start gap-3" style={{ color: '#374151' }}>
-                    <Check size={14} className="text-violet-500 shrink-0 mt-0.5" />
-                    {item}
-                  </li>
-                ))}
-              </ul>
+      {/* ── What readers get, shown with real community stories ── */}
+      <section className="px-4 sm:px-6 py-20 sm:py-28" style={{ background: INK_BG }}>
+        <div className="mx-auto grid max-w-6xl items-center gap-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)] lg:gap-16">
+          <div>
+            <h2 className="text-3xl sm:text-4xl font-extrabold text-white leading-[1.1]" style={{ letterSpacing: '-0.025em', textWrap: 'balance' } as React.CSSProperties}>
+              Your readers get a story, not a flowchart
+            </h2>
+            <p className="mt-5 text-lg text-violet-100/80 leading-relaxed">
+              Every scene loads fast, choices are a tap away, and illustrations carry the mood from one decision to the next.
+            </p>
+            <ul className="mt-8 grid gap-x-8 gap-y-3 sm:grid-cols-2">
+              {READER_POINTS.map(item => (
+                <li key={item} className="flex items-start gap-3 text-base text-violet-50/90">
+                  <Check size={16} className="mt-1 shrink-0 text-amber-300" aria-hidden />
+                  {item}
+                </li>
+              ))}
+            </ul>
+            <div className="mt-9">
+              <TextLink href="/explore">Read a community story</TextLink>
             </div>
           </div>
+          {art.length > 0 && <StoryArt images={art} />}
         </div>
       </section>
 
       {/* ── Features ── */}
-      <section className="px-6 py-24" style={{ background: '#faf5ff' }}>
-        <div className="max-w-5xl mx-auto">
-          <h2
-            className="text-3xl sm:text-4xl font-extrabold mb-12"
-            style={{ color: '#1e0a3c', letterSpacing: '-0.02em', textWrap: 'balance' }}
-          >
-            Built for the story, not the software
-          </h2>
-          <div className="flex flex-col divide-y divide-violet-100">
-            {[
-              { num: '01', title: 'Visual Canvas', desc: 'Map your full story structure with drag-and-drop scene nodes on an infinite canvas. See every branch at a glance.' },
-              { num: '02', title: 'World Builder', desc: 'Create RPG-style adventures with a custom cast of heroes and foes. Characters have attributes like HP, Gold, and Strength that shift with every choice — and foe encounters add real stakes with turn-based combat.' },
-              { num: '03', title: 'Chapters', desc: 'Break long stories into chapters — each with its own scenes, branches, and a smooth "Next Chapter" transition.' },
-              { num: '04', title: 'Scene Images', desc: 'Generate cinematic illustrations for every scene. No art skills required — just write the content and let the platform paint the moment.' },
-              { num: '05', title: 'One-click Publish', desc: 'Share your story with a public link. Built-in validation catches dead ends before your readers do.' },
-              { num: '06', title: 'Audience Controls', desc: 'Set age ratings and genre tags. Reach the right readers with the right story.' },
-              { num: '07', title: 'Ratings & Reviews', desc: 'Readers rate and review. Build credibility through community feedback across every ending they discover.' },
-              { num: '08', title: 'Simple Pricing', desc: `Creating and editing stories requires a subscription — starting at just ${minPrice}/${minInterval}. Reading and browsing are always free.` },
-            ].map(({ num, title, desc }) => (
-              <div key={num} className="flex items-start gap-5 sm:gap-10 py-5 group">
-                <span className="text-xs font-mono text-violet-400 pt-1.5 w-6 shrink-0">{num}</span>
-                <div className="flex-1 flex flex-col sm:flex-row sm:items-start gap-1 sm:gap-10">
-                  <h3 className="text-base font-bold sm:w-40 sm:shrink-0 group-hover:text-violet-600 transition-colors"
-                    style={{ color: '#1e0a3c' }}>{title}</h3>
-                  <p className="text-sm leading-relaxed flex-1" style={{ color: '#6b7280' }}>{desc}</p>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
+      <Section heading="Built for the story, not the software">
+        <FeatureList items={FEATURES} />
+      </Section>
 
       {/* ── Latest from the blog ── */}
       {latestPost && (
-        <section className="px-6 py-20 bg-white border-t border-violet-100">
-          <div className="max-w-5xl mx-auto">
-            {/* Header */}
-            <div className="flex items-start justify-between gap-6 mb-10">
-              <div>
-                <h2 className="text-2xl font-extrabold mb-1" style={{ color: '#1e0a3c' }}>
-                  From the blog
-                </h2>
-                <p className="text-sm" style={{ color: '#6b7280' }}>
-                  Writing tips, story ideas, and craft for interactive fiction writers
-                </p>
-              </div>
-              <Link
-                href="/blog"
-                className="shrink-0 mt-1 flex items-center gap-1 text-sm font-medium text-violet-600 hover:text-violet-800 transition-colors"
-              >
-                All articles <ArrowRight size={13} />
+        <section className="bg-[#f9f7fc] px-4 sm:px-6 py-20 sm:py-24">
+          <div className="mx-auto max-w-6xl">
+            <div className="flex items-baseline justify-between gap-6">
+              <h2 className="text-2xl sm:text-3xl font-extrabold" style={{ color: '#1e0a3c', letterSpacing: '-0.02em' }}>
+                From the blog
+              </h2>
+              <Link href="/blog" className="inline-flex items-center gap-1.5 text-sm font-semibold text-violet-800 underline decoration-violet-300 underline-offset-4 hover:decoration-violet-700">
+                All articles
               </Link>
             </div>
-
-            {/* Featured card */}
             <Link
               href={`/blog/${latestPost.slug}`}
-              className="group flex flex-col lg:flex-row overflow-hidden rounded-xl border border-violet-200 hover:border-violet-400 transition-all duration-300 hover:-translate-y-0.5"
-              style={{ background: '#faf5ff' }}
+              className="group mt-8 grid items-center gap-8 border-t border-gray-200 pt-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] lg:gap-12 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-amber-400"
             >
-              {/* Image */}
               {latestPost.heroImageUrl ? (
-                <div className="relative lg:w-[44%] shrink-0 h-56 sm:h-72 lg:h-auto overflow-hidden">
+                <div className="relative aspect-[16/10] overflow-hidden rounded-2xl">
                   <Image
                     src={latestPost.heroImageUrl}
-                    alt={latestPost.title}
+                    alt=""
                     fill
-                    className="object-cover transition-transform duration-500 group-hover:scale-[1.04]"
+                    className="object-cover transition-transform duration-700 ease-out group-hover:scale-[1.03]"
                     unoptimized
                   />
-                  {/* Fade right edge into card background on desktop */}
-                  <div
-                    className="hidden lg:block absolute inset-y-0 right-0 w-20 pointer-events-none"
-                    style={{ background: 'linear-gradient(to right, transparent, #faf5ff)' }}
-                    aria-hidden="true"
-                  />
                 </div>
-              ) : (
-                <div className="hidden lg:flex lg:w-[44%] shrink-0 items-center justify-center" style={{ background: '#ede9fe' }}>
-                  <BookOpen size={48} style={{ color: '#7c3aed', opacity: 0.25 }} aria-hidden="true" />
-                </div>
-              )}
-
-              {/* Content */}
-              <div className="flex flex-col justify-center px-8 py-8 lg:px-10 lg:py-10">
-                <div className="flex flex-wrap items-center gap-3 mb-4">
-                  <span className="text-xs font-semibold px-3 py-1 rounded-full bg-violet-200 text-violet-800">
-                    {latestPost.category}
-                  </span>
-                  <span className="flex items-center gap-1.5 text-xs" style={{ color: '#6b7280' }}>
-                    <Clock size={11} />
-                    {latestPost.readingMinutes} min read
-                  </span>
-                </div>
+              ) : null}
+              <div>
+                <p className="text-sm text-gray-500">{latestPost.category} · {latestPost.readingMinutes} min read</p>
                 <h3
-                  className="text-2xl lg:text-3xl font-extrabold leading-snug mb-3 group-hover:text-violet-700 transition-colors duration-200"
-                  style={{ color: '#1e0a3c' }}
+                  className="mt-3 text-2xl lg:text-3xl font-extrabold leading-tight transition-colors group-hover:text-violet-800"
+                  style={{ color: '#1e0a3c', letterSpacing: '-0.02em', textWrap: 'balance' } as React.CSSProperties}
                 >
                   {latestPost.title}
                 </h3>
-                <p className="text-base leading-relaxed line-clamp-3 mb-7" style={{ color: '#4b5563' }}>
-                  {latestPost.description}
-                </p>
-                <span
-                  className="self-start inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-semibold text-white transition-all duration-200 group-hover:brightness-110"
-                  style={{ background: 'linear-gradient(135deg, #7c3aed, #6d28d9)' }}
-                >
-                  Read article
-                  <ArrowRight size={14} className="transition-transform duration-200 group-hover:translate-x-0.5" />
+                <p className="mt-4 text-lg text-gray-600 leading-relaxed line-clamp-3">{latestPost.description}</p>
+                <span className="mt-6 inline-flex items-center gap-2 text-base font-semibold text-violet-800">
+                  Read the article
+                  <ArrowRight size={16} className="transition-transform group-hover:translate-x-1" aria-hidden />
                 </span>
               </div>
             </Link>
@@ -535,65 +324,13 @@ export default function LandingPage() {
       )}
 
       {/* ── CTA ── */}
-      <section className="relative overflow-hidden px-6 py-24 text-center"
-        style={{ background: 'linear-gradient(155deg, #160b30 0%, #0d1427 52%, #090d1c 100%)' }}>
-        {/* Atmospheric glows */}
-        <div className="absolute inset-0 pointer-events-none" style={{
-          background: 'radial-gradient(ellipse at 40% 50%, rgba(124,58,237,0.28) 0%, transparent 60%)',
-        }} />
-        <div className="absolute inset-0 pointer-events-none" style={{
-          background: 'radial-gradient(ellipse at 72% 30%, rgba(245,158,11,0.07) 0%, transparent 45%)',
-        }} />
-        <div className="relative max-w-2xl mx-auto">
-          <h2
-            className="text-4xl sm:text-5xl font-extrabold text-white mb-5"
-            style={{ letterSpacing: '-0.025em', textWrap: 'balance' }}
-          >
-            Ready to tell your story?
-          </h2>
-          <p className="text-lg mb-3 max-w-lg mx-auto" style={{ color: 'rgba(255,255,255,0.55)' }}>
-            Join creators building branching adventures their readers love.
-          </p>
-          <p className="text-sm mb-10" style={{ color: 'rgba(167,139,250,0.6)' }}>
-            From {minPrice}/{minInterval}. Cancel anytime.
-          </p>
-          <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
-            <Link
-              href="/sign-up"
-              onClick={() => analytics.landingSignInClicked('cta_bottom')}
-              className="w-full sm:w-auto flex items-center justify-center gap-2 px-8 py-4 rounded-xl text-lg font-semibold text-white transition-all"
-              style={{ background: '#7c3aed', boxShadow: '0 4px 20px rgba(124,58,237,0.4)' }}
-              onMouseEnter={e => {
-                (e.currentTarget as HTMLAnchorElement).style.boxShadow = '0 6px 28px rgba(124,58,237,0.6)'
-                ;(e.currentTarget as HTMLAnchorElement).style.transform = 'translateY(-2px)'
-              }}
-              onMouseLeave={e => {
-                (e.currentTarget as HTMLAnchorElement).style.boxShadow = '0 4px 20px rgba(124,58,237,0.4)'
-                ;(e.currentTarget as HTMLAnchorElement).style.transform = ''
-              }}
-            >
-              Start creating
-              <ArrowRight size={18} />
-            </Link>
-            <Link
-              href="/explore"
-              className="w-full sm:w-auto flex items-center justify-center gap-2 px-8 py-4 rounded-xl text-lg font-semibold transition-colors"
-              style={{ color: 'rgba(255,255,255,0.65)', border: '1px solid rgba(255,255,255,0.12)' }}
-              onMouseEnter={e => {
-                (e.currentTarget as HTMLAnchorElement).style.background = 'rgba(255,255,255,0.05)'
-                ;(e.currentTarget as HTMLAnchorElement).style.color = 'rgba(255,255,255,0.9)'
-              }}
-              onMouseLeave={e => {
-                (e.currentTarget as HTMLAnchorElement).style.background = ''
-                ;(e.currentTarget as HTMLAnchorElement).style.color = 'rgba(255,255,255,0.65)'
-              }}
-            >
-              <BookOpen size={16} />
-              Browse stories
-            </Link>
-          </div>
-        </div>
-      </section>
+      <ClosingCta
+        heading="Ready to tell your story?"
+        body="Join the writers building branching adventures their readers keep coming back to."
+        note={`Plans from ${minPrice}/${minInterval}. Cancel anytime.`}
+        secondary={{ href: '/explore', label: 'Browse stories' }}
+        onPrimaryClick={() => analytics.landingSignInClicked('cta_bottom')}
+      />
     </div>
   )
 }

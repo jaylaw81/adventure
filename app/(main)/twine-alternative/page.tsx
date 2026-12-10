@@ -1,6 +1,6 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
-import { Shuffle, MousePointerClick, Globe, Sword, Image as ImageIcon, Download, Star } from 'lucide-react'
+import { MousePointerClick, Globe, Sword, Image as ImageIcon, Download, Star } from 'lucide-react'
 import ProductLanding from '@/components/content/ProductLanding'
 
 const SITE_URL = 'https://www.storyquestor.com'
@@ -28,8 +28,8 @@ export default function TwineAlternativePage() {
   return (
     <ProductLanding
       path={PATH}
-      eyebrow={{ icon: Shuffle, label: 'Twine Alternative' }}
-      title={['A Twine Alternative for', 'Writers, Not Coders']}
+      title="A Twine alternative for writers, not coders"
+      art={["vault", "garden", "sunrise"]}
       schemaName="Twine Alternative"
       subtitle="Twine is a brilliant, free tool. StoryQuestor is for when you'd rather skip the markup and the hosting, and get straight to writing and sharing."
       intro={{

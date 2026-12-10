@@ -1,6 +1,6 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
-import { Sparkles, Image as ImageIcon, Music, BookOpen, Languages, BarChart2, Users } from 'lucide-react'
+import { Image as ImageIcon, Music, BookOpen, Languages, BarChart2, Users } from 'lucide-react'
 import ProductLanding from '@/components/content/ProductLanding'
 
 const SITE_URL = 'https://www.storyquestor.com'
@@ -28,8 +28,8 @@ export default function InteractiveStoryMakerPage() {
   return (
     <ProductLanding
       path={PATH}
-      eyebrow={{ icon: Sparkles, label: 'Interactive Story Maker' }}
-      title={['Interactive', 'Story Maker']}
+      title="An interactive story maker with art, sound and stats"
+      art={["dragon", "ritual", "stair"]}
       schemaName="Interactive Story Maker"
       subtitle="Turn your story into something readers play. Every choice leads somewhere new, with images, sound and stats to bring each scene to life."
       intro={{

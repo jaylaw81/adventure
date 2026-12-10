@@ -1,6 +1,6 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
-import { Wand2, GitBranch, LayoutList, Flag, Globe, Star, Sword } from 'lucide-react'
+import { GitBranch, LayoutList, Flag, Globe, Star, Sword } from 'lucide-react'
 import ProductLanding from '@/components/content/ProductLanding'
 
 const SITE_URL = 'https://www.storyquestor.com'
@@ -28,8 +28,8 @@ export default function ChooseYourOwnAdventureMakerPage() {
   return (
     <ProductLanding
       path={PATH}
-      eyebrow={{ icon: Wand2, label: 'CYOA Maker' }}
-      title={['Choose Your Own', 'Adventure Maker']}
+      title="A choose your own adventure maker for writers"
+      art={["castle", "archway", "owl"]}
       schemaName="Choose Your Own Adventure Maker"
       subtitle="Write a story where the reader decides what happens next. Plan every branch on a visual canvas, then share a link anyone can play for free. No code needed."
       intro={{

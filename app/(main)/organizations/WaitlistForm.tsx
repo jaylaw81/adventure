@@ -88,7 +88,7 @@ export default function WaitlistForm() {
       <button
         type="submit"
         disabled={status === 'loading'}
-        className="flex items-center justify-center gap-2 w-full sm:w-auto sm:self-center px-8 py-3.5 rounded-xl text-sm font-semibold text-gray-900 disabled:opacity-60 disabled:cursor-not-allowed transition-all hover:scale-105 hover:shadow-lg hover:shadow-amber-500/25"
+        className="flex items-center justify-center gap-2 w-full sm:w-auto sm:self-start px-8 py-3.5 rounded-xl text-sm font-semibold text-gray-900 disabled:opacity-60 disabled:cursor-not-allowed transition-all hover:scale-105 hover:shadow-lg hover:shadow-amber-500/25"
         style={{ background: 'linear-gradient(135deg, #f59e0b, #f97316)' }}
       >
         {status === 'loading' ? (

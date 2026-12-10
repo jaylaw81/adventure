@@ -1,6 +1,6 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
-import { Network, Map, Layers, Flag, Move, BookOpen, AlertTriangle } from 'lucide-react'
+import { Map, Layers, Flag, Move, BookOpen, AlertTriangle } from 'lucide-react'
 import ProductLanding from '@/components/content/ProductLanding'
 
 const SITE_URL = 'https://www.storyquestor.com'
@@ -28,8 +28,8 @@ export default function BranchingStoryPlannerPage() {
   return (
     <ProductLanding
       path={PATH}
-      eyebrow={{ icon: Network, label: 'Story Planner' }}
-      title={['Branching Story', 'Planner']}
+      title="Plan every branch of your story on one map"
+      art={["map", "sage", "hall"]}
       schemaName="Branching Story Planner"
       subtitle="Outline every path before you write a word. See your whole plot as a map, then fill in scenes when the structure feels right."
       intro={{

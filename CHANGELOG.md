@@ -13,6 +13,7 @@ Skip: dependency bumps, lint fixes, internal refactors, admin-only infrastructur
 - **One-click card update**: The failed-payment email now opens Stripe's card-update screen directly.
 - **Monthly savings shown at checkout**: The subscribe page now shows how much Monthly saves compared with paying weekly.
 - **Redesigned pricing page**: The pricing page now shows real scene art from community stories, explains what each plan unlocks in plain language, and makes it easier to pick Monthly.
+- **Redesigned marketing pages, blog and guides**: The homepage, product pages, writing guide, resources, blog and Organizations page share a calmer editorial layout, with scene art from community stories, easier-to-scan lists and articles that read like articles.
 
 ## 2026-11-02
 

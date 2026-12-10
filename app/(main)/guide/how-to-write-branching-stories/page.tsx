@@ -1,8 +1,9 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
-import { GitBranch, Pencil, ArrowRight, Lightbulb, Map, ListChecks, AlertTriangle } from 'lucide-react'
+import { Pencil, Lightbulb, Map, ListChecks, AlertTriangle } from 'lucide-react'
 import JsonLd from '@/components/JsonLd'
 import RelatedReading from '@/components/content/RelatedReading'
+import { ArticleHero, ClosingCta } from '@/components/marketing/Marketing'
 
 const SITE_URL = 'https://www.storyquestor.com'
 const PAGE_URL = `${SITE_URL}/guide/how-to-write-branching-stories`
@@ -93,29 +94,15 @@ export default function HowToWriteBranchingStoriesPage() {
       <JsonLd data={faqSchema} />
 
       {/* ── Hero ── */}
-      <section className="relative overflow-hidden px-6 pt-36 pb-16 -mt-16 text-center"
-        style={{ background: 'linear-gradient(135deg, #3d0d7e 0%, #1e1040 55%, #0f172a 100%)' }}>
-        <div className="absolute inset-0 pointer-events-none"
-          style={{ background: 'radial-gradient(ellipse at 50% 80%, rgba(245,158,11,0.15) 0%, transparent 65%)' }} />
-        <div className="relative max-w-3xl mx-auto">
-          <div className="inline-flex items-center gap-2 text-amber-300 text-sm font-medium px-4 py-1.5 rounded-full mb-6 border"
-            style={{ background: 'rgba(245,158,11,0.12)', borderColor: 'rgba(245,158,11,0.3)' }}>
-            <GitBranch size={14} />
-            Guide
-          </div>
-          <h1 className="text-4xl sm:text-5xl font-extrabold text-white mb-5 leading-tight">
-            How to Write<br /><span className="text-amber-400">Branching Stories</span>
-          </h1>
-          <p className="text-white/60 text-lg max-w-xl mx-auto">
-            A practical process for drafting a story with multiple paths — without losing track of your own plot halfway through.
-          </p>
-        </div>
-      </section>
+      <ArticleHero
+        hub={{ href: '/guide', label: 'Writing guide' }}
+        title="How to write branching stories"
+        deck={<>A practical process for drafting a story with multiple paths — without losing track of your own plot halfway through.</>}
+      />
 
       {/* ── Step 1 ── */}
-      <section className="px-6 py-20 bg-white">
+      <section className="px-4 sm:px-6 py-12 sm:py-14 bg-white">
         <div className="max-w-3xl mx-auto">
-          <p className="text-xs font-semibold uppercase tracking-widest text-amber-600 mb-3">Step 1</p>
           <h2 id="premise-first" className="text-3xl font-extrabold mb-6" style={{ color: '#1e0a3c' }}>
             Write the Premise Before the Structure
           </h2>
@@ -134,14 +121,11 @@ export default function HowToWriteBranchingStoriesPage() {
       </section>
 
       {/* ── Step 2 ── */}
-      <section className="px-6 py-20" style={{ background: '#faf5ff' }}>
+      <section className="px-4 sm:px-6 py-12 sm:py-14 bg-white">
         <div className="max-w-3xl mx-auto">
           <div className="flex items-center gap-3 mb-6">
-            <div className="w-10 h-10 rounded-xl bg-violet-100 border border-violet-200 flex items-center justify-center">
-              <Map size={18} className="text-violet-600" />
-            </div>
+            <Map size={20} className="text-violet-600 shrink-0" aria-hidden />
             <div>
-              <p className="text-xs font-semibold uppercase tracking-widest text-violet-500">Step 2</p>
               <h2 id="pick-a-shape" className="text-2xl sm:text-3xl font-extrabold" style={{ color: '#1e0a3c' }}>Pick a Structural Shape That Matches Your Scope</h2>
             </div>
           </div>
@@ -157,14 +141,11 @@ export default function HowToWriteBranchingStoriesPage() {
       </section>
 
       {/* ── Step 3 ── */}
-      <section className="px-6 py-20 bg-white">
+      <section className="px-4 sm:px-6 py-12 sm:py-14 bg-white">
         <div className="max-w-3xl mx-auto">
           <div className="flex items-center gap-3 mb-6">
-            <div className="w-10 h-10 rounded-xl bg-amber-100 border border-amber-200 flex items-center justify-center">
-              <ListChecks size={18} className="text-amber-600" />
-            </div>
+            <ListChecks size={20} className="text-amber-600 shrink-0" aria-hidden />
             <div>
-              <p className="text-xs font-semibold uppercase tracking-widest text-amber-600">Step 3</p>
               <h2 id="map-decisions" className="text-2xl sm:text-3xl font-extrabold" style={{ color: '#1e0a3c' }}>Map the Handful of Decisions That Matter</h2>
             </div>
           </div>
@@ -180,12 +161,10 @@ export default function HowToWriteBranchingStoriesPage() {
       </section>
 
       {/* ── Step 4 ── */}
-      <section className="px-6 py-20" style={{ background: 'linear-gradient(135deg, #1a1025 0%, #0f172a 100%)' }}>
+      <section className="px-4 sm:px-6 py-12 sm:py-14 bg-white" style={{ background: 'linear-gradient(135deg, #1a1025 0%, #0f172a 100%)' }}>
         <div className="max-w-3xl mx-auto">
           <div className="flex items-center gap-3 mb-6">
-            <div className="w-10 h-10 rounded-xl bg-violet-500/20 border border-violet-500/30 flex items-center justify-center">
-              <Pencil size={18} className="text-violet-400" />
-            </div>
+            <Pencil size={20} className="text-violet-400 shrink-0" aria-hidden />
             <h2 id="draft-a-spine" className="text-2xl sm:text-3xl font-extrabold text-white">Draft One Complete Path First</h2>
           </div>
           <div className="text-gray-400 leading-relaxed space-y-5">
@@ -203,17 +182,15 @@ export default function HowToWriteBranchingStoriesPage() {
       </section>
 
       {/* ── Pitfalls ── */}
-      <section className="px-6 py-20 bg-white">
+      <section className="px-4 sm:px-6 py-12 sm:py-14 bg-white">
         <div className="max-w-5xl mx-auto">
           <div className="flex items-center gap-3 mb-10">
-            <div className="w-10 h-10 rounded-xl bg-red-100 border border-red-200 flex items-center justify-center">
-              <AlertTriangle size={18} className="text-red-500" />
-            </div>
+            <AlertTriangle size={20} className="text-red-500 shrink-0" aria-hidden />
             <h2 id="pitfalls" className="text-2xl sm:text-3xl font-extrabold" style={{ color: '#1e0a3c' }}>Four Pitfalls That Stall Branching Stories</h2>
           </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-10 gap-y-4">
             {PITFALLS.map(p => (
-              <div key={p.title} className="rounded-2xl border border-gray-100 bg-gray-50 p-6">
+              <div key={p.title} className="border-t border-gray-200 pt-5 pb-3">
                 <h3 className="text-base font-bold mb-2" style={{ color: '#1e0a3c' }}>{p.title}</h3>
                 <p className="text-sm text-gray-600 leading-relaxed">{p.body}</p>
               </div>
@@ -223,7 +200,7 @@ export default function HowToWriteBranchingStoriesPage() {
       </section>
 
       {/* ── Tip callout ── */}
-      <section className="px-6 py-16" style={{ background: '#fffbeb' }}>
+      <section className="px-4 sm:px-6 py-12 sm:py-14 bg-white">
         <div className="max-w-3xl mx-auto flex items-start gap-4 rounded-2xl border border-amber-100 bg-white p-8">
           <Lightbulb size={20} className="text-amber-500 shrink-0 mt-1" />
           <p className="text-sm text-gray-600 leading-relaxed">
@@ -233,9 +210,8 @@ export default function HowToWriteBranchingStoriesPage() {
       </section>
 
       {/* ── FAQ ── */}
-      <section className="px-6 py-20 bg-white">
+      <section className="px-4 sm:px-6 py-12 sm:py-14 bg-white">
         <div className="max-w-3xl mx-auto">
-          <p className="text-xs font-semibold uppercase tracking-widest text-amber-600 mb-3">FAQ</p>
           <h2 id="faq" className="text-3xl font-extrabold mb-8" style={{ color: '#1e0a3c' }}>
             Branching Stories: Common Questions
           </h2>
@@ -254,7 +230,7 @@ export default function HowToWriteBranchingStoriesPage() {
       </section>
 
       {/* ── Related reading ── */}
-      <section className="px-6 py-20 bg-white">
+      <section className="px-4 sm:px-6 py-12 sm:py-14 bg-white">
         <div className="max-w-5xl mx-auto">
           <RelatedReading
             heading="Continue the Series"
@@ -269,24 +245,11 @@ export default function HowToWriteBranchingStoriesPage() {
       </section>
 
       {/* ── CTA ── */}
-      <section className="relative overflow-hidden px-6 py-20 text-center bg-white border-t border-gray-100">
-        <div className="max-w-2xl mx-auto">
-          <h2 className="text-3xl sm:text-4xl font-extrabold text-gray-900 mb-4">Draft your spine on a visual canvas</h2>
-          <p className="text-gray-500 text-base mb-10 max-w-lg mx-auto">
-            StoryQuestor lets you write scenes and connect choices by dragging a line — plan the shape and write the prose in one place.
-          </p>
-          <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
-            <Link href="/sign-up"
-              className="w-full sm:w-auto flex items-center justify-center gap-2 px-7 py-3.5 rounded-xl text-base font-semibold text-gray-900 bg-amber-500 hover:bg-amber-600 shadow-lg transition-all hover:scale-105">
-              Start writing free
-            </Link>
-            <Link href="/guide"
-              className="w-full sm:w-auto flex items-center justify-center gap-2 px-7 py-3.5 rounded-xl text-base font-semibold text-gray-700 border border-gray-200 hover:bg-gray-50 transition-colors">
-              More writing guides <ArrowRight size={15} />
-            </Link>
-          </div>
-        </div>
-      </section>
+      <ClosingCta
+        heading="Draft your spine on a visual canvas"
+        body="StoryQuestor lets you write scenes and connect choices by dragging a line — plan the shape and write the prose in one place."
+        secondary={{ href: '/guide', label: 'More writing guides' }}
+      />
     </div>
   )
 }

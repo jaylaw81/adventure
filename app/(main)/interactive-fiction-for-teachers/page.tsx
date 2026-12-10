@@ -1,6 +1,6 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
-import { GraduationCap, PenLine, Brain, ShieldCheck, Users, BookOpen, Languages } from 'lucide-react'
+import { PenLine, Brain, ShieldCheck, Users, BookOpen, Languages } from 'lucide-react'
 import ProductLanding from '@/components/content/ProductLanding'
 
 const SITE_URL = 'https://www.storyquestor.com'
@@ -28,8 +28,8 @@ export default function InteractiveFictionForTeachersPage() {
   return (
     <ProductLanding
       path={PATH}
-      eyebrow={{ icon: GraduationCap, label: 'For Teachers' }}
-      title={['Interactive Fiction', 'in the Classroom']}
+      title="Interactive fiction for the classroom"
+      art={["sage", "owl", "castle"]}
       schemaName="Interactive Fiction for Teachers"
       subtitle="Students don't just write a story, they design one. Branching fiction makes plot, consequence and point of view visible in a way a linear essay can't."
       intro={{

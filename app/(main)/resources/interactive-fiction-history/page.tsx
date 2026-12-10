@@ -1,8 +1,9 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
-import { Library, Terminal, MessageSquareText, Film, Sparkles, ArrowRight, ExternalLink } from 'lucide-react'
+import { Terminal, MessageSquareText, Film, Sparkles, ExternalLink } from 'lucide-react'
 import JsonLd from '@/components/JsonLd'
 import RelatedReading from '@/components/content/RelatedReading'
+import { ArticleHero, ClosingCta } from '@/components/marketing/Marketing'
 
 const SITE_URL = 'https://www.storyquestor.com'
 const PAGE_URL = `${SITE_URL}/resources/interactive-fiction-history`
@@ -84,29 +85,15 @@ export default function InteractiveFictionHistoryPage() {
       <JsonLd data={breadcrumbSchema} />
 
       {/* ── Hero ── */}
-      <section className="relative overflow-hidden px-6 pt-36 pb-20 -mt-16 text-center"
-        style={{ background: 'linear-gradient(135deg, #3d0d7e 0%, #1e1040 55%, #0f172a 100%)' }}>
-        <div className="absolute inset-0 pointer-events-none"
-          style={{ background: 'radial-gradient(ellipse at 50% 80%, rgba(124,58,237,0.25) 0%, transparent 65%)' }} />
-        <div className="relative max-w-3xl mx-auto">
-          <div className="inline-flex items-center gap-2 text-violet-300 text-sm font-medium px-4 py-1.5 rounded-full mb-6 border"
-            style={{ background: 'rgba(124,58,237,0.15)', borderColor: 'rgba(167,139,250,0.3)' }}>
-            <Library size={14} />
-            Resources
-          </div>
-          <h1 className="text-4xl sm:text-5xl font-extrabold text-white mb-5 leading-tight">
-            The History of<br /><span className="text-amber-400">Interactive Fiction</span>
-          </h1>
-          <p className="text-white/60 text-lg max-w-xl mx-auto">
-            One idea, invented twice in the same year, that grew into gamebooks, text adventures, visual novels, and everything readers now call &ldquo;choice-based&rdquo; storytelling.
-          </p>
-        </div>
-      </section>
+      <ArticleHero
+        hub={{ href: '/resources', label: 'Resources' }}
+        title="The history of interactive fiction"
+        deck={<>One idea, invented twice in the same year, that grew into gamebooks, text adventures, visual novels, and everything readers now call &ldquo;choice-based&rdquo; storytelling.</>}
+      />
 
       {/* ── Origin ── */}
-      <section className="px-6 py-20 bg-white">
+      <section className="px-4 sm:px-6 py-12 sm:py-14 bg-white">
         <div className="max-w-3xl mx-auto">
-          <p className="text-xs font-semibold uppercase tracking-widest text-violet-500 mb-3">Origin</p>
           <h2 id="origin" className="text-3xl font-extrabold mb-6" style={{ color: '#1e0a3c' }}>
             Two Inventors, One Idea, 1976
           </h2>
@@ -125,9 +112,8 @@ export default function InteractiveFictionHistoryPage() {
       </section>
 
       {/* ── Timeline ── */}
-      <section className="px-6 py-20" style={{ background: '#faf5ff' }}>
+      <section className="px-4 sm:px-6 py-12 sm:py-14 bg-white">
         <div className="max-w-3xl mx-auto">
-          <p className="text-xs font-semibold uppercase tracking-widest text-violet-500 mb-3">Timeline</p>
           <h2 id="timeline" className="text-3xl font-extrabold mb-10" style={{ color: '#1e0a3c' }}>
             Fifty Years of Branching Stories
           </h2>
@@ -149,12 +135,10 @@ export default function InteractiveFictionHistoryPage() {
       </section>
 
       {/* ── Text Adventures deep-ish dive ── */}
-      <section className="px-6 py-20 bg-white">
+      <section className="px-4 sm:px-6 py-12 sm:py-14 bg-white">
         <div className="max-w-3xl mx-auto">
           <div className="flex items-center gap-3 mb-6">
-            <div className="w-10 h-10 rounded-xl bg-blue-100 border border-blue-200 flex items-center justify-center">
-              <Terminal size={18} className="text-blue-600" />
-            </div>
+            <Terminal size={20} className="text-blue-600 shrink-0" aria-hidden />
             <h2 id="text-adventures" className="text-2xl sm:text-3xl font-extrabold" style={{ color: '#1e0a3c' }}>
               Text Adventures: Interactive Fiction Without a Fixed Menu
             </h2>
@@ -174,13 +158,11 @@ export default function InteractiveFictionHistoryPage() {
       </section>
 
       {/* ── Hypertext & Visual Novels ── */}
-      <section className="px-6 py-20" style={{ background: 'linear-gradient(135deg, #1a1025 0%, #0f172a 100%)' }}>
+      <section className="px-4 sm:px-6 py-12 sm:py-14 bg-white" style={{ background: 'linear-gradient(135deg, #1a1025 0%, #0f172a 100%)' }}>
         <div className="max-w-5xl mx-auto grid grid-cols-1 md:grid-cols-2 gap-10">
           <div>
             <div className="flex items-center gap-3 mb-4">
-              <div className="w-10 h-10 rounded-xl bg-amber-500/20 border border-amber-500/30 flex items-center justify-center">
-                <MessageSquareText size={18} className="text-amber-400" />
-              </div>
+              <MessageSquareText size={20} className="text-amber-400 shrink-0" aria-hidden />
               <h2 id="hypertext" className="text-xl font-extrabold text-white">Hypertext Fiction &amp; Twine</h2>
             </div>
             <p className="text-gray-400 leading-relaxed text-sm">
@@ -189,9 +171,7 @@ export default function InteractiveFictionHistoryPage() {
           </div>
           <div>
             <div className="flex items-center gap-3 mb-4">
-              <div className="w-10 h-10 rounded-xl bg-rose-500/20 border border-rose-500/30 flex items-center justify-center">
-                <Film size={18} className="text-rose-400" />
-              </div>
+              <Film size={20} className="text-rose-400 shrink-0" aria-hidden />
               <h2 id="visual-novels" className="text-xl font-extrabold text-white">Visual Novels</h2>
             </div>
             <p className="text-gray-400 leading-relaxed text-sm">
@@ -202,12 +182,10 @@ export default function InteractiveFictionHistoryPage() {
       </section>
 
       {/* ── Modern era ── */}
-      <section className="px-6 py-20 bg-white">
+      <section className="px-4 sm:px-6 py-12 sm:py-14 bg-white">
         <div className="max-w-3xl mx-auto">
           <div className="flex items-center gap-3 mb-6">
-            <div className="w-10 h-10 rounded-xl bg-teal-100 border border-teal-200 flex items-center justify-center">
-              <Sparkles size={18} className="text-teal-600" />
-            </div>
+            <Sparkles size={20} className="text-teal-600 shrink-0" aria-hidden />
             <h2 id="modern-era" className="text-2xl sm:text-3xl font-extrabold" style={{ color: '#1e0a3c' }}>
               The Modern Era: Apps, Platforms, and Everyone as an Author
             </h2>
@@ -224,7 +202,7 @@ export default function InteractiveFictionHistoryPage() {
       </section>
 
       {/* ── Further reading ── */}
-      <section className="px-6 py-16" style={{ background: '#faf5ff' }}>
+      <section className="px-4 sm:px-6 py-12 sm:py-14 bg-white">
         <div className="max-w-3xl mx-auto text-center">
           <p className="text-sm text-gray-500 mb-3">Want to go deeper on the book series that made gamebooks mainstream?</p>
           <a
@@ -243,7 +221,7 @@ export default function InteractiveFictionHistoryPage() {
       </section>
 
       {/* ── Related reading ── */}
-      <section className="px-6 py-20 bg-white">
+      <section className="px-4 sm:px-6 py-12 sm:py-14 bg-white">
         <div className="max-w-5xl mx-auto">
           <RelatedReading
             heading="Keep Reading"
@@ -278,25 +256,11 @@ export default function InteractiveFictionHistoryPage() {
       </section>
 
       {/* ── CTA ── */}
-      <section className="relative overflow-hidden px-6 py-20 text-center border-t border-gray-100">
-        <div className="max-w-2xl mx-auto">
-          <h2 className="text-3xl sm:text-4xl font-extrabold text-gray-900 mb-4">Write the next chapter of this history.</h2>
-          <p className="text-gray-500 text-base mb-10 max-w-lg mx-auto">
-            StoryQuestor gives you a free visual canvas to build branching stories — no code required.
-          </p>
-          <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
-            <Link href="/sign-up"
-              className="w-full sm:w-auto flex items-center justify-center gap-2 px-7 py-3.5 rounded-xl text-base font-semibold text-white hover:brightness-110 shadow-lg transition-all hover:scale-105"
-              style={{ background: 'linear-gradient(135deg, #7c3aed, #6d28d9)' }}>
-              Start writing free
-            </Link>
-            <Link href="/resources"
-              className="w-full sm:w-auto flex items-center justify-center gap-2 px-7 py-3.5 rounded-xl text-base font-semibold text-gray-700 border border-gray-200 hover:bg-gray-50 transition-colors">
-              More resources <ArrowRight size={15} />
-            </Link>
-          </div>
-        </div>
-      </section>
+      <ClosingCta
+        heading="Write the next chapter of this history."
+        body="StoryQuestor gives you a free visual canvas to build branching stories — no code required."
+        secondary={{ href: '/resources', label: 'More resources' }}
+      />
     </div>
   )
 }

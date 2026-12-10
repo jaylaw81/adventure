@@ -1,8 +1,9 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
-import { Download, Pencil, ArrowRight, FileText, Link2, Tag, Image as ImageIcon, Map as MapIcon } from 'lucide-react'
+import { FileText, Link2, Tag, Image as ImageIcon, Map as MapIcon } from 'lucide-react'
 import JsonLd from '@/components/JsonLd'
 import RelatedReading from '@/components/content/RelatedReading'
+import { ArticleHero, ClosingCta } from '@/components/marketing/Marketing'
 
 const SITE_URL = 'https://www.storyquestor.com'
 const PAGE_URL = `${SITE_URL}/guide/export-to-twine`
@@ -72,29 +73,15 @@ export default function ExportToTwinePage() {
       <JsonLd data={breadcrumbSchema} />
 
       {/* ── Hero ── */}
-      <section className="relative overflow-hidden px-6 pt-36 pb-16 -mt-16 text-center"
-        style={{ background: 'linear-gradient(135deg, #3d0d7e 0%, #1e1040 55%, #0f172a 100%)' }}>
-        <div className="absolute inset-0 pointer-events-none"
-          style={{ background: 'radial-gradient(ellipse at 50% 80%, rgba(245,158,11,0.15) 0%, transparent 65%)' }} />
-        <div className="relative max-w-3xl mx-auto">
-          <div className="inline-flex items-center gap-2 text-amber-300 text-sm font-medium px-4 py-1.5 rounded-full mb-6 border"
-            style={{ background: 'rgba(245,158,11,0.12)', borderColor: 'rgba(245,158,11,0.3)' }}>
-            <Download size={14} />
-            Guide
-          </div>
-          <h1 className="text-4xl sm:text-5xl font-extrabold text-white mb-5 leading-tight">
-            How to Export Your Story<br /><span className="text-amber-400">to Twine</span>
-          </h1>
-          <p className="text-white/60 text-lg max-w-xl mx-auto">
-            Take any story you&apos;ve written on StoryQuestor into Twine 2, the open-source tool for interactive fiction, in a few clicks.
-          </p>
-        </div>
-      </section>
+      <ArticleHero
+        hub={{ href: '/guide', label: 'Writing guide' }}
+        title="How to export your story to Twine"
+        deck={<>Take any story you&apos;ve written on StoryQuestor into Twine 2, the open-source tool for interactive fiction, in a few clicks.</>}
+      />
 
       {/* ── Why ── */}
-      <section className="px-6 py-20 bg-white">
+      <section className="px-4 sm:px-6 py-12 sm:py-14 bg-white">
         <div className="max-w-3xl mx-auto">
-          <p className="text-xs font-semibold uppercase tracking-widest text-amber-600 mb-3">Why Export</p>
           <h2 id="why-export" className="text-3xl font-extrabold mb-6" style={{ color: '#1e0a3c' }}>
             Your Story, in a Format You Can Take Anywhere
           </h2>
@@ -113,15 +100,14 @@ export default function ExportToTwinePage() {
       </section>
 
       {/* ── Steps ── */}
-      <section className="px-6 py-20" style={{ background: '#faf5ff' }}>
+      <section className="px-4 sm:px-6 py-12 sm:py-14 bg-white">
         <div className="max-w-3xl mx-auto">
-          <p className="text-xs font-semibold uppercase tracking-widest text-violet-500 mb-3">Step by Step</p>
           <h2 id="how-to-export" className="text-3xl font-extrabold mb-10" style={{ color: '#1e0a3c' }}>
             Exporting and Importing
           </h2>
           <ol className="flex flex-col gap-4">
             {STEPS.map((s, i) => (
-              <li key={s.title} className="flex gap-4 rounded-2xl border border-violet-100 bg-white p-6">
+              <li key={s.title} className="flex gap-4 border-t border-gray-200 py-5">
                 <div className="w-9 h-9 rounded-full bg-violet-100 border border-violet-200 flex items-center justify-center shrink-0 text-sm font-bold text-violet-700">
                   {i + 1}
                 </div>
@@ -136,18 +122,15 @@ export default function ExportToTwinePage() {
       </section>
 
       {/* ── What carries over ── */}
-      <section className="px-6 py-20 bg-white">
+      <section className="px-4 sm:px-6 py-12 sm:py-14 bg-white">
         <div className="max-w-5xl mx-auto">
-          <p className="text-xs font-semibold uppercase tracking-widest text-amber-600 mb-3">What Carries Over</p>
           <h2 id="what-carries-over" className="text-3xl font-extrabold mb-10" style={{ color: '#1e0a3c' }}>
             How Your Story Maps to Twine
           </h2>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-10 gap-y-4">
             {CARRIES_OVER.map(c => (
-              <div key={c.title} className="rounded-2xl border border-gray-100 bg-white p-6">
-                <div className="w-10 h-10 rounded-xl bg-amber-100 border border-amber-200 flex items-center justify-center mb-4">
-                  <c.icon size={18} className="text-amber-600" />
-                </div>
+              <div key={c.title} className="border-t border-gray-200 pt-5 pb-3">
+                <c.icon size={20} className="text-amber-600 mb-3" aria-hidden />
                 <h3 className="text-base font-bold mb-2" style={{ color: '#1e0a3c' }}>{c.title}</h3>
                 <p className="text-sm text-gray-600 leading-relaxed">{c.body}</p>
               </div>
@@ -157,9 +140,8 @@ export default function ExportToTwinePage() {
       </section>
 
       {/* ── Limits ── */}
-      <section className="px-6 py-20" style={{ background: 'linear-gradient(135deg, #1a1025 0%, #0f172a 100%)' }}>
+      <section className="px-4 sm:px-6 py-12 sm:py-14 bg-white" style={{ background: 'linear-gradient(135deg, #1a1025 0%, #0f172a 100%)' }}>
         <div className="max-w-3xl mx-auto">
-          <p className="text-xs font-semibold uppercase tracking-widest text-amber-400 mb-3">Good to Know</p>
           <h2 id="not-included" className="text-2xl sm:text-3xl font-extrabold text-white mb-6">
             What Isn&apos;t Included
           </h2>
@@ -178,7 +160,7 @@ export default function ExportToTwinePage() {
       </section>
 
       {/* ── Related reading ── */}
-      <section className="px-6 py-20 bg-white">
+      <section className="px-4 sm:px-6 py-12 sm:py-14 bg-white">
         <div className="max-w-5xl mx-auto">
           <RelatedReading
             heading="Continue the Series"
@@ -193,25 +175,11 @@ export default function ExportToTwinePage() {
       </section>
 
       {/* ── CTA ── */}
-      <section className="relative overflow-hidden px-6 py-20 text-center bg-white border-t border-gray-100">
-        <div className="max-w-2xl mx-auto">
-          <h2 className="text-3xl sm:text-4xl font-extrabold text-gray-900 mb-4">Write it visually, take it anywhere</h2>
-          <p className="text-gray-500 text-base mb-10 max-w-lg mx-auto">
-            Build your branching story on StoryQuestor&apos;s canvas, then export it to Twine whenever you like.
-          </p>
-          <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
-            <Link href="/sign-up"
-              className="w-full sm:w-auto flex items-center justify-center gap-2 px-7 py-3.5 rounded-xl text-base font-semibold text-gray-900 bg-amber-500 hover:bg-amber-600 shadow-lg transition-all hover:scale-105">
-              <Pencil size={16} />
-              Start writing free
-            </Link>
-            <Link href="/guide"
-              className="w-full sm:w-auto flex items-center justify-center gap-2 px-7 py-3.5 rounded-xl text-base font-semibold text-gray-700 border border-gray-200 hover:bg-gray-50 transition-colors">
-              More writing guides <ArrowRight size={15} />
-            </Link>
-          </div>
-        </div>
-      </section>
+      <ClosingCta
+        heading="Write it visually, take it anywhere"
+        body="Build your branching story on StoryQuestor&apos;s canvas, then export it to Twine whenever you like."
+        secondary={{ href: '/guide', label: 'More writing guides' }}
+      />
     </div>
   )
 }

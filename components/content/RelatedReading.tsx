@@ -9,8 +9,8 @@ export interface RelatedReadingItem {
 }
 
 /**
- * Reused across /guide and /resources articles to aggressively cross-link
- * the content ecosystem — every article should point to several others.
+ * Reused across /guide and /resources articles to cross-link the content ecosystem.
+ * A plain, rule-separated reading list: the titles do the work, so no cards or badges.
  */
 export default function RelatedReading({
   items,
@@ -24,41 +24,39 @@ export default function RelatedReading({
   const dark = variant === 'dark'
   return (
     <div>
-      <p className={`text-xs font-semibold uppercase tracking-widest mb-5 ${dark ? 'text-amber-400' : 'text-amber-600'}`}>
+      <h2
+        className={`text-2xl font-extrabold ${dark ? 'text-white' : ''}`}
+        style={{ letterSpacing: '-0.02em', ...(dark ? {} : { color: '#1e0a3c' }) }}
+      >
         {heading}
-      </p>
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+      </h2>
+      <ul className={`mt-6 grid gap-x-10 border-t sm:grid-cols-2 ${dark ? 'border-white/15' : 'border-gray-200'}`}>
         {items.map(item => (
-          <Link
-            key={item.href}
-            href={item.href}
-            className={`group flex flex-col rounded-2xl border p-5 transition-all duration-150 hover:-translate-y-0.5 ${
-              dark
-                ? 'border-white/10 bg-white/5 hover:border-white/25 hover:bg-white/8'
-                : 'border-gray-100 bg-white hover:border-amber-200 hover:shadow-md'
-            }`}
-          >
-            {item.tag && (
-              <span className={`self-start text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full mb-2.5 ${
-                dark ? 'bg-amber-400/15 text-amber-300' : 'bg-amber-100 text-amber-700'
-              }`}>
-                {item.tag}
+          <li key={item.href} className={`border-b ${dark ? 'border-white/15' : 'border-gray-200'}`}>
+            <Link
+              href={item.href}
+              className="group flex h-full items-start justify-between gap-4 py-5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-400"
+            >
+              <span>
+                {item.tag && (
+                  <span className={`block text-sm ${dark ? 'text-violet-200/70' : 'text-gray-500'}`}>{item.tag}</span>
+                )}
+                <span className={`mt-0.5 block text-lg font-bold leading-snug ${dark ? 'text-white group-hover:text-amber-200' : 'text-gray-900 group-hover:text-violet-800'}`}>
+                  {item.title}
+                </span>
+                <span className={`mt-1 block text-base leading-relaxed ${dark ? 'text-violet-100/75' : 'text-gray-600'}`}>
+                  {item.description}
+                </span>
               </span>
-            )}
-            <h3 className={`text-sm font-bold leading-snug mb-1.5 ${dark ? 'text-white' : 'text-gray-900'}`}>
-              {item.title}
-            </h3>
-            <p className={`text-xs leading-relaxed mb-3 ${dark ? 'text-gray-400' : 'text-gray-500'}`}>
-              {item.description}
-            </p>
-            <span className={`mt-auto inline-flex items-center gap-1.5 text-xs font-semibold transition-all group-hover:gap-2.5 ${
-              dark ? 'text-amber-400' : 'text-amber-600'
-            }`}>
-              Read more <ArrowRight size={11} />
-            </span>
-          </Link>
+              <ArrowRight
+                size={18}
+                aria-hidden
+                className={`mt-7 shrink-0 transition-transform group-hover:translate-x-1 ${dark ? 'text-amber-300' : 'text-violet-700'}`}
+              />
+            </Link>
+          </li>
         ))}
-      </div>
+      </ul>
     </div>
   )
 }

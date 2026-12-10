@@ -1,6 +1,5 @@
 import type { Metadata } from 'next'
 import {
-  School,
   Users,
   ShieldCheck,
   Globe,
@@ -8,10 +7,9 @@ import {
   LayoutDashboard,
   BookOpen,
   CheckCircle2,
-  Clock,
-  Star,
 } from 'lucide-react'
 import WaitlistForm from './WaitlistForm'
+import { INK_BG, Section, FeatureList, Steps } from '@/components/marketing/Marketing'
 
 const SITE_URL = 'https://www.storyquestor.com'
 
@@ -88,215 +86,89 @@ const orgFeatures = [
   'Priority support',
 ]
 
+const USE_CASES = [
+  { title: 'Creative writing', body: 'Students author branching narratives and share finished work with the class.' },
+  { title: 'Language arts', body: 'Use interactive stories as comprehension tools, or have students write their own.' },
+  { title: 'History and social studies', body: 'Bring historical events to life through choose-your-path simulations.' },
+]
+
 export default function OrganizationsPage() {
   return (
-    <div className="min-h-screen" style={{ background: '#0f0e17' }}>
+    <div className="flex flex-col">
 
-      {/* Hero */}
-      <section
-        className="relative px-6 pt-24 pb-20 text-center overflow-hidden -mt-16"
-        style={{ background: 'linear-gradient(160deg, #1a1025 0%, #0f172a 55%, #1a1025 100%)' }}
-      >
-        {/* Background glow */}
-        <div className="absolute inset-0 pointer-events-none">
-          <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[600px] h-[300px] rounded-full opacity-20 blur-3xl"
-            style={{ background: 'radial-gradient(ellipse, #f59e0b, transparent)' }} />
-        </div>
-
-        <div className="relative max-w-3xl mx-auto">
-          {/* Eyebrow badges */}
-          <div className="flex items-center justify-center gap-3 mb-6">
-            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold border border-amber-500/40 text-amber-400 bg-amber-500/10">
-              <School size={12} />
-              For Educators &amp; Schools
-            </span>
-            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold border border-purple-500/40 text-purple-400 bg-purple-500/10">
-              <Clock size={12} />
-              Coming Soon
-            </span>
-          </div>
-
-          <h1 className="text-4xl sm:text-5xl font-extrabold text-white leading-tight tracking-tight mb-5">
-            Bring Interactive Storytelling{' '}
-            <span style={{ background: 'linear-gradient(135deg, #f59e0b, #f97316)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}>
-              to Your Classroom
-            </span>
-          </h1>
-
-          <p className="text-gray-400 text-lg leading-relaxed max-w-xl mx-auto mb-10">
-            StoryQuestor Organizations gives educators a private, managed space to run branching story assignments — with full control over student accounts, content, and sharing.
-          </p>
-
-          <WaitlistForm />
-
-          <p className="text-xs text-gray-600 mt-4">No commitment. We'll reach out when we're ready to launch.</p>
-        </div>
-      </section>
-
-      {/* Features */}
-      <section className="px-6 py-20">
-        <div className="max-w-5xl mx-auto">
-          <div className="text-center mb-14">
-            <h2 className="text-2xl sm:text-3xl font-bold text-white mb-3">Everything your classroom needs</h2>
-            <p className="text-gray-400 max-w-lg mx-auto">
-              Built specifically for educators who want the power of StoryQuestor in a safe, structured environment.
-            </p>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
-            {features.map(({ icon: Icon, title, desc }) => (
-              <div
-                key={title}
-                className="rounded-2xl p-6 border border-white/8 flex flex-col gap-4 transition-all hover:border-amber-500/30 hover:shadow-lg hover:shadow-amber-500/5"
-                style={{ background: 'linear-gradient(160deg, rgba(255,255,255,0.04), rgba(255,255,255,0.01))' }}
-              >
-                <div className="w-10 h-10 rounded-xl flex items-center justify-center shrink-0"
-                  style={{ background: 'linear-gradient(135deg, #f59e0b22, #f9731622)' }}>
-                  <Icon size={18} className="text-amber-400" />
-                </div>
-                <div>
-                  <h3 className="text-white font-semibold mb-1.5">{title}</h3>
-                  <p className="text-gray-400 text-sm leading-relaxed">{desc}</p>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* How it works */}
-      <section
-        className="px-6 py-20"
-        style={{ background: 'linear-gradient(160deg, #1a1025 0%, #0f172a 100%)' }}
-      >
-        <div className="max-w-4xl mx-auto">
-          <div className="text-center mb-14">
-            <h2 className="text-2xl sm:text-3xl font-bold text-white mb-3">How it works</h2>
-            <p className="text-gray-400 max-w-md mx-auto">
-              From setup to sharing, the Organization tier is designed to fit your workflow.
-            </p>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
-            {steps.map(({ number, title, desc }) => (
-              <div key={number} className="flex gap-5 items-start">
-                <div className="text-3xl font-black shrink-0 leading-none"
-                  style={{ background: 'linear-gradient(135deg, #f59e0b, #f97316)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}>
-                  {number}
-                </div>
-                <div>
-                  <h3 className="text-white font-semibold mb-1">{title}</h3>
-                  <p className="text-gray-400 text-sm leading-relaxed">{desc}</p>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* Pricing */}
-      <section className="px-6 py-20">
-        <div className="max-w-4xl mx-auto">
-          <div className="text-center mb-14">
-            <h2 className="text-2xl sm:text-3xl font-bold text-white mb-3">Simple, transparent pricing</h2>
-            <p className="text-gray-400 max-w-md mx-auto">
-              Organizations get a dedicated tier built for education — separate from individual subscriptions.
-            </p>
-          </div>
-
-          <div className="max-w-sm mx-auto">
-            {/* Organization tier */}
-            <div
-              className="rounded-2xl p-7 border border-amber-500/30 flex flex-col relative overflow-hidden"
-              style={{ background: 'linear-gradient(160deg, #1c1610, #1a1025)' }}
+      {/* ── Hero: the waitlist is the one action on this page ── */}
+      <section className="-mt-16 px-4 sm:px-6 pt-28 sm:pt-32 pb-20 sm:pb-24" style={{ background: INK_BG }}>
+        <div className="mx-auto grid max-w-6xl items-start gap-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:gap-16">
+          <div>
+            <h1
+              className="font-extrabold text-white leading-[1.05]"
+              style={{ fontSize: 'clamp(2.5rem, 5vw, 3.75rem)', letterSpacing: '-0.03em', textWrap: 'balance' } as React.CSSProperties}
             >
-              {/* Glow */}
-              <div className="absolute top-0 right-0 w-32 h-32 rounded-full blur-3xl opacity-20 pointer-events-none"
-                style={{ background: '#f59e0b' }} />
-
-              <div className="mb-6">
-                <div className="flex items-center gap-2 mb-1">
-                  <p className="text-sm font-medium text-amber-400">Organization</p>
-                  <span className="px-2 py-0.5 rounded-full text-xs font-semibold bg-purple-500/20 text-purple-300 border border-purple-500/30">
-                    Coming Soon
-                  </span>
-                </div>
-                <div className="flex items-end gap-1">
-                  <span className="text-4xl font-black text-white">TBD</span>
-                </div>
-                <p className="text-gray-500 text-sm mt-2">Pricing finalized before launch. Early adopters get special rates.</p>
-              </div>
-
-              <ul className="flex flex-col gap-2.5 mb-8 flex-1">
-                {orgFeatures.map(f => (
-                  <li key={f} className="flex items-center gap-2.5 text-sm text-gray-300">
-                    <CheckCircle2 size={15} className="text-amber-400 shrink-0" />
-                    {f}
-                  </li>
-                ))}
-              </ul>
-
-              <div
-                className="flex items-center justify-center gap-2 px-4 py-3 rounded-xl text-sm font-semibold text-gray-400 border border-amber-500/20"
-                style={{ background: 'rgba(245,158,11,0.06)' }}
-              >
-                <Star size={14} className="text-amber-500" />
-                Join the waitlist above
-              </div>
-            </div>
+              Bring interactive storytelling to your classroom
+            </h1>
+            <p className="mt-6 max-w-xl text-lg text-violet-100/80 leading-relaxed">
+              StoryQuestor Organizations gives educators a private, managed space to run branching story assignments, with full control over student accounts, content and sharing.
+            </p>
+            <p className="mt-6 text-sm text-violet-200/70">
+              The Organization tier is coming soon. Join the waitlist and we&apos;ll be in touch before launch.
+            </p>
+          </div>
+          <div className="lg:pt-2">
+            <h2 className="mb-5 text-xl font-bold text-white">Join the waitlist</h2>
+            <WaitlistForm />
+            <p className="mt-4 text-sm text-violet-200/70">No commitment. We&apos;ll reach out when we&apos;re ready to launch.</p>
           </div>
         </div>
       </section>
 
-      {/* Use cases */}
-      <section
-        className="px-6 py-20"
-        style={{ background: 'linear-gradient(160deg, #1a1025 0%, #0f172a 100%)' }}
+      <Section
+        heading="Everything your classroom needs"
+        intro={<p>The full StoryQuestor editor, inside a safe and structured space that you run.</p>}
       >
-        <div className="max-w-3xl mx-auto text-center">
-          <h2 className="text-2xl sm:text-3xl font-bold text-white mb-4">
-            Built for every kind of classroom
-          </h2>
-          <p className="text-gray-400 mb-10 max-w-xl mx-auto">
-            Whether you're running a creative writing unit, a language arts class, or an after-school storytelling club — StoryQuestor Organizations adapts to your needs.
-          </p>
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-left">
-            {[
-              { emoji: '✍️', label: 'Creative Writing', desc: 'Let students author branching narratives and share finished work with the class.' },
-              { emoji: '📚', label: 'Language Arts', desc: 'Use interactive stories as comprehension tools or have students write their own.' },
-              { emoji: '🏛️', label: 'History & Social Studies', desc: 'Bring historical events to life through choose-your-own-path simulations.' },
-            ].map(({ emoji, label, desc }) => (
-              <div
-                key={label}
-                className="rounded-xl p-5 border border-white/8"
-                style={{ background: 'rgba(255,255,255,0.03)' }}
-              >
-                <div className="text-2xl mb-3">{emoji}</div>
-                <p className="text-white font-semibold text-sm mb-1.5">{label}</p>
-                <p className="text-gray-400 text-sm leading-relaxed">{desc}</p>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
+        <FeatureList items={features.map(f => ({ title: f.title, body: f.desc }))} />
+      </Section>
 
-      {/* Bottom CTA */}
-      <section className="px-6 py-20">
-        <div className="max-w-2xl mx-auto text-center">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-semibold border border-purple-500/40 text-purple-400 bg-purple-500/10 mb-6">
-            <Clock size={11} />
-            Launching Soon
+      <Section heading="How it works" tint>
+        <Steps items={steps.map(s => ({ title: s.title, body: s.desc }))} />
+      </Section>
+
+      <Section
+        heading="Pricing"
+        intro={<p>Organizations get their own tier, separate from individual subscriptions. Pricing is set before launch, and early adopters get special rates.</p>}
+      >
+        <p className="text-lg font-bold" style={{ color: '#1e0a3c' }}>What the Organization tier includes</p>
+        <ul className="mt-5 grid gap-x-10 gap-y-3 border-t border-gray-200 pt-6 sm:grid-cols-2">
+          {orgFeatures.map(f => (
+            <li key={f} className="flex items-start gap-3 text-base text-gray-700">
+              <CheckCircle2 size={18} className="mt-0.5 shrink-0 text-violet-700" aria-hidden />
+              {f}
+            </li>
+          ))}
+        </ul>
+      </Section>
+
+      <Section
+        heading="Built for every kind of classroom"
+        intro={<p>A creative writing unit, a language arts class or an after-school storytelling club: Organizations adapts to how you teach.</p>}
+        tint
+      >
+        <FeatureList items={USE_CASES} />
+      </Section>
+
+      {/* ── Closing waitlist ── */}
+      <section className="px-4 sm:px-6 py-20 sm:py-24" style={{ background: INK_BG }}>
+        <div className="mx-auto grid max-w-6xl items-start gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:gap-16">
+          <div>
+            <h2 className="text-3xl sm:text-4xl font-extrabold text-white leading-[1.1]" style={{ letterSpacing: '-0.025em' }}>
+              Be the first to know
+            </h2>
+            <p className="mt-4 text-lg text-violet-100/80 leading-relaxed">
+              We&apos;re building this for educators like you. Join the waitlist and we&apos;ll tell you as soon as the Organization tier is available. Early adopters get priority access and special pricing.
+            </p>
           </div>
-          <h2 className="text-2xl sm:text-3xl font-bold text-white mb-4">
-            Be the first to know
-          </h2>
-          <p className="text-gray-400 mb-8 max-w-md mx-auto">
-            We're building this for educators like you. Join the waitlist and we'll notify you as soon as the Organization tier is available — early adopters get priority access and special pricing.
-          </p>
           <WaitlistForm />
         </div>
       </section>
-
     </div>
   )
 }

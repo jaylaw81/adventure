@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import JsonLd from '@/components/JsonLd'
+import { ArticleHero, ClosingCta } from '@/components/marketing/Marketing'
 import { getPricingConfig, getMinPriceCopy } from '@/lib/pricing'
 import {
   Plus, GitBranch, Share2, Sparkles, Play,
@@ -305,25 +306,10 @@ export default async function HowToPage() {
       <JsonLd data={howToSchema} />
 
       {/* ── Hero ── */}
-      <section className="relative overflow-hidden px-6 pt-36 pb-16 text-center -mt-16"
-        style={{ background: 'linear-gradient(135deg, #3d0d7e 0%, #1e1040 50%, #0f172a 100%)' }}>
-        <div className="absolute inset-0 pointer-events-none"
-          style={{ background: 'radial-gradient(ellipse at 50% 70%, rgba(124,58,237,0.2) 0%, transparent 65%)' }} />
-        <div className="relative max-w-3xl mx-auto">
-          <div className="inline-flex items-center gap-2 text-violet-300 text-sm font-medium px-4 py-1.5 rounded-full mb-6 border"
-            style={{ background: 'rgba(124,58,237,0.15)', borderColor: 'rgba(167,139,250,0.3)' }}>
-            <BookOpen size={14} />
-            User Guide
-          </div>
-          <h1 className="text-4xl sm:text-5xl font-extrabold text-white mb-5 leading-tight">
-            How to Use<br />
-            <span className="text-amber-400">StoryQuestor</span>
-          </h1>
-          <p className="text-white/60 text-lg max-w-xl mx-auto">
-            Everything you need to create branching stories and play through adventures made by others.
-          </p>
-        </div>
-      </section>
+      <ArticleHero
+        title="How to use StoryQuestor"
+        deck="Everything you need to create branching stories, and to play through adventures made by others."
+      />
 
       {/* ── Quick Nav ── */}
       <nav aria-label="On this page" className="sticky top-0 z-20 border-b border-white/8" style={{ background: 'rgba(15,14,23,0.92)', backdropFilter: 'blur(12px)' }}>
@@ -723,27 +709,13 @@ export default async function HowToPage() {
       </section>
 
       {/* ── CTA ── */}
-      <section className="relative overflow-hidden px-6 py-20 text-center bg-white border-t border-gray-100">
-        <div className="max-w-2xl mx-auto">
-          <h2 className="text-3xl sm:text-4xl font-extrabold text-gray-900 mb-4">Ready to start your story?</h2>
-          <p className="text-gray-500 text-base mb-2 max-w-lg mx-auto">
-            Have your first branching story live in minutes.
-          </p>
-          <p className="text-gray-500 text-sm mb-10">From {minPrice}. Cancel anytime.</p>
-          <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
-            <Link href="/sign-up"
-              className="w-full sm:w-auto flex items-center justify-center gap-2 px-7 py-3.5 rounded-xl text-base font-semibold text-gray-900 bg-amber-500 hover:bg-amber-600 shadow-lg transition-all hover:scale-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500 focus-visible:ring-offset-2">
-              <Plus size={16} />
-              Get started
-            </Link>
-            <Link href="/explore"
-              className="w-full sm:w-auto flex items-center justify-center gap-2 px-7 py-3.5 rounded-xl text-base font-semibold text-gray-700 border border-gray-200 hover:bg-gray-50 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gray-400 focus-visible:ring-offset-2">
-              <Play size={15} />
-              Browse stories
-            </Link>
-          </div>
-        </div>
-      </section>
+      <ClosingCta
+        heading="Ready to start your story?"
+        body="Have your first branching story live in minutes."
+        note={`From ${minPrice}. Cancel anytime.`}
+        primary={{ href: '/sign-up', label: 'Get started' }}
+        secondary={{ href: '/explore', label: 'Browse stories' }}
+      />
 
     </div>
   )
