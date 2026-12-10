@@ -35,6 +35,24 @@
         ],
         "createdAt": "2026-11-01T19:50:14.254Z",
         "reason": "User confirmed: violet is the StoryQuestor brand palette used site-wide"
+      },
+      {
+        "rule": "gray-on-color",
+        "value": "*",
+        "files": [
+          "app/(main)/pricing/page.tsx"
+        ],
+        "createdAt": "2026-12-10T14:01:26.195Z",
+        "reason": "User confirmed: gray-900 text on amber primary buttons per DESIGN.md"
+      },
+      {
+        "rule": "ai-color-palette",
+        "value": "*",
+        "files": [
+          "app/(main)/pricing/page.tsx"
+        ],
+        "createdAt": "2026-12-10T14:01:26.211Z",
+        "reason": "User confirmed: Story Violet brand tint on ink background"
       }
     ]
   }
