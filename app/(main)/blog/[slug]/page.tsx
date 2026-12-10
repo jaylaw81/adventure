@@ -8,6 +8,7 @@ import { blogPosts } from '@/lib/schema'
 import { ArrowLeft, Clock, ArrowRight, BookOpen } from 'lucide-react'
 import type { BlogSection, BlogSectionImage, BlogCategory } from '@/lib/blogPosts'
 import JsonLd from '@/components/JsonLd'
+import { isLiveBlogPost } from '@/lib/blogVisibility'
 
 const SITE_URL = 'https://www.storyquestor.com'
 
@@ -64,7 +65,7 @@ function InlineImage({ img }: { img: BlogSectionImage }) {
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const { slug } = await params
   const [post] = await db.select({ title: blogPosts.title, description: blogPosts.description })
-    .from(blogPosts).where(eq(blogPosts.slug, slug))
+    .from(blogPosts).where(and(eq(blogPosts.slug, slug), isLiveBlogPost()))
   if (!post) return {}
   return {
     title: { absolute: `${post.title} | StoryQuestor Blog` },
@@ -77,7 +78,7 @@ export default async function BlogPostPage({ params }: { params: Promise<{ slug:
   const { slug } = await params
 
   const [post] = await db.select().from(blogPosts).where(
-    and(eq(blogPosts.slug, slug), eq(blogPosts.published, true))
+    and(eq(blogPosts.slug, slug), isLiveBlogPost())
   )
   if (!post) notFound()
 
@@ -88,7 +89,7 @@ export default async function BlogPostPage({ params }: { params: Promise<{ slug:
     heroImageUrl: blogPosts.heroImageUrl,
   })
     .from(blogPosts)
-    .where(and(eq(blogPosts.published, true), ne(blogPosts.id, post.id)))
+    .where(and(isLiveBlogPost(), ne(blogPosts.id, post.id)))
     .orderBy(desc(blogPosts.publishedAt))
     .limit(3)
 

@@ -1,13 +1,14 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import Image from 'next/image'
-import { eq, desc } from 'drizzle-orm'
+import { desc } from 'drizzle-orm'
 import { db } from '@/lib/db'
 import { blogPosts } from '@/lib/schema'
 import { seedBlogPostsIfEmpty } from '@/lib/blogSeed'
 import { ArrowRight, Clock } from 'lucide-react'
 import type { BlogCategory } from '@/lib/blogPosts'
 import JsonLd from '@/components/JsonLd'
+import { isLiveBlogPost } from '@/lib/blogVisibility'
 
 const SITE_URL = 'https://www.storyquestor.com'
 
@@ -45,7 +46,7 @@ export default async function BlogIndexPage() {
   const posts = await db
     .select()
     .from(blogPosts)
-    .where(eq(blogPosts.published, true))
+    .where(isLiveBlogPost())
     .orderBy(desc(blogPosts.publishedAt))
 
   const [featured, ...rest] = posts

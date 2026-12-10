@@ -1,9 +1,10 @@
 import type { MetadataRoute } from 'next'
-import { eq, desc } from 'drizzle-orm'
+import { desc } from 'drizzle-orm'
 import { getPublicAdventures, getAllPublicTags } from '@/lib/queries'
 import { db } from '@/lib/db'
 import { blogPosts } from '@/lib/schema'
 import { tagToSlug } from '@/lib/tags'
+import { isLiveBlogPost } from '@/lib/blogVisibility'
 
 const SITE_URL = 'https://www.storyquestor.com'
 
@@ -168,9 +169,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const [stories, tags, posts] = await Promise.all([
     getPublicAdventures(),
     getAllPublicTags(),
-    db.select({ slug: blogPosts.slug, updatedAt: blogPosts.updatedAt })
+    db.select({ slug: blogPosts.slug, updatedAt: blogPosts.updatedAt, publishedAt: blogPosts.publishedAt })
       .from(blogPosts)
-      .where(eq(blogPosts.published, true))
+      .where(isLiveBlogPost())
       .orderBy(desc(blogPosts.updatedAt)),
   ])
 
@@ -191,7 +192,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
   const blogPostPages: MetadataRoute.Sitemap = posts.map(post => ({
     url: `${SITE_URL}/blog/${post.slug}`,
-    lastModified: new Date(post.updatedAt),
+    // Scheduled posts are inserted before they go live, so use whichever is later
+    lastModified: new Date(Math.max(new Date(post.updatedAt).getTime(), new Date(`${post.publishedAt}T00:00:00Z`).getTime())),
     changeFrequency: 'monthly' as const,
     priority: 0.7,
   }))

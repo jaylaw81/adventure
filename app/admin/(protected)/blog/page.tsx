@@ -110,11 +110,17 @@ export default function AdminBlogPage() {
                     </div>
                   </td>
                   <td className="px-4 py-3.5 hidden lg:table-cell">
-                    <span className={`inline-flex items-center gap-1 text-xs font-semibold px-2 py-0.5 rounded-full ${
-                      post.published ? 'bg-green-100 text-green-700' : 'bg-gray-100 text-gray-500'
-                    }`}>
-                      {post.published ? 'Published' : 'Draft'}
-                    </span>
+                    {(() => {
+                      // Published posts with a future date go live automatically on that date (UTC)
+                      const scheduled = post.published && post.publishedAt > new Date().toISOString().slice(0, 10)
+                      return (
+                        <span className={`inline-flex items-center gap-1 text-xs font-semibold px-2 py-0.5 rounded-full ${
+                          scheduled ? 'bg-amber-100 text-amber-700' : post.published ? 'bg-green-100 text-green-700' : 'bg-gray-100 text-gray-500'
+                        }`}>
+                          {scheduled ? 'Scheduled' : post.published ? 'Published' : 'Draft'}
+                        </span>
+                      )
+                    })()}
                   </td>
                   <td className="px-4 py-3.5">
                     <div className="flex items-center gap-1.5 justify-end">

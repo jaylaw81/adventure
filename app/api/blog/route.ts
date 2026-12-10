@@ -1,7 +1,8 @@
 import { NextResponse } from 'next/server'
 import { db } from '@/lib/db'
 import { blogPosts } from '@/lib/schema'
-import { eq, desc } from 'drizzle-orm'
+import { desc } from 'drizzle-orm'
+import { isLiveBlogPost } from '@/lib/blogVisibility'
 
 export async function GET(req: Request) {
   const url = new URL(req.url)
@@ -18,7 +19,7 @@ export async function GET(req: Request) {
       heroImageUrl: blogPosts.heroImageUrl,
     })
     .from(blogPosts)
-    .where(eq(blogPosts.published, true))
+    .where(isLiveBlogPost())
     .orderBy(desc(blogPosts.publishedAt))
     .limit(limit)
 
