@@ -2,7 +2,7 @@
 
 import { Check } from 'lucide-react'
 
-const STEPS = ['Account', 'Profile', 'Subscribe']
+const STEPS = ['Account', 'Profile', 'First story']
 
 interface Props {
   step: 1 | 2 | 3

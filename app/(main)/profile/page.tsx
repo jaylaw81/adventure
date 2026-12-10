@@ -307,10 +307,10 @@ function ProfileContent() {
       await update({ displayName: displayName.trim(), birthDate })
       setSaveMsg('Saved!')
       setTimeout(() => setSaveMsg(''), 3000)
-      // If this was the required setup flow, hard-navigate to subscribe so the
+      // If this was the required setup flow, hard-navigate to the first-story step so the
       // freshly-set JWT cookie is sent in the next request and the middleware
       // sees the updated birthDate (SPA push can race with cookie propagation).
-      if (isRequired) window.location.replace('/subscribe?onboarding=1')
+      if (isRequired) window.location.replace('/create?onboarding=1')
     } catch {
       setSaveMsg('Failed to save')
     } finally {
@@ -908,7 +908,7 @@ function ProfileContent() {
                           : 'Subscribe to unlock story creation and editing.'}
                       </p>
                       <Link
-                        href="/subscribe"
+                        href="/subscribe?from=profile"
                         className="inline-flex items-center gap-2 px-4 py-2 text-white rounded-lg text-sm font-semibold transition-all hover:brightness-110"
                         style={{ background: 'linear-gradient(135deg, #7c3aed, #6d28d9)' }}
                       >

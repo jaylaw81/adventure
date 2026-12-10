@@ -75,6 +75,10 @@ export default function SubscribeForm({
   const weeklyIC  = enabledIntervals.find(i => i.interval === 'week')  ?? null
   const monthlyIC = enabledIntervals.find(i => i.interval === 'month') ?? null
   const yearlyIC  = enabledIntervals.find(i => i.interval === 'year')  ?? null
+  // Same comparison the pricing page shows: Monthly vs paying weekly for a month
+  const monthlySavingsPct = weeklyIC && monthlyIC
+    ? Math.round((1 - monthlyIC.priceCents / (weeklyIC.priceCents * 52 / 12)) * 100)
+    : 0
   const yearlySavingsPct = monthlyIC && yearlyIC
     ? Math.round((1 - yearlyIC.priceCents / (monthlyIC.priceCents * 12)) * 100)
     : 0
@@ -373,7 +377,9 @@ export default function SubscribeForm({
                     {monthlyPrice}
                   </span>
                 </div>
-                <p className="text-sm text-violet-300/45 mb-6">per month</p>
+                <p className="text-sm text-violet-300/45 mb-6">
+                  per month{monthlySavingsPct > 0 && <span className="text-amber-400/80"> · save {monthlySavingsPct}% vs weekly</span>}
+                </p>
                 <p className="text-xs text-white/45 mb-6 leading-relaxed flex-1">
                   Everything in Weekly — plus AI scene images, character portraits, and immersive soundscapes.
                 </p>

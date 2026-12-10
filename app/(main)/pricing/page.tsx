@@ -46,7 +46,7 @@ const PREMIUM_START = 9
 
 const FAQS: { q: string; a: string }[] = [
   { q: 'Can I cancel anytime?', a: 'Yes. Cancel from your profile in a couple of clicks. You keep your plan until the end of the period you paid for, and you won’t be charged again.' },
-  { q: 'What happens to my stories if I cancel?', a: 'Nothing is deleted. Your stories stay saved, and public stories can still be read. You just can’t edit them or create new ones beyond the free plan until you subscribe again.' },
+  { q: 'What happens to my stories if I cancel?', a: 'Nothing is deleted. You move to the free plan, so you can keep editing your first story. Your other stories stay saved and public ones can still be read; you can edit them again whenever you resubscribe.' },
   { q: 'What’s the difference between Weekly and Monthly?', a: 'Weekly is an easy way to try everything for a short project. Monthly costs less over time and adds AI scene images, character portraits, soundscapes, story analytics and custom story URLs. Yearly is Monthly at the lowest price.' },
   { q: 'Do I need a card for the free plan?', a: 'No. Sign up and write your first story for free. You only enter payment details if you choose a paid plan.' },
   { q: 'Can I take my stories elsewhere?', a: 'Yes. Paid plans can export any story as a Twine 2 file and open it in Twine.' },
@@ -109,7 +109,7 @@ export default async function PricingPage({ searchParams }: { searchParams: Prom
   const isActive = subStatus === 'active' || subStatus === 'trialing'
 
   if (session?.user?.email && !isActive) {
-    await logFunnelEvent(atFreeLimit ? 'free_limit_hit' : 'pricing_viewed', session.user.email)
+    await logFunnelEvent(atFreeLimit ? 'free_limit_hit' : 'pricing_viewed', session.user.email, atFreeLimit ? 'create' : null)
   }
 
   const weeklyIC  = pricing.intervals.find(i => i.interval === 'week'  && i.enabled)
@@ -129,7 +129,7 @@ export default async function PricingPage({ searchParams }: { searchParams: Prom
 
   function ctaHref(interval: 'week' | 'month' | 'year') {
     if (isActive) return '/profile'
-    return `/subscribe?interval=${interval}`
+    return `/subscribe?from=pricing&interval=${interval}`
   }
 
   const ctaLabel = isActive ? 'Manage plan' : undefined

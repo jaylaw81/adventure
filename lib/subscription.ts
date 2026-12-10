@@ -1,6 +1,6 @@
-import { eq } from 'drizzle-orm'
+import { asc, eq } from 'drizzle-orm'
 import { db } from '@/lib/db'
-import { users, organizations, organizationMembers } from '@/lib/schema'
+import { users, organizations, organizationMembers, adventures } from '@/lib/schema'
 import { isPremiumInterval } from '@/lib/plans'
 
 const ADMIN_EMAIL = process.env.ADMIN_EMAIL ?? 'jaylaw81@gmail.com'
@@ -94,4 +94,18 @@ export async function canCreateStories(email: string): Promise<boolean> {
   if (user.gracePeriodEndsAt && user.gracePeriodEndsAt > new Date()) return true
   if (await isOrgUser(email)) return true
   return false
+}
+
+/**
+ * The story a free-plan user can always edit: their oldest one. Stories made beyond it
+ * (e.g. during a trial) stay readable but need a subscription to edit.
+ */
+export async function getFreeStoryId(email: string): Promise<string | null> {
+  const [first] = await db
+    .select({ id: adventures.id })
+    .from(adventures)
+    .where(eq(adventures.userEmail, email))
+    .orderBy(asc(adventures.createdAt))
+    .limit(1)
+  return first?.id ?? null
 }

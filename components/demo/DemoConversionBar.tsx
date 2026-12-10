@@ -47,7 +47,7 @@ export default function DemoConversionBar() {
 
   if (!visible) return null
 
-  const ctaHref = session ? '/subscribe' : '/sign-up'
+  const ctaHref = session ? '/subscribe?from=demo' : '/sign-up'
   const ctaLabel = session ? 'Subscribe to save your work' : 'Sign up to save your work'
 
   return (

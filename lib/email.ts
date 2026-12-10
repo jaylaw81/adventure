@@ -631,25 +631,26 @@ export async function sendTrialExpiryReminder(opts: {
           <p style="font-size:15px;line-height:1.7;color:#1e0a3c;">
             Your free trial expires on <strong>${trialDate}</strong> — that's
             ${daysLeft === 1 ? '<strong>tomorrow</strong>' : `<strong>${daysLeft} days away</strong>`}.
-            After that you won't be able to create or edit stories until you subscribe.
+            After that you'll move to the free plan.
           </p>
 
           <div style="margin:24px 0;padding:18px 22px;background:#fef2f2;border-radius:12px;border:1px solid #fecaca;">
-            <p style="font-size:13px;font-weight:700;color:#991b1b;margin:0 0 4px;">Don't lose your work</p>
+            <p style="font-size:13px;font-weight:700;color:#991b1b;margin:0 0 4px;">Keep full access</p>
             <p style="font-size:13px;color:#7f1d1d;margin:0;">
-              Subscribe now to keep full access. Plans start at ${trialMinPrice}/week — cancel any time.
+              On the free plan you can keep editing your first story. More stories, World Builder,
+              private stories and Twine export need a subscription. Plans start at ${trialMinPrice} — cancel any time.
             </p>
           </div>
 
-          <a href="${CANONICAL_URL}/subscribe"
+          <a href="${CANONICAL_URL}/subscribe?from=email_trial"
             style="display:inline-block;padding:13px 30px;background:linear-gradient(135deg,#f59e0b,#f97316);
                    color:#1a1a1a;font-weight:700;font-size:15px;border-radius:10px;text-decoration:none;">
             Subscribe Now
           </a>
 
           <p style="font-size:13px;color:#6b7280;margin-top:20px;line-height:1.6;">
-            Your stories are saved and won't be deleted if your trial ends — you just won't be able
-            to edit them until you subscribe.
+            Nothing is deleted when your trial ends. Any stories beyond your first stay saved and
+            readable, and you can edit them again whenever you subscribe.
           </p>
 
           <hr style="border:none;border-top:1px solid #e5e7eb;margin:28px 0 12px;" />
@@ -845,7 +846,7 @@ function lifecycleEmailHtml(body: string, unsubscribeUrl: string | null): string
 
 const P = 'font-size:15px;line-height:1.7;color:#1e0a3c;'
 
-type TrackedEmailType = 'upgrade_nudge' | 'checkout_reminder' | 'payment_failed' | 'cancellation'
+type TrackedEmailType = 'upgrade_nudge' | 'checkout_reminder' | 'payment_failed' | 'cancellation' | 'win_back'
 
 /** Sends a lifecycle email and records it, so Resend webhooks can report opens, clicks and bounces against it. */
 async function sendTracked(emailType: TrackedEmailType, payload: Parameters<typeof resend.emails.send>[0]) {
@@ -896,7 +897,53 @@ export async function sendUpgradeNudgeEmail(opts: {
       </ul>
       ${promoBox(process.env.UPGRADE_PROMO_CODE, process.env.UPGRADE_PROMO_TEXT)}
       <p style="${P}">Plans start at ${minPrice}, and you can cancel anytime.</p>
-      ${ctaButton(`${CANONICAL_URL}/pricing`, 'See plans')}
+      ${ctaButton(`${CANONICAL_URL}/subscribe?from=email_nudge`, 'See plans')}
+      <p style="font-size:13px;color:#6b7280;line-height:1.6;">
+        Questions? Just reply to this email. We read everything.
+      </p>
+    `, unsubscribeUrl),
+  })
+}
+
+/**
+ * One-time win-back for users whose trial ended while the editor was locked to subscribers.
+ * Tells them their first story is editable again, and offers a way to unlock the rest.
+ */
+export async function sendWinBackEmail(opts: {
+  to: string
+  displayName: string | null
+  storyTitle: string
+  storyId: string
+  unsubscribeToken: string
+}) {
+  const { to, displayName, storyTitle, storyId, unsubscribeToken } = opts
+  const greeting = displayName ? escapeHtml(displayName) : 'there'
+  const unsubscribeUrl = `${CANONICAL_URL}/unsubscribe?token=${encodeURIComponent(unsubscribeToken)}`
+  const minPrice = getMinPriceCopy(await getPricingConfig())
+
+  await sendTracked('win_back', {
+    from: FROM,
+    to,
+    replyTo: 'contact@storyquestor.com',
+    subject: `"${storyTitle}" is waiting for you`,
+    headers: {
+      'List-Unsubscribe': `<${unsubscribeUrl}>`,
+      'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click',
+    },
+    html: lifecycleEmailHtml(`
+      <p style="${P}">Hi ${greeting},</p>
+      <p style="${P}">
+        Good news: <strong>${escapeHtml(storyTitle)}</strong> is unlocked. On the free plan you can now
+        keep writing and editing your first story for as long as you like. No subscription needed.
+      </p>
+      ${ctaButton(`${CANONICAL_URL}/edit/${storyId}`, 'Keep writing')}
+      <p style="${P}">
+        Want more stories, World Builder, private stories or AI scene images? Plans start at ${minPrice}.
+      </p>
+      ${promoBox(process.env.WINBACK_PROMO_CODE ?? process.env.UPGRADE_PROMO_CODE, process.env.WINBACK_PROMO_TEXT ?? process.env.UPGRADE_PROMO_TEXT)}
+      <p style="font-size:14px;margin:0 0 24px;">
+        <a href="${CANONICAL_URL}/subscribe?from=email_winback" style="color:#7c3aed;font-weight:600;">See plans</a>
+      </p>
       <p style="font-size:13px;color:#6b7280;line-height:1.6;">
         Questions? Just reply to this email. We read everything.
       </p>
@@ -956,10 +1003,10 @@ export async function sendPaymentFailedEmail(opts: { to: string; displayName: st
         means a card expired or the bank declined the charge.
       </p>
       <p style="${P}">
-        Update your payment method from your profile to keep your stories and features without interruption.
+        Update your card to keep your stories and features without interruption.
         We'll retry the payment automatically over the next few days.
       </p>
-      ${ctaButton(`${CANONICAL_URL}/profile`, 'Update payment method')}
+      ${ctaButton(`${CANONICAL_URL}/api/billing/update-payment`, 'Update payment method')}
       <p style="font-size:13px;color:#6b7280;line-height:1.6;">
         Think this is a mistake? Reply to this email and we'll look into it.
       </p>

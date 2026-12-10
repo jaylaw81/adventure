@@ -19,13 +19,14 @@ export default async function SubscribePage({ searchParams }: Props) {
   if (!session?.user?.email) {
     const iv = params.interval
     const nextUrl = iv ? `/subscribe?interval=${iv}` : '/subscribe'
-    redirect(`/sign-in?next=${encodeURIComponent(nextUrl)}`)
+    redirect(`/sign-in?callbackUrl=${encodeURIComponent(nextUrl)}`)
   }
 
   const orgUser = await isOrgUser(session.user.email)
   if (orgUser) redirect('/profile')
 
-  const onboarding = params.onboarding === '1'
+  // Onboarding now goes to the first story, not pricing. Old links still land in the right place.
+  if (params.onboarding === '1') redirect('/create?onboarding=1')
   const intervalParam = params.interval ?? ''
 
   const [[user], pricing] = await Promise.all([
@@ -42,10 +43,12 @@ export default async function SubscribePage({ searchParams }: Props) {
   ])
 
   if (user?.subscriptionStatus === 'active' || user?.subscriptionStatus === 'trialing') {
-    redirect(onboarding ? '/' : '/profile')
+    redirect('/profile')
   }
 
-  await logFunnelEvent('subscribe_viewed', session.user.email, intervalParam || null)
+  // Record what sent the user here (editor lockout, trial banner, email…) so the funnel can be read by source
+  const source = (params.from ?? '').replace(/[^a-z0-9_-]/gi, '').slice(0, 40)
+  await logFunnelEvent('subscribe_viewed', session.user.email, [source || 'direct', intervalParam].filter(Boolean).join(':'))
 
   const hasActiveTrial = !!(user?.trialEndsAt && new Date(user.trialEndsAt) > new Date())
 
@@ -54,7 +57,6 @@ export default async function SubscribePage({ searchParams }: Props) {
       trialEndsAt={user?.trialEndsAt?.toISOString() ?? null}
       gracePeriodEndsAt={user?.gracePeriodEndsAt?.toISOString() ?? null}
       pendingFriendRewardWeeks={user?.pendingFriendRewardWeeks ?? 0}
-      onboarding={onboarding}
       hasActiveTrial={hasActiveTrial}
       pricing={pricing}
       initialInterval={intervalParam || undefined}

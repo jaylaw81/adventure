@@ -6,6 +6,13 @@ Skip: dependency bumps, lint fixes, internal refactors, admin-only infrastructur
 
 ---
 
+## 2026-12-10
+
+- **Free story stays editable**: On the free plan you can keep editing your first story after your trial ends; more stories and premium features still need a subscription.
+- **Straight to your first story**: New accounts now go from profile setup directly into creating their first story instead of a plans page.
+- **One-click card update**: The failed-payment email now opens Stripe's card-update screen directly.
+- **Monthly savings shown at checkout**: The subscribe page now shows how much Monthly saves compared with paying weekly.
+
 ## 2026-11-02
 
 - **Privacy policy update**: The privacy policy now explains email open and click tracking, subscription history and what is kept after an account is deleted, and deleting an account now also removes its email and upgrade activity records.

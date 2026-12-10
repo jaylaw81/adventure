@@ -6,6 +6,7 @@ import Link from 'next/link'
 import { ArrowLeft, ArrowRight, BookOpen, LayoutTemplate, AlignLeft, BookMarked, Check, Layers, GitBranch, Globe, Map, BookImage } from 'lucide-react'
 import { analytics } from '@/lib/analytics'
 import PageBanner from '@/components/shared/PageBanner'
+import OnboardingProgress from '@/components/shared/OnboardingProgress'
 
 type StoryType = 'path' | 'world' | 'storybook'
 type EditorMode = 'node' | 'block'
@@ -85,7 +86,7 @@ function StepDots({ current, editorMode, storyType }: { current: Step; editorMod
   )
 }
 
-export default function CreateStoryForm({ isFreeTier = false, canUseStorybook = false }: { isFreeTier?: boolean; canUseStorybook?: boolean }) {
+export default function CreateStoryForm({ isFreeTier = false, canUseStorybook = false, onboarding = false }: { isFreeTier?: boolean; canUseStorybook?: boolean; onboarding?: boolean }) {
   const router = useRouter()
   const [step, setStep] = useState<Step>('storyType')
   const [storyType, setStoryType] = useState<StoryType | null>(null)
@@ -163,12 +164,17 @@ export default function CreateStoryForm({ isFreeTier = false, canUseStorybook = 
   return (
     <>
       <PageBanner
-        title="New Story"
-        subtitle="Set up your adventure before you start writing"
+        title={onboarding ? 'Your First Story' : 'New Story'}
+        subtitle={onboarding ? (isFreeTier ? 'Your first story is free. Pick a story type and start writing.' : 'Your free trial has started. Pick a story type and start writing.') : 'Set up your adventure before you start writing'}
         action={backAction}
       />
 
       <div className="max-w-2xl mx-auto px-6 py-10">
+        {onboarding && (
+          <div className="mb-10">
+            <OnboardingProgress step={3} theme="light" />
+          </div>
+        )}
         <StepDots current={step} editorMode={editorMode} storyType={storyType} />
 
         {/* ── Step 0: Story type ── */}

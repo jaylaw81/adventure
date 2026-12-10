@@ -7,9 +7,10 @@ import { adventures } from '@/lib/schema'
 import { canCreateStories, canGenerateImages } from '@/lib/subscription'
 import CreateStoryForm from './CreateStoryForm'
 
-export default async function CreatePage() {
+export default async function CreatePage({ searchParams }: { searchParams: Promise<Record<string, string>> }) {
   const session = await getServerSession(authOptions)
   if (!session?.user?.email) redirect('/sign-in')
+  const onboarding = (await searchParams).onboarding === '1'
 
   const [allowed, canUseStorybook] = await Promise.all([
     canCreateStories(session.user.email),
@@ -29,5 +30,5 @@ export default async function CreatePage() {
     isFreeTier = true
   }
 
-  return <CreateStoryForm isFreeTier={isFreeTier} canUseStorybook={canUseStorybook} />
+  return <CreateStoryForm isFreeTier={isFreeTier} canUseStorybook={canUseStorybook} onboarding={onboarding} />
 }

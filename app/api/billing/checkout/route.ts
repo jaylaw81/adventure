@@ -73,7 +73,7 @@ export async function POST(req: Request) {
       ...(gaIds ? { subscription_data: { metadata: { ...gaIds } } } : {}),
       allow_promotion_codes: true,
       success_url: `${SITE_URL}/?subscribed=1`,
-      cancel_url: `${SITE_URL}/subscribe`,
+      cancel_url: `${SITE_URL}/subscribe?from=checkout_cancel`,
     })
 
     await logFunnelEvent('checkout_started', email, interval)

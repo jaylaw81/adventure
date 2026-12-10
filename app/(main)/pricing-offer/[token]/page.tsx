@@ -15,7 +15,7 @@ export default async function PricingOfferPage({ params }: Props) {
   const session = await getServerSession(authOptions)
 
   if (!session?.user?.email) {
-    redirect(`/sign-in?next=/pricing-offer/${token}`)
+    redirect(`/sign-in?callbackUrl=${encodeURIComponent(`/pricing-offer/${token}`)}`)
   }
 
   const [offer] = await db

@@ -67,7 +67,7 @@ export default function InvitePage({ params }: { params: Promise<{ token: string
   }
 
   const isAuthenticated = status === 'authenticated'
-  const signUpUrl = `/sign-up?inviteToken=${encodeURIComponent(token)}&email=${encodeURIComponent(invite.inviteeEmail)}&callbackUrl=${encodeURIComponent('/subscribe')}`
+  const signUpUrl = `/sign-up?inviteToken=${encodeURIComponent(token)}&email=${encodeURIComponent(invite.inviteeEmail)}&callbackUrl=${encodeURIComponent('/subscribe?from=invite')}`
   const signInUrl = `/sign-in?callbackUrl=${encodeURIComponent(`/invite/${token}`)}`
 
   return (
@@ -138,7 +138,7 @@ export default function InvitePage({ params }: { params: Promise<{ token: string
                 <div className="text-sm text-gray-500 text-center">Linking invite to your account…</div>
               )}
               <Link
-                href="/subscribe"
+                href="/subscribe?from=invite"
                 className="w-full py-3 rounded-xl text-white font-bold text-sm text-center transition-all hover:brightness-110"
                 style={{ background: 'linear-gradient(135deg, #7c3aed, #6d28d9)' }}
               >

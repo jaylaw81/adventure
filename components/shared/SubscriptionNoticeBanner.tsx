@@ -84,7 +84,7 @@ export default function SubscriptionNoticeBanner() {
           Try the editor
         </Link>
         <Link
-          href="/subscribe"
+          href="/subscribe?from=trial_banner"
           className="px-3 py-1 rounded-lg bg-white/20 hover:bg-white/30 text-white text-xs font-semibold transition-colors border border-white/30 whitespace-nowrap"
         >
           Subscribe from {minPriceText}
