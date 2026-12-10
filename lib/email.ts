@@ -846,7 +846,7 @@ function lifecycleEmailHtml(body: string, unsubscribeUrl: string | null): string
 
 const P = 'font-size:15px;line-height:1.7;color:#1e0a3c;'
 
-type TrackedEmailType = 'upgrade_nudge' | 'checkout_reminder' | 'payment_failed' | 'cancellation' | 'win_back'
+type TrackedEmailType = 'upgrade_nudge' | 'checkout_reminder' | 'payment_failed' | 'cancellation' | 'win_back' | 'weekly_to_monthly'
 
 /** Sends a lifecycle email and records it, so Resend webhooks can report opens, clicks and bounces against it. */
 async function sendTracked(emailType: TrackedEmailType, payload: Parameters<typeof resend.emails.send>[0]) {
@@ -943,6 +943,58 @@ export async function sendWinBackEmail(opts: {
       ${promoBox(process.env.WINBACK_PROMO_CODE ?? process.env.UPGRADE_PROMO_CODE, process.env.WINBACK_PROMO_TEXT ?? process.env.UPGRADE_PROMO_TEXT)}
       <p style="font-size:14px;margin:0 0 24px;">
         <a href="${CANONICAL_URL}/subscribe?from=email_winback" style="color:#7c3aed;font-weight:600;">See plans</a>
+      </p>
+      <p style="font-size:13px;color:#6b7280;line-height:1.6;">
+        Questions? Just reply to this email. We read everything.
+      </p>
+    `, unsubscribeUrl),
+  })
+}
+
+/**
+ * Sent once to a weekly subscriber after their third weekly charge: what they've paid
+ * so far against the monthly price, and what monthly adds. Links to the billing tab with
+ * monthly pre-selected; the switch itself needs a signed-in click, never a link.
+ */
+export async function sendWeeklyToMonthlyEmail(opts: {
+  to: string
+  displayName: string | null
+  weeksPaid: number
+  totalPaidCents: number
+  weeklyCents: number
+  monthlyCents: number
+  unsubscribeToken: string
+}) {
+  const { to, displayName, weeksPaid, totalPaidCents, weeklyCents, monthlyCents, unsubscribeToken } = opts
+  const greeting = displayName ? escapeHtml(displayName) : 'there'
+  const unsubscribeUrl = `${CANONICAL_URL}/unsubscribe?token=${encodeURIComponent(unsubscribeToken)}`
+  const fmt = (c: number) => `$${(c / 100).toFixed(2)}`
+  const perMonthOnWeekly = Math.round(weeklyCents * 52 / 12)
+
+  await sendTracked('weekly_to_monthly', {
+    from: FROM,
+    to,
+    replyTo: 'contact@storyquestor.com',
+    subject: 'Switch to monthly and get AI scene art',
+    headers: {
+      'List-Unsubscribe': `<${unsubscribeUrl}>`,
+      'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click',
+    },
+    html: lifecycleEmailHtml(`
+      <p style="${P}">Hi ${greeting},</p>
+      <p style="${P}">
+        Thanks for writing with StoryQuestor for the past ${weeksPaid} weeks. You've paid
+        ${fmt(totalPaidCents)} so far on the weekly plan, which works out to about
+        ${fmt(perMonthOnWeekly)} a month.
+      </p>
+      <p style="${P}">
+        The monthly plan is <strong>${fmt(monthlyCents)} a month</strong>, and it adds AI scene art,
+        character portraits and scene soundscapes to everything you have now.
+      </p>
+      ${ctaButton(`${CANONICAL_URL}/profile?tab=billing&plan=month`, 'Switch to monthly')}
+      <p style="font-size:14px;color:#4b5563;line-height:1.6;margin:0 0 24px;">
+        Switching takes effect right away and starts a new monthly billing period. You can switch
+        back or cancel any time from your profile.
       </p>
       <p style="font-size:13px;color:#6b7280;line-height:1.6;">
         Questions? Just reply to this email. We read everything.

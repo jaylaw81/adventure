@@ -280,7 +280,7 @@ export default async function PricingPage({ searchParams }: { searchParams: Prom
             <div className="flex flex-col rounded-2xl p-6 sm:p-9" style={{ background: 'rgba(124,58,237,0.14)', border: '1px solid rgba(167,139,250,0.4)' }}>
               <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2">
                 <h3 className="text-xl font-bold text-white">Monthly</h3>
-                <p className="text-sm font-semibold text-amber-300">Best value</p>
+                <p className="text-sm font-semibold text-amber-300">Includes AI art and sound</p>
               </div>
               <p className="mt-5 flex items-baseline gap-2">
                 <span className="text-6xl font-extrabold text-white tabular-nums" style={{ letterSpacing: '-0.035em' }}>{monthlyPrice}</span>

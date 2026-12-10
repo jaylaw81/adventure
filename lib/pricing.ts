@@ -18,12 +18,12 @@ export type PricingConfig = {
 }
 
 export const DEFAULT_PRICING: PricingConfig = {
-  defaultInterval: 'week',
-  displayInterval: 'week',
+  defaultInterval: 'month',
+  displayInterval: 'month',
   intervals: [
-    { interval: 'week',  enabled: true,  priceCents: 200 },
-    { interval: 'month', enabled: true,  priceCents: 800 },
-    { interval: 'year',  enabled: true,  priceCents: 8000 },
+    { interval: 'week',  enabled: true,  priceCents: 199 },
+    { interval: 'month', enabled: true,  priceCents: 699 },
+    { interval: 'year',  enabled: true,  priceCents: 6900 },
   ],
   trialDays: 0,
 }

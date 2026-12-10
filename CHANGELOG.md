@@ -14,6 +14,8 @@ Skip: dependency bumps, lint fixes, internal refactors, admin-only infrastructur
 - **Monthly savings shown at checkout**: The subscribe page now shows how much Monthly saves compared with paying weekly.
 - **Redesigned pricing page**: The pricing page now shows real scene art from community stories, explains what each plan unlocks in plain language, and makes it easier to pick Monthly.
 - **Redesigned marketing pages, blog and guides**: The homepage, product pages, writing guide, resources, blog and Organizations page share a calmer editorial layout, with scene art from community stories, easier-to-scan lists and articles that read like articles.
+- **New plan lineup**: A yearly plan is now available at $69 (about two months free), Monthly is $6.99 and includes AI scene art, portraits and soundscapes, and Weekly stays at $1.99. Monthly is now the plan pre-selected at checkout.
+- **Easy switch to Monthly**: Weekly subscribers get a one-time email after their third week showing what they've paid so far, with a link that opens their billing settings with Monthly ready to confirm.
 
 ## 2026-11-02
 

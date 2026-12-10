@@ -627,7 +627,7 @@ export const funnelEvents = pgTable('funnel_events', {
 export const emailEvents = pgTable('email_events', {
   id: uuid('id').primaryKey().$defaultFn(() => crypto.randomUUID()),
   resendId: text('resend_id').notNull(),
-  emailType: text('email_type').notNull(), // 'upgrade_nudge' | 'checkout_reminder' | 'payment_failed' | 'cancellation' | 'win_back'
+  emailType: text('email_type').notNull(), // 'upgrade_nudge' | 'checkout_reminder' | 'payment_failed' | 'cancellation' | 'win_back' | 'weekly_to_monthly'
   recipient: text('recipient').notNull(),
   event: text('event').notNull(), // 'sent' | 'delivered' | 'opened' | 'clicked' | 'bounced' | 'complained'
   createdAt: timestamp('created_at').defaultNow().notNull(),

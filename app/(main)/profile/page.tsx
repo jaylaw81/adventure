@@ -227,6 +227,17 @@ function ProfileContent() {
     }
   }
 
+  const intervalWord = (i: BillingInterval) =>
+    i === 'day' ? 'daily' : i === 'week' ? 'weekly' : i === 'month' ? 'monthly' : 'yearly'
+
+  // Upgrade emails link here with ?plan=month so the switch is one confirm away
+  const planParam = searchParams.get('plan') as BillingInterval | null
+  useEffect(() => {
+    if (!billing || !planParam || billing.subscriptionInterval === planParam) return
+    if (billing.subscriptionStatus !== 'active' && billing.subscriptionStatus !== 'trialing') return
+    setPendingInterval(planParam)
+  }, [billing, planParam])
+
   const changeInterval = async (interval: BillingInterval) => {
     setIntervalChanging(true)
     setIntervalMsg(null)
@@ -242,7 +253,7 @@ function ProfileContent() {
       } else {
         setBilling(prev => prev ? { ...prev, subscriptionInterval: interval, subscriptionAmountCents: data.priceCents } : prev)
         setPendingInterval(null)
-        setIntervalMsg({ type: 'ok', text: `Switched to ${interval === 'day' ? 'daily' : interval === 'week' ? 'weekly' : 'monthly'} billing.` })
+        setIntervalMsg({ type: 'ok', text: `Switched to ${intervalWord(interval)} billing.` })
         setTimeout(() => setIntervalMsg(null), 4000)
       }
     } finally {
@@ -848,7 +859,7 @@ function ProfileContent() {
                             >
                               {intervalChanging
                                 ? <><RefreshCw size={13} className="animate-spin" /> Switching…</>
-                                : `Switch to ${pendingInterval === 'day' ? 'daily' : pendingInterval === 'week' ? 'weekly' : 'monthly'} billing · ${formatCents(pricing.intervals.find(i => i.interval === pendingInterval)?.priceCents ?? 0)}/${pendingInterval}`
+                                : `Switch to ${intervalWord(pendingInterval)} billing · ${formatCents(pricing.intervals.find(i => i.interval === pendingInterval)?.priceCents ?? 0)}/${pendingInterval}`
                               }
                             </button>
                           )}
