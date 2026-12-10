@@ -92,7 +92,9 @@ export async function getPricingConfig(): Promise<PricingConfig> {
           trialDays: typeof parsed.trialDays === 'number' ? Math.max(0, parsed.trialDays) : DEFAULT_PRICING.trialDays,
           intervals: DEFAULT_PRICING.intervals.map(def => {
             const saved = parsed.intervals.find((x: IntervalConfig & { minimumCents?: number }) => x.interval === def.interval)
-            if (!saved) return def
+            // An interval the admin never saved stays off; otherwise a default price
+            // (e.g. $80/year, dearer than 12 × a cheaper monthly) would go live unseen
+            if (!saved) return { ...def, enabled: false }
             return {
               ...def,
               enabled: saved.enabled ?? def.enabled,

@@ -12,6 +12,7 @@ Skip: dependency bumps, lint fixes, internal refactors, admin-only infrastructur
 - **Straight to your first story**: New accounts now go from profile setup directly into creating their first story instead of a plans page.
 - **One-click card update**: The failed-payment email now opens Stripe's card-update screen directly.
 - **Monthly savings shown at checkout**: The subscribe page now shows how much Monthly saves compared with paying weekly.
+- **Redesigned pricing page**: The pricing page now shows real scene art from community stories, explains what each plan unlocks in plain language, and makes it easier to pick Monthly.
 
 ## 2026-11-02
 
