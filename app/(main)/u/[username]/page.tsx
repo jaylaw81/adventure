@@ -6,6 +6,15 @@ import { Tag, Lock, UserX, BookOpen, Sparkles, ArrowRight } from 'lucide-react'
 import { authOptions } from '@/lib/auth'
 import { getPublicProfile, getPublicAdventuresByUsername, isBlocked, getFollowStatus, getFollowerCount, getFollowingCount, type PublicProfileAdventure } from '@/lib/queries'
 import FollowButton from '@/components/shared/FollowButton'
+import TipButton from '@/components/tips/TipButton'
+import {
+  getTipRecipientByEmail,
+  canReceiveTips,
+  TIP_PRESETS_CENTS,
+  TIP_MIN_CENTS,
+  TIP_MAX_CENTS,
+  TIP_MESSAGE_MAX,
+} from '@/lib/tips'
 
 const SITE_URL = 'https://www.storyquestor.com'
 
@@ -87,6 +96,10 @@ export default async function UserProfilePage({ params }: Props) {
     (!isOwner && viewerEmail) ? getFollowStatus(viewerEmail, profile.email) : Promise.resolve('none' as const),
   ])
 
+  // Tip eligibility (shown to everyone except the profile owner)
+  const tipRecipient = !isOwner ? await getTipRecipientByEmail(profile.email) : null
+  const showTip = !!tipRecipient?.username && canReceiveTips(tipRecipient)
+
   const canViewContent = profile.profileVisible || isOwner || isAdmin || viewerFollowStatus === 'accepted'
   const stories = canViewContent ? await getPublicAdventuresByUsername(normalized) : []
   const [spotlight, ...rest] = stories
@@ -118,17 +131,30 @@ export default async function UserProfilePage({ params }: Props) {
                 </p>
               </div>
             </div>
-            {isOwner ? (
-              <Link href="/profile" className="shrink-0 mt-1 text-xs text-violet-300 hover:text-white transition-colors">
-                Edit your profile →
-              </Link>
-            ) : viewerEmail ? (
-              <FollowButton username={profile.username!} initialStatus={viewerFollowStatus} />
-            ) : (
-              <Link href="/sign-in" className="shrink-0 mt-1 text-xs text-violet-300 hover:text-white transition-colors">
-                Sign in to follow
-              </Link>
-            )}
+            <div className="shrink-0 flex items-center gap-2 mt-1">
+              {showTip && tipRecipient?.username && (
+                <TipButton
+                  username={tipRecipient.username}
+                  displayName={tipRecipient.displayName}
+                  presets={TIP_PRESETS_CENTS}
+                  minCents={TIP_MIN_CENTS}
+                  maxCents={TIP_MAX_CENTS}
+                  messageMax={TIP_MESSAGE_MAX}
+                  variant="ghost"
+                />
+              )}
+              {isOwner ? (
+                <Link href="/profile" className="text-xs text-violet-300 hover:text-white transition-colors">
+                  Edit your profile →
+                </Link>
+              ) : viewerEmail ? (
+                <FollowButton username={profile.username!} initialStatus={viewerFollowStatus} />
+              ) : (
+                <Link href="/sign-in" className="text-xs text-violet-300 hover:text-white transition-colors">
+                  Sign in to follow
+                </Link>
+              )}
+            </div>
           </div>
 
           <div className="flex items-center gap-6 mt-6 pt-5 border-t border-white/10">

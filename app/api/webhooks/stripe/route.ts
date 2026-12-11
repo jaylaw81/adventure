@@ -1,9 +1,9 @@
 import { NextResponse } from 'next/server'
-import { eq, sql } from 'drizzle-orm'
+import { and, eq, sql } from 'drizzle-orm'
 import Stripe from 'stripe'
 import { stripe } from '@/lib/stripe'
 import { db } from '@/lib/db'
-import { users, friendInvites, subscriptionEvents, organizations, organizationMembers, organizationBilling } from '@/lib/schema'
+import { users, friendInvites, subscriptionEvents, organizations, organizationMembers, organizationBilling, tips } from '@/lib/schema'
 import { logFunnelEvent } from '@/lib/funnel'
 import { sendGaPurchase } from '@/lib/ga4Server'
 import { sendCheckoutReminderEmail, sendPaymentFailedEmail, sendCancellationEmail } from '@/lib/email'
@@ -33,6 +33,9 @@ export async function POST(req: Request) {
   try {
     // School subscriptions are handled separately and never touch a person's own plan
     if (await handleOrgEvent(event)) return NextResponse.json({ ok: true })
+
+    // Creator tips (one-off destination charges) and Connect account status
+    if (await handleTipEvent(event)) return NextResponse.json({ ok: true })
 
     switch (event.type) {
       case 'checkout.session.completed': {
@@ -271,6 +274,58 @@ export async function POST(req: Request) {
   }
 
   return NextResponse.json({ ok: true })
+}
+
+/**
+ * Handles Stripe events for creator tips and Connect account status.
+ * Returns true when the event was one of these (so the main handler stops).
+ *
+ * Requires the webhook endpoint to listen for `account.updated` (Connect) in addition to the
+ * Checkout events already subscribed.
+ */
+async function handleTipEvent(event: Stripe.Event): Promise<boolean> {
+  switch (event.type) {
+    case 'checkout.session.completed': {
+      const session = event.data.object as Stripe.Checkout.Session
+      if (session.metadata?.kind !== 'tip') return false
+      const tipId = session.metadata?.tipId
+      if (!tipId) return true
+
+      const paymentIntentId = typeof session.payment_intent === 'string'
+        ? session.payment_intent
+        : session.payment_intent?.id ?? null
+
+      // Idempotent: only a still-pending tip flips to paid (webhook retries are no-ops).
+      await db.update(tips)
+        .set({ status: 'paid', paidAt: new Date(), stripePaymentIntentId: paymentIntentId })
+        .where(and(eq(tips.id, tipId), eq(tips.status, 'pending')))
+      return true
+    }
+
+    case 'checkout.session.expired': {
+      const session = event.data.object as Stripe.Checkout.Session
+      if (session.metadata?.kind !== 'tip') return false
+      const tipId = session.metadata?.tipId
+      if (tipId) {
+        await db.update(tips)
+          .set({ status: 'failed' })
+          .where(and(eq(tips.id, tipId), eq(tips.status, 'pending')))
+      }
+      return true
+    }
+
+    case 'account.updated': {
+      const account = event.data.object as Stripe.Account
+      const live = !!account.charges_enabled && !!account.payouts_enabled
+      await db.update(users)
+        .set({ payoutsEnabled: live })
+        .where(eq(users.stripeConnectAccountId, account.id))
+      return true
+    }
+
+    default:
+      return false
+  }
 }
 
 const orgAccess = (status: string) => (ORG_ACCESS_STATUSES as readonly string[]).includes(status)

@@ -7,13 +7,14 @@ import Image from 'next/image'
 import {
   Save, Trash2, CalendarDays, ShieldCheck, ArrowLeft, ArrowUpRight, Bell, BellOff, CreditCard,
   ExternalLink, Gift, Send, CheckCircle, Clock, RefreshCw, Globe, AtSign, Check, X, Loader2,
-  User, Lock,
+  User, Lock, Heart,
 } from 'lucide-react'
 import Link from 'next/link'
 import PageBanner from '@/components/shared/PageBanner'
 import OnboardingProgress from '@/components/shared/OnboardingProgress'
 import ProfileVisibilityToggle from '@/components/shared/ProfileVisibilityToggle'
 import FollowManagementSection from '@/components/shared/FollowManagementSection'
+import CreatorPayoutCard from '@/components/shared/CreatorPayoutCard'
 import { calcAge } from '@/lib/age'
 import { analytics } from '@/lib/analytics'
 import { formatCents, getEnabledIntervals } from '@/lib/pricing'
@@ -36,13 +37,14 @@ interface ProfileData {
   followingCount: number
 }
 
-type TabId = 'account' | 'notifications' | 'privacy' | 'billing' | 'invites' | 'danger'
+type TabId = 'account' | 'notifications' | 'privacy' | 'billing' | 'earnings' | 'invites' | 'danger'
 
 const TABS: { id: TabId; label: string; icon: React.ElementType }[] = [
   { id: 'account', label: 'Account', icon: User },
   { id: 'notifications', label: 'Notifications', icon: Bell },
   { id: 'privacy', label: 'Privacy', icon: Lock },
   { id: 'billing', label: 'Billing', icon: CreditCard },
+  { id: 'earnings', label: 'Earnings', icon: Heart },
   { id: 'invites', label: 'Invites', icon: Gift },
   { id: 'danger', label: 'Danger Zone', icon: Trash2 },
 ]
@@ -930,6 +932,11 @@ function ProfileContent() {
                     </>
                   )}
                 </div>
+              )}
+
+              {/* Earnings (creator tips) */}
+              {activeTab === 'earnings' && (
+                <CreatorPayoutCard />
               )}
 
               {/* Invites */}
