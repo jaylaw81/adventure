@@ -144,7 +144,10 @@ export function mastodonText(post: SocialPost, link: string): string {
   return [clip(post.text, MASTODON_MAX_CHARS - reserved), link, tagLine].filter(Boolean).join('\n\n')
 }
 
-export async function postToMastodon(post: SocialPost, link: string, idempotencyKey: string): Promise<string> {
+export async function postToMastodon(
+  post: SocialPost, link: string, idempotencyKey: string,
+  poll?: { options: string[]; expiresIn: number }, // seconds; a status with a poll can't also carry media
+): Promise<string> {
   const instance = process.env.MASTODON_INSTANCE!.replace(/\/+$/, '')
   const base = instance.startsWith('http') ? instance : `https://${instance}`
   const res = await fetch(`${base}/api/v1/statuses`, {
@@ -154,7 +157,10 @@ export async function postToMastodon(post: SocialPost, link: string, idempotency
       Authorization: `Bearer ${process.env.MASTODON_ACCESS_TOKEN}`,
       'Idempotency-Key': idempotencyKey, // a retried run can't double-post
     },
-    body: JSON.stringify({ status: mastodonText(post, link), visibility: 'public', language: 'en' }),
+    body: JSON.stringify({
+      status: mastodonText(post, link), visibility: 'public', language: 'en',
+      ...(poll ? { poll: { options: poll.options, expires_in: poll.expiresIn } } : {}),
+    }),
   })
   if (!res.ok) throw new Error(`Mastodon ${res.status}: ${(await res.text()).slice(0, 300)}`)
   const out = await res.json()
