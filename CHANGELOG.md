@@ -6,6 +6,10 @@ Skip: dependency bumps, lint fixes, internal refactors, admin-only infrastructur
 
 ---
 
+## 2026-12-11
+
+- **School accounts in the welcome email**: People who sign up with a school or university email address now learn what organization accounts offer, how to join the waitlist for early-access pricing, and get a ready-to-send email to forward to their teacher or administrator.
+
 ## 2026-12-10
 
 - **Free story stays editable**: On the free plan you can keep editing your first story after your trial ends; more stories and premium features still need a subscription.

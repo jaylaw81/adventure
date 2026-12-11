@@ -406,6 +406,55 @@ export async function sendConsentDeclined(opts: {
   })
 }
 
+/**
+ * School and university addresses: US higher-ed (.edu, including subdomains like
+ * student.school.edu) and US K-12 schools and districts (*.k12.<state>.us).
+ */
+export function isEducationEmail(email: string): boolean {
+  const domain = email.trim().toLowerCase().split('@')[1] ?? ''
+  return /(^|\.)[a-z0-9-]+\.edu$/.test(domain) || /\.k12\.[a-z]{2}\.us$/.test(domain)
+}
+
+/** Welcome-email section for school addresses: what organization accounts do, and a forwardable ask. */
+function educationSection(): string {
+  const orgUrl = `${CANONICAL_URL}/organizations?utm_source=email&utm_medium=welcome&utm_campaign=edu`
+  const forwardSubject = 'StoryQuestor for our school?'
+  const forwardBody = [
+    'Hi,',
+    '',
+    "I came across StoryQuestor, a website where students write and read choose-your-own-adventure stories in the browser. It's working on an organization tier for schools: managed student accounts, invitations by email, and teacher review of stories before anything is shared.",
+    '',
+    'Schools that join the waitlist get early-access pricing when it launches:',
+    orgUrl,
+  ].join('\n')
+  const forwardHref = `mailto:?subject=${encodeURIComponent(forwardSubject)}&body=${encodeURIComponent(forwardBody)}`
+
+  return `<div style="margin:28px 0;padding:20px 22px;border-radius:12px;border:1px solid #e5e7eb;background:#f9fafb;">
+      <p style="font-size:15px;font-weight:700;color:#1e0a3c;margin:0 0 8px;">Using StoryQuestor at school?</p>
+      <p style="font-size:14px;line-height:1.7;color:#374151;margin:0 0 12px;">
+        If your class or school wants to use it, an organization account is a better fit than personal accounts:
+      </p>
+      <ul style="font-size:14px;line-height:1.8;color:#374151;padding-left:20px;margin:0 0 12px;">
+        <li>Teachers invite and manage student accounts in one place</li>
+        <li>Stories can be reviewed and approved before they&apos;re shared</li>
+        <li>Privacy and audience controls, kept within your school</li>
+      </ul>
+      <p style="font-size:14px;line-height:1.7;color:#374151;margin:0 0 16px;">
+        The organization tier is opening soon, and schools on the waitlist get
+        <strong>early-access pricing</strong> below the cost of individual plans for every student.
+        If you&apos;re a student, a teacher, librarian or administrator is the person to tell.
+      </p>
+      <a href="${orgUrl}"
+        style="display:inline-block;padding:10px 20px;background:#1e0a3c;color:#ffffff;font-weight:700;font-size:14px;border-radius:8px;text-decoration:none;margin:0 8px 8px 0;">
+        See organization accounts
+      </a>
+      <a href="${forwardHref}"
+        style="display:inline-block;padding:9px 19px;border:1px solid #1e0a3c;color:#1e0a3c;font-weight:700;font-size:14px;border-radius:8px;text-decoration:none;margin:0 0 8px;">
+        Forward to your school
+      </a>
+    </div>`
+}
+
 export async function sendWelcomeEmail(opts: {
   to: string
   displayName: string | null
@@ -474,6 +523,8 @@ export async function sendWelcomeEmail(opts: {
                    color:#1a1a1a;font-weight:700;font-size:15px;border-radius:10px;text-decoration:none;">
             Get Started
           </a>
+
+          ${isEducationEmail(to) ? educationSection() : ''}
 
           <p style="font-size:13px;color:#6b7280;line-height:1.6;margin-top:24px;">
             Questions? Just reply to this email — we read everything.

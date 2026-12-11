@@ -55,5 +55,12 @@
         "reason": "User confirmed: Story Violet brand tint on ink background"
       }
     ]
+  },
+  "hook": {
+    "enabled": false,
+    "limits": {
+      "maxFindings": 5,
+      "maxChars": 8000
+    }
   }
 }
