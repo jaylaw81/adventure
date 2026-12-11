@@ -7,6 +7,7 @@ import {
   Building2, Gift, ArrowRight,
 } from 'lucide-react'
 import { formatCents } from '@/lib/pricing'
+import TipEarnings from './TipEarnings'
 
 interface EarningsData {
   mrrCents: number
@@ -278,6 +279,8 @@ export default function AdminEarningsPage() {
           No active subscribers yet.
         </div>
       )}
+
+      <TipEarnings />
     </div>
   )
 }
