@@ -11,8 +11,9 @@ import {
 export const maxDuration = 60
 
 const SITE_URL = 'https://www.storyquestor.com'
-const STORY_DAYS = [1, 3, 5]  // Mon, Wed, Fri (UTC): a featured community story
-const BLOG_DAY = 2            // Tue: blog posts go live on Tuesdays
+const STORY_DAYS = [1, 3, 4]  // Mon, Wed, Thu (UTC): a featured community story
+const BLOG_DAY = 2            // Tue: announce the blog post that went live (they go live on Tuesdays)
+const CATALOG_DAY = 5         // Fri: share one older blog post from the back catalog
 const MIN_READS = 10          // a little proof that real readers finished the opening
 const REPOST_AFTER_DAYS = 120 // a story can come round again after this long
 const NEUTRAL_RATING = 3.5   // stands in for stories nobody has reviewed yet
@@ -28,26 +29,45 @@ async function postedLog(): Promise<Map<string, Date>> {
   return new Map(rows.map(r => [r.key, new Date((JSON.parse(r.value) as { at: string }).at)]))
 }
 
-async function nextBlogPost(log: Map<string, Date>, platforms: Platform[]): Promise<Item | null> {
-  // Today's post, or one from the past week that a failed run never sent
+/** Unsplash serves originals at full size; ask for a card-sized JPEG so Bluesky accepts the thumbnail. */
+function cardImage(url: string | null): string | null {
+  if (!url) return null
+  try {
+    const u = new URL(url)
+    if (!u.hostname.endsWith('unsplash.com')) return url
+    u.searchParams.set('w', '1200'); u.searchParams.set('q', '75'); u.searchParams.set('fm', 'jpg'); u.searchParams.set('fit', 'crop')
+    return u.toString()
+  } catch {
+    return url
+  }
+}
+
+/**
+ * 'new': the post that went live this week (or one a failed run never sent).
+ * 'catalog': an older post that has never been shared, newest first.
+ * Both share one log, so no blog post is ever posted twice.
+ */
+async function nextBlogPost(log: Map<string, Date>, platforms: Platform[], mode: 'new' | 'catalog'): Promise<Item | null> {
   const weekAgo = new Date(Date.now() - 7 * 86_400_000).toISOString().slice(0, 10)
   const posts = await db
     .select({ slug: blogPosts.slug, title: blogPosts.title, description: blogPosts.description, heroImageUrl: blogPosts.heroImageUrl })
     .from(blogPosts)
-    .where(and(isLiveBlogPost(), sql`${blogPosts.publishedAt} >= ${weekAgo}`))
+    .where(and(isLiveBlogPost(), mode === 'new'
+      ? sql`${blogPosts.publishedAt} >= ${weekAgo}`
+      : sql`${blogPosts.publishedAt} < ${weekAgo}`))
     .orderBy(desc(blogPosts.publishedAt))
   const p = posts.find(p => platforms.some(pl => !log.has(KEY(pl, 'blog', p.slug))))
   if (!p) return null
   return {
     kind: 'blog',
     id: p.slug,
-    campaign: 'blog',
+    campaign: mode === 'new' ? 'blog' : 'blog_catalog',
     post: {
-      text: `New on the blog: ${p.title}. ${p.description}`,
+      text: `${mode === 'new' ? 'New on the blog' : 'From the blog'}: ${p.title}. ${p.description}`,
       url: `${SITE_URL}/blog/${p.slug}`,
       title: p.title,
       description: p.description,
-      imageUrl: p.heroImageUrl,
+      imageUrl: cardImage(p.heroImageUrl),
       tags: ['WritingCommunity', 'InteractiveFiction'],
     },
   }
@@ -118,8 +138,8 @@ export async function GET(req: Request) {
   }
   const params = new URL(req.url).searchParams
   const dryRun = params.get('dryRun') === '1'
-  // ?kind=story|blog forces a type for testing; otherwise the weekday decides
-  const forced = params.get('kind') as 'story' | 'blog' | null
+  // ?kind=story|blog|catalog forces a type (testing, or a manual post); otherwise the weekday decides
+  const forced = params.get('kind') as 'story' | 'blog' | 'catalog' | null
 
   const platforms = enabledPlatforms()
   if (platforms.length === 0 && !dryRun) {
@@ -133,7 +153,8 @@ export async function GET(req: Request) {
   const log = await postedLog()
 
   let item: Item | null = null
-  if (forced === 'blog' || (!forced && weekday === BLOG_DAY)) item = await nextBlogPost(log, targets)
+  if (forced === 'blog' || (!forced && weekday === BLOG_DAY)) item = await nextBlogPost(log, targets, 'new')
+  else if (forced === 'catalog' || (!forced && weekday === CATALOG_DAY)) item = await nextBlogPost(log, targets, 'catalog')
   else if (forced === 'story' || (!forced && STORY_DAYS.includes(weekday))) item = await nextStory(log, targets, dayIndex)
   if (!item) return NextResponse.json({ skipped: 'nothing to post today', weekday })
 
