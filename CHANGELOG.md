@@ -8,6 +8,7 @@ Skip: dependency bumps, lint fixes, internal refactors, admin-only infrastructur
 
 ## 2026-12-11
 
+- **Tip your favorite creators**: Readers can now leave a one-off tip on any story or creator profile with a "Leave a tip" button — no account required — and creators receive the money straight to their bank. Creators set up payouts and track their tips and lifetime earnings in a new Earnings tab under their profile, and can turn the tip button on or off anytime.
 - **School plans you can buy**: Schools can now buy an Organization plan from the Organizations page: Classroom at $129 a year per teacher for up to 40 students (or $29.99 a month) with a 30-day free trial, or School at $999 a year for up to 10 teachers and 400 students. Schools on the waitlist get 30% off their first year automatically, and admins can see their plan and manage billing from the organization dashboard.
 - **School accounts in the welcome email**: People who sign up with a school or university email address now see what organization accounts offer and what a Classroom plan costs, plus a ready-to-send email to forward to their teacher or administrator.
 

@@ -36,6 +36,10 @@ export const users = pgTable('users', {
   signupIp: text('signup_ip'), // IP at registration — trial-abuse signal, not a hard gate
   invitedByToken: text('invited_by_token'), // friend invite token this user signed up through
   pendingFriendRewardWeeks: integer('pending_friend_reward_weeks').notNull().default(0),
+  // Creator tips (Stripe Connect Express)
+  stripeConnectAccountId: text('stripe_connect_account_id'), // Express account that receives tips
+  payoutsEnabled: boolean('payouts_enabled').notNull().default(false), // mirrors Stripe charges+payouts enabled
+  tipsEnabled: boolean('tips_enabled').notNull().default(true), // creator opt-in to showing the tip button
   createdAt: timestamp('created_at').defaultNow().notNull(),
 })
 
@@ -240,6 +244,30 @@ export const notifications = pgTable('notifications', {
 }, (t) => [
   index('notifications_user_idx').on(t.userEmail, t.createdAt),
   index('notifications_user_unread_idx').on(t.userEmail, t.read),
+])
+
+// Reader tips to creators. A tip may be attached to a specific story or just to a creator's profile.
+// Rows are created 'pending' at checkout and flipped to 'paid' by the Stripe webhook. The sender is
+// nullable so logged-out readers can tip; the recipient is always a registered creator.
+export const tips = pgTable('tips', {
+  id: uuid('id').primaryKey().$defaultFn(() => crypto.randomUUID()),
+  fromEmail: text('from_email'), // null for anonymous / logged-out tippers (no FK so sender can delete account)
+  toEmail: text('to_email').notNull().references(() => users.email, { onDelete: 'cascade' }), // creator
+  adventureId: uuid('adventure_id').references(() => adventures.id, { onDelete: 'set null' }), // null = profile tip
+  amountCents: integer('amount_cents').notNull(),        // gross amount the reader paid
+  platformFeeCents: integer('platform_fee_cents').notNull(), // StoryQuestor application fee
+  netCents: integer('net_cents').notNull(),              // amount transferred toward the creator (before Stripe fees)
+  currency: text('currency').notNull().default('usd'),
+  message: text('message'), // optional short note from the tipper
+  status: text('status').notNull().default('pending'),  // 'pending' | 'paid' | 'failed'
+  stripeCheckoutSessionId: text('stripe_checkout_session_id').unique(),
+  stripePaymentIntentId: text('stripe_payment_intent_id'),
+  createdAt: timestamp('created_at').defaultNow().notNull(),
+  paidAt: timestamp('paid_at'),
+}, (t) => [
+  index('tips_to_email_idx').on(t.toEmail, t.status),
+  index('tips_adventure_id_idx').on(t.adventureId),
+  index('tips_from_email_idx').on(t.fromEmail),
 ])
 
 export const organizations = pgTable('organizations', {
@@ -598,6 +626,8 @@ export type SurveyImpressionV2 = typeof surveyImpressionsV2.$inferSelect
 export type SurveyAnswerV2 = typeof surveyAnswersV2.$inferSelect
 export type AdminMessage = typeof adminMessages.$inferSelect
 export type User = typeof users.$inferSelect
+export type Tip = typeof tips.$inferSelect
+export type NewTip = typeof tips.$inferInsert
 export type Organization = typeof organizations.$inferSelect
 export type OrganizationGroup = typeof organizationGroups.$inferSelect
 export type MemberGroupPermission = typeof memberGroupPermissions.$inferSelect

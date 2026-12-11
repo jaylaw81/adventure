@@ -5,6 +5,15 @@ import type { Metadata } from 'next'
 import { getServerSession } from 'next-auth'
 import { authOptions } from '@/lib/auth'
 import { getAdventure, getStartNode, getAuthorByEmail, getRelatedStories, getStoryLandingStats } from '@/lib/queries'
+import TipButton from '@/components/tips/TipButton'
+import {
+  getTipRecipientByEmail,
+  canReceiveTips,
+  TIP_PRESETS_CENTS,
+  TIP_MIN_CENTS,
+  TIP_MAX_CENTS,
+  TIP_MESSAGE_MAX,
+} from '@/lib/tips'
 import { canViewMemberStory } from '@/lib/orgAccess'
 import type { Adventure } from '@/lib/schema'
 import StartStoryButton from '@/components/reader/StartStoryButton'
@@ -128,6 +137,12 @@ export default async function StoryLanding({ id }: { id: string }) {
     getStoryLandingStats(id),
   ])
 
+  // Tip eligibility for the author (never shown to the story's own owner — no self-tips)
+  const tipRecipient = adventure.userEmail && !isOwner
+    ? await getTipRecipientByEmail(adventure.userEmail)
+    : null
+  const showTip = !!tipRecipient?.username && canReceiveTips(tipRecipient)
+
   const audienceLabel = AUDIENCE_LABEL[adventure.audience ?? 'all'] ?? adventure.audience
   const isStorybook = adventure.storyType === 'storybook'
   const opening = startNode.content?.trim() ? excerpt(startNode.content) : null
@@ -212,14 +227,28 @@ export default async function StoryLanding({ id }: { id: string }) {
             </span>
           </div>
 
-          {author && (
-            author.username ? (
-              <Link href={`/u/${author.username}`} className="text-sm text-violet-500 hover:text-violet-700 transition-colors mb-3 inline-block">
-                by @{author.username}
-              </Link>
-            ) : author.displayName ? (
-              <p className="text-sm text-gray-400 mb-3">by {author.displayName}</p>
-            ) : null
+          {author && (author.username || author.displayName) && (
+            <div className="flex items-center justify-between gap-3 mb-3">
+              {author.username ? (
+                <Link href={`/u/${author.username}`} className="text-sm text-violet-500 hover:text-violet-700 transition-colors inline-block">
+                  by @{author.username}
+                </Link>
+              ) : (
+                <p className="text-sm text-gray-400">by {author.displayName}</p>
+              )}
+              {showTip && tipRecipient?.username && (
+                <TipButton
+                  username={tipRecipient.username}
+                  displayName={tipRecipient.displayName}
+                  adventureId={adventure.id}
+                  presets={TIP_PRESETS_CENTS}
+                  minCents={TIP_MIN_CENTS}
+                  maxCents={TIP_MAX_CENTS}
+                  messageMax={TIP_MESSAGE_MAX}
+                  variant="solid"
+                />
+              )}
+            </div>
           )}
 
           {adventure.description && (
