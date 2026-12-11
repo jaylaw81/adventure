@@ -10,6 +10,7 @@ import { isAdult } from '@/lib/age'
 import { sendWelcomeEmail } from '@/lib/email'
 import { getPricingConfig } from '@/lib/pricing'
 import { getIpFromServerHeaders } from '@/lib/signupAbuse'
+import { orgHasAccess } from '@/lib/orgBilling'
 
 async function resolveEffectiveTier(email: string, storedTier: string): Promise<string> {
   if (storedTier !== 'free') return storedTier
@@ -19,6 +20,7 @@ async function resolveEffectiveTier(email: string, storedTier: string): Promise<
     .where(and(
       eq(organizationMembers.userEmail, email),
       eq(organizationMembers.status, 'active'),
+      orgHasAccess(organizationMembers.organizationId),
     ))
     .limit(1)
   if (!membership) return storedTier

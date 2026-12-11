@@ -31,9 +31,9 @@ export default function WaitlistForm() {
     return (
       <div className="flex flex-col items-center gap-3 py-6 text-center">
         <CheckCircle2 size={36} className="text-amber-400" />
-        <p className="text-white font-semibold text-lg">You're on the list!</p>
+        <p className="text-white font-semibold text-lg">Request received</p>
         <p className="text-gray-400 text-sm max-w-xs">
-          We'll reach out as soon as the Organization tier launches. Thank you for your interest.
+          Thanks. We&apos;ll be in touch about a plan and quote for your school.
         </p>
       </div>
     )
@@ -94,7 +94,7 @@ export default function WaitlistForm() {
         {status === 'loading' ? (
           <><Loader2 size={15} className="animate-spin" /> Sending…</>
         ) : (
-          'Notify me when it launches'
+          'Request a quote'
         )}
       </button>
     </form>

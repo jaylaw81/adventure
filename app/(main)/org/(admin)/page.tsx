@@ -3,6 +3,23 @@
 import { useEffect, useState } from 'react'
 import { Users, BookOpen, Globe, Mail } from 'lucide-react'
 
+interface OrgBilling {
+  planName: string
+  interval: string
+  status: string
+  teacherLimit: number
+  studentLimit: number
+}
+
+const STATUS_LABEL: Record<string, string> = {
+  trialing: 'Free trial',
+  active: 'Active',
+  past_due: 'Payment failed: update your card',
+  canceled: 'Canceled',
+  unpaid: 'Unpaid',
+  paused: 'Paused',
+}
+
 interface OrgOverview {
   org: { id: string; name: string; description: string | null; createdAt: string }
   memberCount: number
@@ -12,6 +29,27 @@ interface OrgOverview {
 export default function OrgOverviewPage() {
   const [data, setData] = useState<OrgOverview | null>(null)
   const [stories, setStories] = useState<{ isPublic: boolean }[]>([])
+  const [billing, setBilling] = useState<OrgBilling | null>(null)
+  const [portalError, setPortalError] = useState('')
+  const [openingPortal, setOpeningPortal] = useState(false)
+
+  useEffect(() => {
+    fetch('/api/org/billing').then(r => r.json()).then(d => setBilling(d.billing ?? null)).catch(() => {})
+  }, [])
+
+  async function openPortal() {
+    setOpeningPortal(true)
+    setPortalError('')
+    try {
+      const res = await fetch('/api/org/billing', { method: 'POST' })
+      const data = await res.json()
+      if (data.url) { window.location.href = data.url; return }
+      setPortalError(data.error ?? 'Could not open billing')
+    } catch {
+      setPortalError('Could not open billing')
+    }
+    setOpeningPortal(false)
+  }
 
   useEffect(() => {
     Promise.all([
@@ -52,6 +90,31 @@ export default function OrgOverviewPage() {
           </div>
         ))}
       </div>
+
+      {billing && (
+        <div className="bg-white rounded-xl border border-slate-200 p-6 mb-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+          <div>
+            <h2 className="text-sm font-semibold text-slate-700">Plan</h2>
+            <p className="mt-1 text-lg font-bold text-slate-900">
+              {billing.planName}, billed {billing.interval === 'month' ? 'monthly' : 'yearly'}
+            </p>
+            <p className={`text-sm ${billing.status === 'past_due' || billing.status === 'canceled' ? 'text-red-700 font-semibold' : 'text-slate-600'}`}>
+              {STATUS_LABEL[billing.status] ?? billing.status} · {billing.teacherLimit === 1 ? '1 teacher' : `${billing.teacherLimit} teachers`}, {billing.studentLimit} students
+            </p>
+          </div>
+          <div>
+            <button
+              type="button"
+              onClick={openPortal}
+              disabled={openingPortal}
+              className="rounded-lg bg-slate-900 px-4 py-2.5 text-sm font-semibold text-white hover:bg-slate-800 disabled:opacity-60"
+            >
+              {openingPortal ? 'Opening…' : 'Manage billing'}
+            </button>
+            {portalError && <p role="alert" className="mt-2 text-sm text-red-700">{portalError}</p>}
+          </div>
+        </div>
+      )}
 
       <div className="bg-white rounded-xl border border-slate-200 p-6">
         <h2 className="text-sm font-semibold text-slate-700 mb-4">Quick links</h2>

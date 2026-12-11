@@ -258,6 +258,24 @@ export const organizations = pgTable('organizations', {
   index('organizations_admin_email_idx').on(t.adminEmail),
 ])
 
+// A school's paid plan. Orgs without a row are beta orgs created before checkout existed (no billing, no limits).
+export const organizationBilling = pgTable('organization_billing', {
+  id: uuid('id').primaryKey().$defaultFn(() => crypto.randomUUID()),
+  organizationId: uuid('organization_id').notNull().references(() => organizations.id, { onDelete: 'cascade' }),
+  plan: text('plan').notNull(), // 'classroom' | 'school'
+  interval: text('interval').notNull(), // 'month' | 'year'
+  status: text('status').notNull(), // Stripe subscription status: 'trialing' | 'active' | 'past_due' | 'canceled' | ...
+  stripeCustomerId: text('stripe_customer_id').notNull(),
+  stripeSubscriptionId: text('stripe_subscription_id').notNull(),
+  teacherLimit: integer('teacher_limit').notNull(),
+  studentLimit: integer('student_limit').notNull(),
+  createdAt: timestamp('created_at').defaultNow().notNull(),
+  updatedAt: timestamp('updated_at').defaultNow().notNull(),
+}, (t) => [
+  uniqueIndex('org_billing_org_idx').on(t.organizationId),
+  uniqueIndex('org_billing_subscription_idx').on(t.stripeSubscriptionId),
+])
+
 export const organizationGroups = pgTable('organization_groups', {
   id: uuid('id').primaryKey().$defaultFn(() => crypto.randomUUID()),
   organizationId: uuid('organization_id').notNull().references(() => organizations.id, { onDelete: 'cascade' }),

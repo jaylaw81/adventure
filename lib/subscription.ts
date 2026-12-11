@@ -1,23 +1,24 @@
-import { asc, eq } from 'drizzle-orm'
+import { and, asc, eq } from 'drizzle-orm'
 import { db } from '@/lib/db'
 import { users, organizations, organizationMembers, adventures } from '@/lib/schema'
 import { isPremiumInterval } from '@/lib/plans'
+import { orgHasAccess } from '@/lib/orgBilling'
 
 const ADMIN_EMAIL = process.env.ADMIN_EMAIL ?? 'jaylaw81@gmail.com'
 
-/** True if the user is an org admin or member — their access is covered by the organization. */
+/** True if the user is an org admin or member of an org that still grants access (see orgHasAccess). */
 export async function isOrgUser(email: string): Promise<boolean> {
   const [orgAdmin] = await db
     .select({ adminEmail: organizations.adminEmail })
     .from(organizations)
-    .where(eq(organizations.adminEmail, email))
+    .where(and(eq(organizations.adminEmail, email), orgHasAccess(organizations.id)))
     .limit(1)
   if (orgAdmin) return true
 
   const [orgMember] = await db
     .select({ userEmail: organizationMembers.userEmail })
     .from(organizationMembers)
-    .where(eq(organizationMembers.userEmail, email))
+    .where(and(eq(organizationMembers.userEmail, email), orgHasAccess(organizationMembers.organizationId)))
     .limit(1)
   return !!orgMember
 }

@@ -1,4 +1,5 @@
 import { getOrgAdminContext, unauthorized } from '@/lib/orgAuth'
+import { checkSeat } from '@/lib/orgBilling'
 import { db } from '@/lib/db'
 import { organizationInvites, organizationMembers, organizationGroups } from '@/lib/schema'
 import { eq, and } from 'drizzle-orm'
@@ -75,6 +76,10 @@ export async function POST(req: Request) {
   if (existingMember) {
     return Response.json({ error: 'This person is already a member.' }, { status: 409 })
   }
+
+  // Paid plans include a set number of teachers and students
+  const seat = await checkSeat(ctx.org.id, resolvedRole)
+  if (!seat.ok) return Response.json({ error: seat.error }, { status: 403 })
 
   // Expire any existing pending invite for this email
   await db

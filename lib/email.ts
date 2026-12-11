@@ -2,6 +2,7 @@ import { Resend } from 'resend'
 import { getPricingConfig, getMinPriceCopy } from '@/lib/pricing'
 import { db } from '@/lib/db'
 import { emailEvents } from '@/lib/schema'
+import { ORG_PLANS, formatCents as formatPlanPrice } from '@/lib/orgPlans'
 
 const resend = new Resend(process.env.RESEND_API_KEY)
 
@@ -417,14 +418,17 @@ export function isEducationEmail(email: string): boolean {
 
 /** Welcome-email section for school addresses: what organization accounts do, and a forwardable ask. */
 function educationSection(): string {
-  const orgUrl = `${CANONICAL_URL}/organizations?utm_source=email&utm_medium=welcome&utm_campaign=edu`
+  const orgUrl = `${CANONICAL_URL}/organizations?utm_source=email&utm_medium=welcome&utm_campaign=edu#plans`
+  const classroom = ORG_PLANS.classroom
+  const price = formatPlanPrice(classroom.prices.year!)
+  const perStudent = formatPlanPrice(Math.round(classroom.prices.year! / classroom.studentLimit))
   const forwardSubject = 'StoryQuestor for our school?'
   const forwardBody = [
     'Hi,',
     '',
-    "I came across StoryQuestor, a website where students write and read choose-your-own-adventure stories in the browser. It's working on an organization tier for schools: managed student accounts, invitations by email, and teacher review of stories before anything is shared.",
+    "I came across StoryQuestor, a website where students write and read choose-your-own-adventure stories in the browser. It has organization accounts for schools: managed student accounts, invitations by email, and teacher review of stories before anything is shared.",
     '',
-    'Schools that join the waitlist get early-access pricing when it launches:',
+    `A Classroom plan is ${price} a year per teacher for up to ${classroom.studentLimit} students, with a ${classroom.trialDays}-day free trial:`,
     orgUrl,
   ].join('\n')
   const forwardHref = `mailto:?subject=${encodeURIComponent(forwardSubject)}&body=${encodeURIComponent(forwardBody)}`
@@ -440,13 +444,13 @@ function educationSection(): string {
         <li>Privacy and audience controls, kept within your school</li>
       </ul>
       <p style="font-size:14px;line-height:1.7;color:#374151;margin:0 0 16px;">
-        The organization tier is opening soon, and schools on the waitlist get
-        <strong>early-access pricing</strong> below the cost of individual plans for every student.
+        A Classroom plan is <strong>${price} a year per teacher</strong> for up to ${classroom.studentLimit} students
+        (about ${perStudent} per student), with a ${classroom.trialDays}-day free trial.
         If you&apos;re a student, a teacher, librarian or administrator is the person to tell.
       </p>
       <a href="${orgUrl}"
         style="display:inline-block;padding:10px 20px;background:#1e0a3c;color:#ffffff;font-weight:700;font-size:14px;border-radius:8px;text-decoration:none;margin:0 8px 8px 0;">
-        See organization accounts
+        See school plans
       </a>
       <a href="${forwardHref}"
         style="display:inline-block;padding:9px 19px;border:1px solid #1e0a3c;color:#1e0a3c;font-weight:700;font-size:14px;border-radius:8px;text-decoration:none;margin:0 0 8px;">

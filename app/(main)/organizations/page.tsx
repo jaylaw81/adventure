@@ -8,8 +8,11 @@ import {
   BookOpen,
   CheckCircle2,
 } from 'lucide-react'
+import { Suspense } from 'react'
 import WaitlistForm from './WaitlistForm'
-import { INK_BG, Section, FeatureList, Steps } from '@/components/marketing/Marketing'
+import OrgPlans from './OrgPlans'
+import { INK_BG, Section, FeatureList, Steps, AmberButton } from '@/components/marketing/Marketing'
+import { ORG_PLANS, formatCents } from '@/lib/orgPlans'
 
 const SITE_URL = 'https://www.storyquestor.com'
 
@@ -55,8 +58,8 @@ const features = [
 const steps = [
   {
     number: '01',
-    title: 'Sign up for the Organization tier',
-    desc: 'Create your organization account and set up your school or classroom profile.',
+    title: 'Choose a plan',
+    desc: 'Pick Classroom or School, name your organization and check out. Classroom starts with a free trial.',
   },
   {
     number: '02',
@@ -96,10 +99,10 @@ export default function OrganizationsPage() {
   return (
     <div className="flex flex-col">
 
-      {/* ── Hero: the waitlist is the one action on this page ── */}
+      {/* ── Hero: one action, see the plans ── */}
       <section className="-mt-16 px-4 sm:px-6 pt-28 sm:pt-32 pb-20 sm:pb-24" style={{ background: INK_BG }}>
-        <div className="mx-auto grid max-w-6xl items-start gap-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:gap-16">
-          <div>
+        <div className="mx-auto max-w-6xl">
+          <div className="max-w-3xl">
             <h1
               className="font-extrabold text-white leading-[1.05]"
               style={{ fontSize: 'clamp(2.5rem, 5vw, 3.75rem)', letterSpacing: '-0.03em', textWrap: 'balance' } as React.CSSProperties}
@@ -109,14 +112,12 @@ export default function OrganizationsPage() {
             <p className="mt-6 max-w-xl text-lg text-violet-100/80 leading-relaxed">
               StoryQuestor Organizations gives educators a private, managed space to run branching story assignments, with full control over student accounts, content and sharing.
             </p>
-            <p className="mt-6 text-sm text-violet-200/70">
-              The Organization tier is coming soon. Join the waitlist and we&apos;ll be in touch before launch.
+            <p className="mt-6 text-lg text-white">
+              Classroom plans are {formatCents(ORG_PLANS.classroom.prices.year!)} a year per teacher, with a {ORG_PLANS.classroom.trialDays}-day free trial.
             </p>
-          </div>
-          <div className="lg:pt-2">
-            <h2 className="mb-5 text-xl font-bold text-white">Join the waitlist</h2>
-            <WaitlistForm />
-            <p className="mt-4 text-sm text-violet-200/70">No commitment. We&apos;ll reach out when we&apos;re ready to launch.</p>
+            <div className="mt-8">
+              <AmberButton href="#plans">See plans</AmberButton>
+            </div>
           </div>
         </div>
       </section>
@@ -132,11 +133,15 @@ export default function OrganizationsPage() {
         <Steps items={steps.map(s => ({ title: s.title, body: s.desc }))} />
       </Section>
 
+      <div id="plans" className="scroll-mt-20" />
       <Section
-        heading="Pricing"
-        intro={<p>Organizations get their own tier, separate from individual subscriptions. Pricing is set before launch, and early adopters get special rates.</p>}
+        heading="Plans"
+        intro={<p>Priced per teacher, not per student, and far below a personal subscription for every student. Organizations are billed separately from personal plans.</p>}
       >
-        <p className="text-lg font-bold" style={{ color: '#1e0a3c' }}>What the Organization tier includes</p>
+        <Suspense fallback={null}>
+          <OrgPlans />
+        </Suspense>
+        <p className="mt-16 text-lg font-bold" style={{ color: '#1e0a3c' }}>What every Organization plan includes</p>
         <ul className="mt-5 grid gap-x-10 gap-y-3 border-t border-gray-200 pt-6 sm:grid-cols-2">
           {orgFeatures.map(f => (
             <li key={f} className="flex items-start gap-3 text-base text-gray-700">
@@ -160,10 +165,10 @@ export default function OrganizationsPage() {
         <div className="mx-auto grid max-w-6xl items-start gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:gap-16">
           <div>
             <h2 className="text-3xl sm:text-4xl font-extrabold text-white leading-[1.1]" style={{ letterSpacing: '-0.025em' }}>
-              Be the first to know
+              A district, or a bigger school?
             </h2>
             <p className="mt-4 text-lg text-violet-100/80 leading-relaxed">
-              We&apos;re building this for educators like you. Join the waitlist and we&apos;ll tell you as soon as the Organization tier is available. Early adopters get priority access and special pricing.
+              Need more than {ORG_PLANS.school.teacherLimit} teachers, or to pay by invoice or purchase order? Tell us about your school and we&apos;ll send you a quote.
             </p>
           </div>
           <WaitlistForm />

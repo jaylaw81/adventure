@@ -3,10 +3,12 @@ import { eq, sql } from 'drizzle-orm'
 import Stripe from 'stripe'
 import { stripe } from '@/lib/stripe'
 import { db } from '@/lib/db'
-import { users, friendInvites, subscriptionEvents } from '@/lib/schema'
+import { users, friendInvites, subscriptionEvents, organizations, organizationMembers, organizationBilling } from '@/lib/schema'
 import { logFunnelEvent } from '@/lib/funnel'
 import { sendGaPurchase } from '@/lib/ga4Server'
 import { sendCheckoutReminderEmail, sendPaymentFailedEmail, sendCancellationEmail } from '@/lib/email'
+import { ORG_PLANS, ORG_ACCESS_STATUSES, isOrgPlanId } from '@/lib/orgPlans'
+import { syncMemberTiers } from '@/lib/orgBilling'
 
 const CHECKOUT_REMINDER_COOLDOWN_MS = 30 * 86_400_000
 
@@ -28,6 +30,9 @@ export async function POST(req: Request) {
   }
 
   try {
+    // School subscriptions are handled separately and never touch a person's own plan
+    if (await handleOrgEvent(event)) return NextResponse.json({ ok: true })
+
     switch (event.type) {
       case 'checkout.session.completed': {
         const session = event.data.object as Stripe.Checkout.Session
@@ -265,6 +270,97 @@ export async function POST(req: Request) {
   }
 
   return NextResponse.json({ ok: true })
+}
+
+const orgAccess = (status: string) => (ORG_ACCESS_STATUSES as readonly string[]).includes(status)
+
+/** Handles Stripe events for organization (school) subscriptions. Returns true when the event was one. */
+async function handleOrgEvent(event: Stripe.Event): Promise<boolean> {
+  switch (event.type) {
+    case 'checkout.session.completed': {
+      const session = event.data.object as Stripe.Checkout.Session
+      const m = session.metadata ?? {}
+      if (m.kind !== 'org') return false
+      if (session.mode !== 'subscription' || !m.adminEmail || !isOrgPlanId(m.plan)) return true
+
+      const subscriptionId = session.subscription as string
+      const [already] = await db.select({ id: organizationBilling.id }).from(organizationBilling)
+        .where(eq(organizationBilling.stripeSubscriptionId, subscriptionId)).limit(1)
+      if (already) return true // webhook retry
+
+      const subscription = await stripe.subscriptions.retrieve(subscriptionId)
+      const plan = ORG_PLANS[m.plan]
+
+      // Reuse the admin's organization (a beta org, or one whose plan lapsed); otherwise create it
+      let orgId = m.orgId
+      if (!orgId) {
+        const [existing] = await db.select({ id: organizations.id }).from(organizations)
+          .where(eq(organizations.adminEmail, m.adminEmail)).limit(1)
+        orgId = existing?.id
+      }
+      if (!orgId) {
+        const [org] = await db.insert(organizations)
+          .values({ name: m.orgName || 'My school', adminEmail: m.adminEmail })
+          .returning({ id: organizations.id })
+        orgId = org.id
+        await db.insert(organizationMembers)
+          .values({ organizationId: orgId, userEmail: m.adminEmail, role: 'admin' })
+          .onConflictDoNothing()
+      }
+
+      const values = {
+        plan: plan.id,
+        interval: m.interval === 'month' ? 'month' : 'year',
+        status: subscription.status,
+        stripeCustomerId: session.customer as string,
+        stripeSubscriptionId: subscriptionId,
+        teacherLimit: plan.teacherLimit,
+        studentLimit: plan.studentLimit,
+        updatedAt: new Date(),
+      }
+      await db.insert(organizationBilling).values({ organizationId: orgId, ...values })
+        .onConflictDoUpdate({ target: organizationBilling.organizationId, set: values })
+      await db.update(organizations).set({ status: 'active', updatedAt: new Date() }).where(eq(organizations.id, orgId))
+      await db.update(users).set({ tier: 'organization' }).where(eq(users.email, m.adminEmail))
+      await syncMemberTiers(orgId, orgAccess(subscription.status))
+
+      await logSubscriptionEvent(event.id, m.adminEmail, 'org_subscribed', {
+        interval: values.interval,
+        amountCents: plan.prices[values.interval as 'month' | 'year'] ?? null,
+        detail: plan.id,
+      })
+      return true
+    }
+
+    case 'customer.subscription.updated':
+    case 'customer.subscription.deleted': {
+      const subscription = event.data.object as Stripe.Subscription
+      if (subscription.metadata?.kind !== 'org') return false
+      const status = event.type === 'customer.subscription.deleted' ? 'canceled' : subscription.status
+      const [row] = await db.update(organizationBilling)
+        .set({ status, updatedAt: new Date() })
+        .where(eq(organizationBilling.stripeSubscriptionId, subscription.id))
+        .returning({ organizationId: organizationBilling.organizationId })
+      if (row) await syncMemberTiers(row.organizationId, orgAccess(status))
+      if (event.type === 'customer.subscription.deleted') {
+        await logSubscriptionEvent(event.id, subscription.metadata?.adminEmail ?? null, 'org_canceled', {
+          detail: subscription.metadata?.plan ?? null,
+          comment: subscription.cancellation_details?.comment ?? null,
+        })
+      }
+      return true
+    }
+
+    case 'invoice.payment_failed':
+    case 'invoice.paid': {
+      // Status changes arrive through customer.subscription.updated; just keep these away from personal plans
+      const invoice = event.data.object as Stripe.Invoice
+      return invoice.parent?.subscription_details?.metadata?.kind === 'org'
+    }
+
+    default:
+      return false
+  }
 }
 
 async function emailForCustomer(customerId: string): Promise<string | null> {
