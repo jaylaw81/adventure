@@ -18,7 +18,7 @@ export const ORG_PLANS: Record<OrgPlanId, OrgPlan> = {
     id: 'classroom',
     name: 'Classroom',
     summary: 'One teacher and their class',
-    prices: { year: 12900, month: 1499 },
+    prices: { year: 12900, month: 2999 },
     teacherLimit: 1,
     studentLimit: 40,
     trialDays: 30,
