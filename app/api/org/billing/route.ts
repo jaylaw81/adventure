@@ -2,7 +2,8 @@ import { NextResponse } from 'next/server'
 import { getOrgAdminContext, unauthorized } from '@/lib/orgAuth'
 import { stripe, SITE_URL } from '@/lib/stripe'
 import { getOrgBilling } from '@/lib/orgBilling'
-import { ORG_PLANS, isOrgPlanId } from '@/lib/orgPlans'
+import { isOrgPlanId } from '@/lib/orgPlans'
+import { getOrgPricingConfig } from '@/lib/orgPricing'
 
 // GET /api/org/billing — the organization's plan, for the admin dashboard
 export async function GET() {
@@ -13,7 +14,7 @@ export async function GET() {
   return NextResponse.json({
     billing: {
       plan: billing.plan,
-      planName: isOrgPlanId(billing.plan) ? ORG_PLANS[billing.plan].name : billing.plan,
+      planName: isOrgPlanId(billing.plan) ? (await getOrgPricingConfig()).plans[billing.plan].name : billing.plan,
       interval: billing.interval,
       status: billing.status,
       teacherLimit: billing.teacherLimit,

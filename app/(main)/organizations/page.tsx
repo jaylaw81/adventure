@@ -12,7 +12,22 @@ import { Suspense } from 'react'
 import WaitlistForm from './WaitlistForm'
 import OrgPlans from './OrgPlans'
 import { INK_BG, Section, FeatureList, Steps, AmberButton } from '@/components/marketing/Marketing'
-import { ORG_PLANS, formatCents } from '@/lib/orgPlans'
+import { enabledOrgPlans, enabledOrgIntervals, orgPrice, formatCents, type OrgPricingConfig } from '@/lib/orgPlans'
+import { getOrgPricingConfig } from '@/lib/orgPricing'
+
+// Prices come from the admin pricing settings; saving them revalidates this page
+export const revalidate = 3600
+
+/** One-line price summary for the hero, from the cheapest plan on offer. */
+function heroPriceLine(config: OrgPricingConfig): string | null {
+  const plan = enabledOrgPlans(config)[0]
+  if (!plan) return null
+  const interval = enabledOrgIntervals(plan)[0]
+  const price = orgPrice(plan, interval)!
+  const per = plan.teacherLimit === 1 ? ' per teacher' : ''
+  const trial = plan.trialDays > 0 ? `, with a ${plan.trialDays}-day free trial` : ''
+  return `${plan.name} plans are ${formatCents(price)} a ${interval}${per}${trial}.`
+}
 
 const SITE_URL = 'https://www.storyquestor.com'
 
@@ -95,7 +110,10 @@ const USE_CASES = [
   { title: 'History and social studies', body: 'Bring historical events to life through choose-your-path simulations.' },
 ]
 
-export default function OrganizationsPage() {
+export default async function OrganizationsPage() {
+  const pricing = await getOrgPricingConfig()
+  const heroLine = heroPriceLine(pricing)
+  const maxTeachers = Math.max(...enabledOrgPlans(pricing).map(p => p.teacherLimit), 1)
   return (
     <div className="flex flex-col">
 
@@ -112,9 +130,7 @@ export default function OrganizationsPage() {
             <p className="mt-6 max-w-xl text-lg text-violet-100/80 leading-relaxed">
               StoryQuestor Organizations gives educators a private, managed space to run branching story assignments, with full control over student accounts, content and sharing.
             </p>
-            <p className="mt-6 text-lg text-white">
-              Classroom plans are {formatCents(ORG_PLANS.classroom.prices.year!)} a year per teacher, with a {ORG_PLANS.classroom.trialDays}-day free trial.
-            </p>
+            {heroLine && <p className="mt-6 text-lg text-white">{heroLine}</p>}
             <div className="mt-8">
               <AmberButton href="#plans">See plans</AmberButton>
             </div>
@@ -139,7 +155,7 @@ export default function OrganizationsPage() {
         intro={<p>Priced per teacher, not per student, and far below a personal subscription for every student. Organizations are billed separately from personal plans.</p>}
       >
         <Suspense fallback={null}>
-          <OrgPlans />
+          <OrgPlans config={pricing} />
         </Suspense>
         <p className="mt-16 text-lg font-bold" style={{ color: '#1e0a3c' }}>What every Organization plan includes</p>
         <ul className="mt-5 grid gap-x-10 gap-y-3 border-t border-gray-200 pt-6 sm:grid-cols-2">
@@ -168,7 +184,7 @@ export default function OrganizationsPage() {
               A district, or a bigger school?
             </h2>
             <p className="mt-4 text-lg text-violet-100/80 leading-relaxed">
-              Need more than {ORG_PLANS.school.teacherLimit} teachers, or to pay by invoice or purchase order? Tell us about your school and we&apos;ll send you a quote.
+              Need more than {maxTeachers} teachers, or to pay by invoice or purchase order? Tell us about your school and we&apos;ll send you a quote.
             </p>
           </div>
           <WaitlistForm />

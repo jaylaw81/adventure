@@ -3,6 +3,7 @@
 import { useEffect, useState, useCallback } from 'react'
 import { Save, Send, CheckCircle, AlertCircle, DollarSign, RefreshCw, ChevronDown, ChevronUp, DatabaseZap } from 'lucide-react'
 import type { PricingConfig, BillingInterval } from '@/lib/pricing'
+import OrgPricingPanel from './OrgPricingPanel'
 
 interface AffectedUser {
   email: string
@@ -474,6 +475,7 @@ export default function AdminPricingPage() {
         )}
       </div>
 
+      <OrgPricingPanel />
     </div>
   )
 }

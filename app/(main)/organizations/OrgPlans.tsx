@@ -5,18 +5,20 @@ import { useSession } from 'next-auth/react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { Check, Loader2 } from 'lucide-react'
 import {
-  ORG_PLANS, EARLY_ACCESS_PERCENT_OFF, formatCents, isOrgPlanId,
-  type OrgPlanId, type OrgInterval,
+  formatCents, isOrgPlanId, enabledOrgPlans, enabledOrgIntervals, orgPrice,
+  type OrgPlanId, type OrgInterval, type OrgPricingConfig,
 } from '@/lib/orgPlans'
 
 const INK = '#1e0a3c'
 
-export default function OrgPlans() {
+export default function OrgPlans({ config }: { config: OrgPricingConfig }) {
+  const plans = enabledOrgPlans(config)
   const { data: session, status } = useSession()
   const router = useRouter()
   const params = useSearchParams()
 
-  const [classroomInterval, setClassroomInterval] = useState<OrgInterval>('year')
+  // Each plan's chosen billing period; plans offering only one period just use it
+  const [picked, setPicked] = useState<Partial<Record<OrgPlanId, OrgInterval>>>({})
   const [chosen, setChosen] = useState<OrgPlanId | null>(null)
   const [orgName, setOrgName] = useState('')
   const [submitting, setSubmitting] = useState(false)
@@ -25,12 +27,19 @@ export default function OrgPlans() {
   // Back from sign-up with a plan picked, or back from a canceled checkout
   useEffect(() => {
     const p = params.get('plan')
-    if (isOrgPlanId(p)) setChosen(p)
-    if (params.get('interval') === 'month') setClassroomInterval('month')
+    if (isOrgPlanId(p) && plans.some(pl => pl.id === p)) {
+      setChosen(p)
+      const iv = params.get('interval')
+      if (iv === 'month' || iv === 'year') setPicked(prev => ({ ...prev, [p]: iv }))
+    }
     if (params.get('checkout') === 'canceled') setError('Checkout was canceled. Nothing was charged.')
-  }, [params])
+  }, [params]) // eslint-disable-line react-hooks/exhaustive-deps -- read once from the URL
 
-  const intervalFor = (id: OrgPlanId): OrgInterval => (id === 'classroom' ? classroomInterval : 'year')
+  const intervalFor = (id: OrgPlanId): OrgInterval => {
+    const offered = enabledOrgIntervals(config.plans[id])
+    const want = picked[id]
+    return want && offered.includes(want) ? want : offered[0]
+  }
 
   function choose(id: OrgPlanId) {
     setError('')
@@ -65,26 +74,26 @@ export default function OrgPlans() {
 
   return (
     <div>
-      <div className="grid gap-10 border-t border-gray-200 pt-8 md:grid-cols-2 md:gap-0 md:divide-x md:divide-gray-200">
-        {(Object.keys(ORG_PLANS) as OrgPlanId[]).map((id, i) => {
-          const plan = ORG_PLANS[id]
+      <div className={`grid gap-10 border-t border-gray-200 pt-8 ${plans.length > 1 ? 'md:grid-cols-2 md:gap-0 md:divide-x md:divide-gray-200' : ''}`}>
+        {plans.map((plan, i) => {
+          const id = plan.id
           const interval = intervalFor(id)
-          const price = plan.prices[interval]!
-          const yearly = plan.prices.year!
-          const perStudent = yearly / plan.studentLimit
+          const price = orgPrice(plan, interval)!
+          const perStudent = (interval === 'month' ? price * 12 : price) / plan.studentLimit
+          const offered = enabledOrgIntervals(plan)
           return (
-            <div key={id} className={i === 0 ? 'md:pr-10' : 'md:pl-10'}>
+            <div key={id} className={plans.length === 1 ? '' : i === 0 ? 'md:pr-10' : 'md:pl-10'}>
               <div className="flex items-baseline justify-between gap-4">
                 <h3 className="text-2xl font-extrabold" style={{ color: INK }}>{plan.name}</h3>
-                {id === 'classroom' && (
+                {offered.length > 1 && (
                   <div className="flex rounded-full border border-gray-300 p-0.5 text-sm" role="group" aria-label="Billing period">
                     {(['year', 'month'] as const).map(iv => (
                       <button
                         key={iv}
                         type="button"
-                        onClick={() => setClassroomInterval(iv)}
-                        aria-pressed={classroomInterval === iv}
-                        className={`rounded-full px-3 py-1 font-semibold transition-colors ${classroomInterval === iv ? 'bg-gray-900 text-white' : 'text-gray-600 hover:text-gray-900'}`}
+                        onClick={() => setPicked(prev => ({ ...prev, [id]: iv }))}
+                        aria-pressed={interval === iv}
+                        className={`rounded-full px-3 py-1 font-semibold transition-colors ${interval === iv ? 'bg-gray-900 text-white' : 'text-gray-600 hover:text-gray-900'}`}
                       >
                         {iv === 'year' ? 'Yearly' : 'Monthly'}
                       </button>
@@ -133,7 +142,7 @@ export default function OrgPlans() {
       {chosen && status === 'authenticated' && (
         <form onSubmit={checkout} className="mt-10 border-t border-gray-200 pt-8">
           <p className="text-lg font-bold" style={{ color: INK }}>
-            {ORG_PLANS[chosen].name} plan, billed {intervalFor(chosen) === 'year' ? 'yearly' : 'monthly'}
+            {config.plans[chosen].name} plan, billed {intervalFor(chosen) === 'year' ? 'yearly' : 'monthly'}
           </p>
           <p className="mt-1 text-sm text-gray-600">Signed in as {session?.user?.email}. You&apos;ll be the organization&apos;s admin.</p>
           <label htmlFor="org-name" className="mt-5 block text-sm font-semibold text-gray-800">School or class name</label>
@@ -160,9 +169,11 @@ export default function OrgPlans() {
 
       {error && <p role="alert" className="mt-6 text-sm font-semibold text-red-700">{error}</p>}
 
-      <p className="mt-10 text-base text-gray-700">
-        <strong style={{ color: INK }}>On our waitlist?</strong> {EARLY_ACCESS_PERCENT_OFF}% off your first year is applied automatically at checkout when you sign in with the email you joined with.
-      </p>
+      {config.earlyAccessPercentOff > 0 && (
+        <p className="mt-10 text-base text-gray-700">
+          <strong style={{ color: INK }}>On our waitlist?</strong> {config.earlyAccessPercentOff}% off your first year is applied automatically at checkout when you sign in with the email you joined with.
+        </p>
+      )}
     </div>
   )
 }

@@ -2,7 +2,8 @@ import { Resend } from 'resend'
 import { getPricingConfig, getMinPriceCopy } from '@/lib/pricing'
 import { db } from '@/lib/db'
 import { emailEvents } from '@/lib/schema'
-import { ORG_PLANS, formatCents as formatPlanPrice } from '@/lib/orgPlans'
+import { formatCents as formatPlanPrice, orgPrice, orgYearCents, enabledOrgIntervals } from '@/lib/orgPlans'
+import { getOrgPricingConfig } from '@/lib/orgPricing'
 
 const resend = new Resend(process.env.RESEND_API_KEY)
 
@@ -417,18 +418,25 @@ export function isEducationEmail(email: string): boolean {
 }
 
 /** Welcome-email section for school addresses: what organization accounts do, and a forwardable ask. */
-function educationSection(): string {
+async function educationSection(): Promise<string> {
   const orgUrl = `${CANONICAL_URL}/organizations?utm_source=email&utm_medium=welcome&utm_campaign=edu#plans`
-  const classroom = ORG_PLANS.classroom
-  const price = formatPlanPrice(classroom.prices.year!)
-  const perStudent = formatPlanPrice(Math.round(classroom.prices.year! / classroom.studentLimit))
+  const classroom = (await getOrgPricingConfig()).plans.classroom
+  const interval = enabledOrgIntervals(classroom)[0]
+  // Plan switched off: still explain organization accounts, without a price
+  const priced = classroom.enabled && interval !== undefined
+  const price = priced ? formatPlanPrice(orgPrice(classroom, interval)!) : ''
+  const perStudent = priced ? formatPlanPrice(Math.round((orgYearCents(classroom) ?? 0) / classroom.studentLimit)) : ''
+  const trial = classroom.trialDays > 0 ? `, with a ${classroom.trialDays}-day free trial` : ''
+  const per = classroom.teacherLimit === 1 ? ' per teacher' : ''
   const forwardSubject = 'StoryQuestor for our school?'
   const forwardBody = [
     'Hi,',
     '',
     "I came across StoryQuestor, a website where students write and read choose-your-own-adventure stories in the browser. It has organization accounts for schools: managed student accounts, invitations by email, and teacher review of stories before anything is shared.",
     '',
-    `A Classroom plan is ${price} a year per teacher for up to ${classroom.studentLimit} students, with a ${classroom.trialDays}-day free trial:`,
+    priced
+      ? `A ${classroom.name} plan is ${price} a ${interval}${per} for up to ${classroom.studentLimit} students${trial}:`
+      : 'Plans and pricing for schools are here:',
     orgUrl,
   ].join('\n')
   const forwardHref = `mailto:?subject=${encodeURIComponent(forwardSubject)}&body=${encodeURIComponent(forwardBody)}`
@@ -444,8 +452,10 @@ function educationSection(): string {
         <li>Privacy and audience controls, kept within your school</li>
       </ul>
       <p style="font-size:14px;line-height:1.7;color:#374151;margin:0 0 16px;">
-        A Classroom plan is <strong>${price} a year per teacher</strong> for up to ${classroom.studentLimit} students
-        (about ${perStudent} per student), with a ${classroom.trialDays}-day free trial.
+        ${priced
+          ? `A ${escapeHtml(classroom.name)} plan is <strong>${price} a ${interval}${per}</strong> for up to ${classroom.studentLimit} students
+        (about ${perStudent} per student per year)${trial}.`
+          : 'Schools get their own plans, billed separately from personal accounts.'}
         If you&apos;re a student, a teacher, librarian or administrator is the person to tell.
       </p>
       <a href="${orgUrl}"
@@ -528,7 +538,7 @@ export async function sendWelcomeEmail(opts: {
             Get Started
           </a>
 
-          ${isEducationEmail(to) ? educationSection() : ''}
+          ${isEducationEmail(to) ? await educationSection() : ''}
 
           <p style="font-size:13px;color:#6b7280;line-height:1.6;margin-top:24px;">
             Questions? Just reply to this email — we read everything.

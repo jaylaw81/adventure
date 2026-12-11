@@ -5,7 +5,8 @@ import { authOptions } from '@/lib/auth'
 import { db } from '@/lib/db'
 import { organizations } from '@/lib/schema'
 import { stripe, SITE_URL } from '@/lib/stripe'
-import { ORG_PLANS, ORG_ACCESS_STATUSES, isOrgPlanId, type OrgInterval } from '@/lib/orgPlans'
+import { ORG_ACCESS_STATUSES, isOrgPlanId, orgPrice, type OrgInterval } from '@/lib/orgPlans'
+import { getOrgPricingConfig } from '@/lib/orgPricing'
 import { ensureEarlyAccessCoupon, getOrgBilling, isOnWaitlist } from '@/lib/orgBilling'
 
 // POST /api/org/checkout { plan, interval, orgName } — start a school subscription.
@@ -19,9 +20,11 @@ export async function POST(req: Request) {
   try { body = await req.json() } catch { return NextResponse.json({ error: 'Invalid body' }, { status: 400 }) }
 
   if (!isOrgPlanId(body.plan)) return NextResponse.json({ error: 'Choose a plan' }, { status: 400 })
-  const plan = ORG_PLANS[body.plan]
+  const pricing = await getOrgPricingConfig()
+  const plan = pricing.plans[body.plan]
+  if (!plan.enabled) return NextResponse.json({ error: `The ${plan.name} plan isn't available right now` }, { status: 400 })
   const interval = (body.interval === 'month' ? 'month' : 'year') as OrgInterval
-  const amount = plan.prices[interval]
+  const amount = orgPrice(plan, interval)
   if (!amount) return NextResponse.json({ error: `${plan.name} isn't available ${interval === 'month' ? 'monthly' : 'yearly'}` }, { status: 400 })
 
   // An admin of an existing org (a beta org, or one whose subscription ended) pays for that org
@@ -37,13 +40,16 @@ export async function POST(req: Request) {
   if (!orgName) return NextResponse.json({ error: 'Enter your school or class name' }, { status: 400 })
 
   try {
-    const earlyAccess = await isOnWaitlist(email)
+    const earlyAccess = pricing.earlyAccessPercentOff > 0 && await isOnWaitlist(email)
+    // The seat limits sold at checkout travel with the subscription, so later price-page edits don't change them
     const metadata = {
       kind: 'org',
       adminEmail: email,
       orgName,
       plan: plan.id,
       interval,
+      teacherLimit: String(plan.teacherLimit),
+      studentLimit: String(plan.studentLimit),
       ...(existing ? { orgId: existing.id } : {}),
     }
 
@@ -66,7 +72,7 @@ export async function POST(req: Request) {
         ...(plan.trialDays && !existing ? { trial_period_days: plan.trialDays } : {}),
       },
       ...(earlyAccess
-        ? { discounts: [{ coupon: await ensureEarlyAccessCoupon() }] }
+        ? { discounts: [{ coupon: await ensureEarlyAccessCoupon(pricing.earlyAccessPercentOff) }] }
         : { allow_promotion_codes: true }),
       success_url: `${SITE_URL}/org/welcome`,
       cancel_url: `${SITE_URL}/organizations?checkout=canceled#plans`,

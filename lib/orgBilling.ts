@@ -2,7 +2,7 @@
 import { and, eq, inArray, ne, sql, type SQL, type Column } from 'drizzle-orm'
 import { db } from '@/lib/db'
 import { organizationBilling, organizationInvites, organizationMembers, organizationWaitlist, users } from '@/lib/schema'
-import { EARLY_ACCESS_COUPON_ID, EARLY_ACCESS_PERCENT_OFF, ORG_ACCESS_STATUSES } from '@/lib/orgPlans'
+import { ORG_ACCESS_STATUSES, earlyAccessCouponId } from '@/lib/orgPlans'
 
 /**
  * SQL condition: the organization still grants access. Beta orgs (no billing row) always do;
@@ -57,22 +57,23 @@ export async function isOnWaitlist(email: string): Promise<boolean> {
   return !!row
 }
 
-/** The early-access coupon, created in Stripe the first time it's needed. */
-export async function ensureEarlyAccessCoupon(): Promise<string> {
+/** The early-access coupon for this discount size, created in Stripe the first time it's needed. */
+export async function ensureEarlyAccessCoupon(percentOff: number): Promise<string> {
+  const id = earlyAccessCouponId(percentOff)
   // Imported here so auth and access checks, which use this module, don't load the Stripe client
   const { stripe } = await import('@/lib/stripe')
   try {
-    await stripe.coupons.retrieve(EARLY_ACCESS_COUPON_ID)
+    await stripe.coupons.retrieve(id)
   } catch {
     await stripe.coupons.create({
-      id: EARLY_ACCESS_COUPON_ID,
-      name: `Early access: ${EARLY_ACCESS_PERCENT_OFF}% off the first year`,
-      percent_off: EARLY_ACCESS_PERCENT_OFF,
+      id,
+      name: `Early access: ${percentOff}% off the first year`,
+      percent_off: percentOff,
       duration: 'repeating',
       duration_in_months: 12,
     })
   }
-  return EARLY_ACCESS_COUPON_ID
+  return id
 }
 
 /**

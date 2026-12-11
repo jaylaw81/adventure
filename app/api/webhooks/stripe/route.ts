@@ -7,7 +7,8 @@ import { users, friendInvites, subscriptionEvents, organizations, organizationMe
 import { logFunnelEvent } from '@/lib/funnel'
 import { sendGaPurchase } from '@/lib/ga4Server'
 import { sendCheckoutReminderEmail, sendPaymentFailedEmail, sendCancellationEmail } from '@/lib/email'
-import { ORG_PLANS, ORG_ACCESS_STATUSES, isOrgPlanId } from '@/lib/orgPlans'
+import { ORG_ACCESS_STATUSES, isOrgPlanId } from '@/lib/orgPlans'
+import { getOrgPricingConfig } from '@/lib/orgPricing'
 import { syncMemberTiers } from '@/lib/orgBilling'
 
 const CHECKOUT_REMINDER_COOLDOWN_MS = 30 * 86_400_000
@@ -289,7 +290,8 @@ async function handleOrgEvent(event: Stripe.Event): Promise<boolean> {
       if (already) return true // webhook retry
 
       const subscription = await stripe.subscriptions.retrieve(subscriptionId)
-      const plan = ORG_PLANS[m.plan]
+      const plan = (await getOrgPricingConfig()).plans[m.plan]
+      const limit = (v: string | undefined, fallback: number) => (Number(v) > 0 ? Math.floor(Number(v)) : fallback)
 
       // Reuse the admin's organization (a beta org, or one whose plan lapsed); otherwise create it
       let orgId = m.orgId
@@ -314,8 +316,8 @@ async function handleOrgEvent(event: Stripe.Event): Promise<boolean> {
         status: subscription.status,
         stripeCustomerId: session.customer as string,
         stripeSubscriptionId: subscriptionId,
-        teacherLimit: plan.teacherLimit,
-        studentLimit: plan.studentLimit,
+        teacherLimit: limit(m.teacherLimit, plan.teacherLimit),
+        studentLimit: limit(m.studentLimit, plan.studentLimit),
         updatedAt: new Date(),
       }
       await db.insert(organizationBilling).values({ organizationId: orgId, ...values })
@@ -326,7 +328,7 @@ async function handleOrgEvent(event: Stripe.Event): Promise<boolean> {
 
       await logSubscriptionEvent(event.id, m.adminEmail, 'org_subscribed', {
         interval: values.interval,
-        amountCents: plan.prices[values.interval as 'month' | 'year'] ?? null,
+        amountCents: subscription.items.data[0]?.price?.unit_amount ?? null,
         detail: plan.id,
       })
       return true
