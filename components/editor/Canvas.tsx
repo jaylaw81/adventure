@@ -15,6 +15,7 @@ import {
   type Edge,
   type Connection,
   type NodeMouseHandler,
+  type OnNodeDrag,
   type OnEdgesDelete,
   MarkerType,
 } from '@xyflow/react'
@@ -348,7 +349,7 @@ function CanvasInner({ adventure, initialNodes, initialChoices, initialChapters,
     })
   }, [selectedNodeId, saveIfDirty])
 
-  const onNodeDragStop: NodeMouseHandler = useCallback(
+  const onNodeDragStop: OnNodeDrag = useCallback(
     async (_evt, node) => {
       await fetch(`/api/adventures/${adventure.id}/nodes/${node.id}`, {
         method: 'PUT',

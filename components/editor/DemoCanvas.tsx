@@ -15,6 +15,7 @@ import {
   type Edge,
   type Connection,
   type NodeMouseHandler,
+  type OnNodeDrag,
   type OnEdgesDelete,
   MarkerType,
 } from '@xyflow/react'
@@ -356,7 +357,7 @@ function DemoCanvasInner() {
     setSelectedNodeId(null)
   }, [selectedNodeId, confirmDiscard])
 
-  const onNodeDragStop: NodeMouseHandler = useCallback((_evt, rfNode) => {
+  const onNodeDragStop: OnNodeDrag = useCallback((_evt, rfNode) => {
     demoUpdateNode(rfNode.id, { positionX: rfNode.position.x, positionY: rfNode.position.y })
   }, [])
 
