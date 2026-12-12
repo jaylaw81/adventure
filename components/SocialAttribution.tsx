@@ -2,13 +2,14 @@
 
 import { useEffect } from 'react'
 import { useConsent } from './gdpr/ConsentProvider'
+import { SOCIAL_PLATFORMS } from '@/lib/socialPlatforms'
 
-const PLATFORMS = ['bluesky', 'mastodon']
+const PLATFORMS: readonly string[] = SOCIAL_PLATFORMS
 const COOKIE = 'sq_social'
 const MAX_AGE = 30 * 24 * 60 * 60
 
 /**
- * Counts a visit that arrived from one of our automated Bluesky / Mastodon posts (their links carry
+ * Counts a visit that arrived from one of our automated social posts (their links carry
  * utm_medium=social) and remembers the source for 30 days so a signup can be credited to it.
  * Nothing identifying is stored. A visitor who has declined analytics cookies gets no cookie.
  */

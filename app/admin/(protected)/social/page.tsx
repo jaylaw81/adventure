@@ -3,13 +3,14 @@
 import { Fragment, useEffect, useState } from 'react'
 import {
   Heart, Repeat2, MessageCircle, MousePointerClick, UserPlus, ExternalLink,
-  AlertTriangle, Users, RefreshCw,
+  AlertTriangle, Users, RefreshCw, Eye,
 } from 'lucide-react'
 import type { SocialOverview, PostFormat, PlatformResult } from '@/lib/socialStats'
+import { PLATFORM_LABEL, type Platform } from '@/lib/socialPlatforms'
 
-type Platform = 'bluesky' | 'mastodon'
-const PLATFORM_LABEL: Record<Platform, string> = { bluesky: 'Bluesky', mastodon: 'Mastodon' }
-const PLATFORM_DOT: Record<Platform, string> = { bluesky: 'bg-sky-500', mastodon: 'bg-indigo-500' }
+const PLATFORM_DOT: Record<Platform, string> = {
+  bluesky: 'bg-sky-500', mastodon: 'bg-indigo-500', threads: 'bg-slate-900', facebook: 'bg-blue-600',
+}
 
 const FORMAT_LABEL: Record<PostFormat, string> = {
   story: 'Featured story', blog: 'Blog post', choose: 'What would you choose?', prompt: 'Writing prompt', tip: 'Craft tip',
@@ -57,6 +58,7 @@ function PlatformCell({ r }: { r?: PlatformResult }) {
           <Metric icon={<Heart size={12} className="text-rose-500" />} value={r.stats.likes} label="likes" />
           <Metric icon={<Repeat2 size={12} className="text-emerald-600" />} value={r.stats.reposts} label="reposts" />
           <Metric icon={<MessageCircle size={12} className="text-sky-600" />} value={r.stats.replies} label="replies" />
+          {r.stats.views !== null && <Metric icon={<Eye size={12} className="text-slate-500" />} value={r.stats.views} label="views" />}
         </>
       ) : <span className="text-slate-300">no stats</span>}
       <Metric icon={<MousePointerClick size={12} className="text-amber-600" />} value={r.visits} label="visits to the site" />
@@ -90,7 +92,7 @@ export default function AdminSocialPage() {
         <div>
           <h1 className="text-2xl font-bold text-slate-900">Social</h1>
           <p className="text-slate-500 text-sm mt-1">
-            Automated Bluesky and Mastodon posts, how people responded, and the visits they sent to the site. Platform numbers refresh every 10 minutes.
+            Automated social posts, how people responded, and the visits they sent to the site. Platform numbers refresh every 10 minutes.
           </p>
         </div>
         <button
@@ -176,7 +178,7 @@ function Overview({ data }: { data: SocialOverview }) {
                 <tr className="text-xs text-slate-500 uppercase tracking-wide border-b border-slate-100">
                   <th className="text-left px-5 py-2.5 font-semibold">Format</th>
                   <th className="text-right px-3 py-2.5 font-semibold">Posts</th>
-                  {(['bluesky', 'mastodon'] as Platform[]).map(pl => (
+                  {data.enabled.map(pl => (
                     <th key={pl} className="text-left px-3 py-2.5 font-semibold">{PLATFORM_LABEL[pl]}</th>
                   ))}
                 </tr>
@@ -188,8 +190,8 @@ function Overview({ data }: { data: SocialOverview }) {
                       <span className={`inline-flex px-2 py-0.5 rounded-full text-xs font-medium ${FORMAT_CHIP[f.format]}`}>{FORMAT_LABEL[f.format]}</span>
                     </td>
                     <td className="px-3 py-2.5 text-right text-slate-600 tabular-nums">{f.posts}</td>
-                    {(['bluesky', 'mastodon'] as Platform[]).map(pl => {
-                      const s = f[pl]
+                    {data.enabled.map(pl => {
+                      const s = f.platforms[pl]
                       return (
                         <td key={pl} className="px-3 py-2.5 text-xs text-slate-600">
                           {s ? (
@@ -232,8 +234,7 @@ function Overview({ data }: { data: SocialOverview }) {
                 <tr className="text-xs text-slate-500 uppercase tracking-wide border-b border-slate-100">
                   <th className="text-left px-5 py-2.5 font-semibold w-20">Date</th>
                   <th className="text-left px-3 py-2.5 font-semibold">Post</th>
-                  <th className="text-left px-3 py-2.5 font-semibold w-56">Bluesky</th>
-                  <th className="text-left px-5 py-2.5 font-semibold w-56">Mastodon</th>
+                  <th className="text-left px-5 py-2.5 font-semibold w-[22rem]">Results</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-50">
@@ -254,13 +255,23 @@ function Overview({ data }: { data: SocialOverview }) {
                             </button>
                           )}
                         </td>
-                        <td className="px-3 py-3"><PlatformCell r={p.platforms.bluesky} /></td>
-                        <td className="px-5 py-3"><PlatformCell r={p.platforms.mastodon} /></td>
+                        <td className="px-5 py-3">
+                          <div className="space-y-1.5">
+                            {data.enabled.map(pl => (
+                              <div key={pl} className="flex items-start gap-2">
+                                <span className="inline-flex items-center gap-1.5 w-20 shrink-0 text-xs text-slate-500">
+                                  <span className={`w-1.5 h-1.5 rounded-full ${PLATFORM_DOT[pl]}`} />{PLATFORM_LABEL[pl]}
+                                </span>
+                                <PlatformCell r={p.platforms[pl]} />
+                              </div>
+                            ))}
+                          </div>
+                        </td>
                       </tr>
                       {poll && isOpen && (
                         <tr className="bg-indigo-50/40">
                           <td />
-                          <td colSpan={3} className="px-3 py-3">
+                          <td colSpan={2} className="px-3 py-3">
                             <div className="max-w-md space-y-2">
                               {poll.options.map(o => {
                                 const pct = poll.total ? Math.round((o.votes / poll.total) * 100) : 0
@@ -288,7 +299,7 @@ function Overview({ data }: { data: SocialOverview }) {
         )}
         <p className="px-5 py-3 border-t border-slate-100 text-[11px] text-slate-400 flex items-center gap-1.5">
           <Users size={12} />
-          Neither platform reports views. Visits count people who clicked a post&apos;s link, from when tracking started. Mastodon stats cover the newest {data.mastodonStatsLimit} posts.
+          Only Threads reports views. On Facebook, likes are all reactions and reposts are shares. Visits count people who clicked a post&apos;s link, from when tracking started. Mastodon and Threads stats cover the newest {data.perPostLimit} posts.
         </p>
       </div>
     </>

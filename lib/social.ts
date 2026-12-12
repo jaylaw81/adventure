@@ -1,9 +1,16 @@
-// Posting to Bluesky and Mastodon over their plain HTTP APIs (no SDKs).
+// Posting to Bluesky, Mastodon, Threads and a Facebook Page over their plain HTTP APIs (no SDKs).
 // Each platform is on only when its env vars are set:
 //   BLUESKY_HANDLE, BLUESKY_APP_PASSWORD   (an app password, never the account password)
 //   MASTODON_INSTANCE, MASTODON_ACCESS_TOKEN (token with the write:statuses scope)
+//   THREADS_ACCESS_TOKEN                   (long-lived; refreshed automatically, see refreshThreadsToken)
+//   FACEBOOK_PAGE_ID, FACEBOOK_PAGE_ACCESS_TOKEN (a Page token from a long-lived user token never expires)
 
-export type Platform = 'bluesky' | 'mastodon'
+import { eq } from 'drizzle-orm'
+import { db } from '@/lib/db'
+import { siteSettings } from '@/lib/schema'
+import type { Platform } from '@/lib/socialPlatforms'
+
+export type { Platform }
 
 export interface SocialPost {
   text: string        // body copy without the link or hashtags
@@ -18,6 +25,8 @@ export function enabledPlatforms(): Platform[] {
   const out: Platform[] = []
   if (process.env.BLUESKY_HANDLE && process.env.BLUESKY_APP_PASSWORD) out.push('bluesky')
   if (process.env.MASTODON_INSTANCE && process.env.MASTODON_ACCESS_TOKEN) out.push('mastodon')
+  if (process.env.THREADS_ACCESS_TOKEN) out.push('threads')
+  if (process.env.FACEBOOK_PAGE_ID && process.env.FACEBOOK_PAGE_ACCESS_TOKEN) out.push('facebook')
   return out
 }
 
@@ -165,4 +174,117 @@ export async function postToMastodon(
   if (!res.ok) throw new Error(`Mastodon ${res.status}: ${(await res.text()).slice(0, 300)}`)
   const out = await res.json()
   return out.url as string
+}
+
+// ── Threads ──────────────────────────────────────────────────────────────
+
+const THREADS = 'https://graph.threads.net/v1.0'
+const THREADS_MAX_CHARS = 500
+const THREADS_POLL_OPTION_MAX = 25
+const THREADS_TOKEN_KEY = 'socialauth:threads' // the latest refreshed token, so it never lapses
+const THREADS_REFRESH_DAYS = 7
+
+/** The newest Threads token: a refreshed one saved in site_settings, else the env var. */
+export async function threadsToken(): Promise<string> {
+  try {
+    const [row] = await db.select({ value: siteSettings.value }).from(siteSettings).where(eq(siteSettings.key, THREADS_TOKEN_KEY))
+    const saved = row ? (JSON.parse(row.value) as { token?: string }).token : null
+    if (saved) return saved
+  } catch { /* fall back to the env var */ }
+  return process.env.THREADS_ACCESS_TOKEN!
+}
+
+/**
+ * Long-lived Threads tokens last 60 days, and each refresh grants another 60. Called daily by the
+ * engagement cron; refreshes at most once a week.
+ */
+export async function refreshThreadsToken(): Promise<void> {
+  if (!process.env.THREADS_ACCESS_TOKEN) return
+  const [row] = await db.select().from(siteSettings).where(eq(siteSettings.key, THREADS_TOKEN_KEY))
+  if (row && Date.now() - row.updatedAt.getTime() < THREADS_REFRESH_DAYS * 86_400_000) return
+  const current = await threadsToken()
+  const res = await fetch(`${THREADS}/refresh_access_token?grant_type=th_refresh_token&access_token=${encodeURIComponent(current)}`)
+  if (!res.ok) throw new Error(`Threads token refresh ${res.status}: ${(await res.text()).slice(0, 300)}`)
+  const out = await res.json() as { access_token?: string }
+  if (!out.access_token) return
+  const value = JSON.stringify({ token: out.access_token })
+  await db.insert(siteSettings).values({ key: THREADS_TOKEN_KEY, value })
+    .onConflictDoUpdate({ target: siteSettings.key, set: { value, updatedAt: new Date() } })
+}
+
+async function threadsCall(path: string, params: Record<string, string>, method: 'GET' | 'POST' = 'POST') {
+  const body = new URLSearchParams({ ...params, access_token: await threadsToken() })
+  const res = method === 'POST'
+    ? await fetch(`${THREADS}/${path}`, { method, body })
+    : await fetch(`${THREADS}/${path}?${body}`)
+  if (!res.ok) throw new Error(`Threads ${path.split('/').pop()} ${res.status}: ${(await res.text()).slice(0, 300)}`)
+  return res.json()
+}
+
+/** Threads turns the first hashtag into the post's topic, so only one is used. */
+export function threadsText(post: SocialPost): string {
+  const tag = post.tags[0] ? `#${post.tags[0]}` : ''
+  const budget = THREADS_MAX_CHARS - (tag ? tag.length + 2 : 0)
+  return [clip(post.text, budget), tag].filter(Boolean).join('\n\n')
+}
+
+/** Whether these options fit a Threads poll (2–4 options, 25 characters each). */
+export function threadsPollFits(options?: string[]): boolean {
+  return !!options && options.length >= 2 && options.length <= 4 && options.every(o => o.length <= THREADS_POLL_OPTION_MAX)
+}
+
+export async function postToThreads(post: SocialPost, link: string, pollOptions?: string[]): Promise<{ url: string; id: string }> {
+  const params: Record<string, string> = { media_type: 'TEXT', text: threadsText(post), link_attachment: link }
+  if (threadsPollFits(pollOptions)) {
+    const keys = ['option_a', 'option_b', 'option_c', 'option_d']
+    params.poll_attachment = JSON.stringify(Object.fromEntries(pollOptions!.map((o, i) => [keys[i], o])))
+  }
+  const container = await threadsCall('me/threads', params)
+  const published = await threadsCall('me/threads_publish', { creation_id: container.id })
+  const id = String(published.id)
+  const info = await threadsCall(id, { fields: 'permalink' }, 'GET').catch(() => null)
+  return { url: info?.permalink ?? `https://www.threads.net/`, id }
+}
+
+// ── Facebook Page ────────────────────────────────────────────────────────
+
+export const FACEBOOK_GRAPH = `https://graph.facebook.com/${process.env.FACEBOOK_GRAPH_VERSION || 'v23.0'}`
+
+export function facebookText(post: SocialPost): string {
+  const tagLine = post.tags.map(t => `#${t}`).join(' ')
+  return [post.text.trim(), tagLine].filter(Boolean).join('\n\n')
+}
+
+export async function postToFacebook(post: SocialPost, link: string): Promise<{ url: string; id: string }> {
+  const token = process.env.FACEBOOK_PAGE_ACCESS_TOKEN!
+  const res = await fetch(`${FACEBOOK_GRAPH}/${process.env.FACEBOOK_PAGE_ID}/feed`, {
+    method: 'POST',
+    body: new URLSearchParams({ message: facebookText(post), link, access_token: token }),
+  })
+  if (!res.ok) throw new Error(`Facebook ${res.status}: ${(await res.text()).slice(0, 300)}`)
+  const id = String((await res.json()).id)
+  const info = await fetch(`${FACEBOOK_GRAPH}/${id}?fields=permalink_url&access_token=${encodeURIComponent(token)}`)
+    .then(r => (r.ok ? r.json() : null)).catch(() => null) as { permalink_url?: string } | null
+  return { url: info?.permalink_url ?? `https://www.facebook.com/${id}`, id }
+}
+
+// ── One entry point ──────────────────────────────────────────────────────
+
+export interface PublishOptions {
+  idempotencyKey: string                    // Mastodon only: a retried run can't double-post
+  pollOptions?: string[]                    // Mastodon and Threads polls; other platforms get no poll
+  pollSeconds?: number
+}
+
+/** Posts to one platform and returns the live post's URL and (where the platform has one) its ID. */
+export async function publish(platform: Platform, post: SocialPost, link: string, opts: PublishOptions): Promise<{ url: string; id?: string }> {
+  switch (platform) {
+    case 'bluesky': return { url: await postToBluesky(post, link) }
+    case 'mastodon': {
+      const poll = opts.pollOptions ? { options: opts.pollOptions, expiresIn: opts.pollSeconds ?? 86_400 } : undefined
+      return { url: await postToMastodon(post, link, opts.idempotencyKey, poll) }
+    }
+    case 'threads': return postToThreads(post, link, opts.pollOptions)
+    case 'facebook': return postToFacebook(post, link)
+  }
 }

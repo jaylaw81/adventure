@@ -1,6 +1,7 @@
-// Daily engagement post for Bluesky and Mastodon, written by an LLM on Groq (GROQ_API_KEY).
+// Daily engagement post for Bluesky, Mastodon, Threads and Facebook, written by an LLM on Groq (GROQ_API_KEY).
 // Rotates three formats, each grounded in real site content so the link delivers what the post promises:
-//   choose: a community story's real opening and its real first two choices (a poll on Mastodon)
+//   choose: a community story's real opening and its real first two choices (a poll on Mastodon, and on
+//           Threads when the choices fit its 25-character options; numbered in the text elsewhere)
 //   prompt: a branching-story writing prompt that links to the editor
 //   tip:    one craft tip on the topic of a real guide, linking to that guide
 // Generated copy must pass checks (length, no links/handles/hashtags/statistics, not a repeat) or the day is skipped.
@@ -9,7 +10,8 @@ import { and, asc, desc, eq, inArray, like, sql } from 'drizzle-orm'
 import { db } from '@/lib/db'
 import { adventures, choices, nodes, siteSettings } from '@/lib/schema'
 import {
-  enabledPlatforms, withUtm, postToBluesky, postToMastodon, bskyText, mastodonText,
+  enabledPlatforms, withUtm, publish, refreshThreadsToken, threadsPollFits,
+  bskyText, mastodonText, threadsText, facebookText,
   type Platform, type SocialPost,
 } from '@/lib/social'
 import { snapshotFollowers } from '@/lib/socialStats'
@@ -44,7 +46,7 @@ const PROMPT_GENRES = ['mystery', 'fantasy', 'sci-fi', 'horror', 'historical', '
 
 const SYSTEM = `You write short social media posts for StoryQuestor, a free website where people write and read choose-your-own-adventure stories in the browser.
 
-The posts go to Bluesky and Mastodon, where readers and writers of interactive fiction hang out. Write like a friendly person who loves branching stories, not like a brand. Plain, specific, a little playful. No hype words ("amazing", "unleash", "game-changer"), no emoji, no exclamation-mark pileups.
+The posts go to Bluesky, Mastodon, Threads and Facebook, where readers and writers of interactive fiction hang out. Write like a friendly person who loves branching stories, not like a brand. Plain, specific, a little playful. No hype words ("amazing", "unleash", "game-changer"), no emoji, no exclamation-mark pileups.
 
 Hard rules, because the post is published automatically with no human review:
 - At most ${MAX_TEXT_GRAPHEMES} characters.
@@ -136,7 +138,7 @@ async function planChoose(recent: Entry[]): Promise<Plan | null> {
       imageUrl: s.cover ?? s.startImage,
       tags: ['InteractiveFiction', 'CYOA'],
       brief: `Format: "What would you choose?"
-Set up the opening moment of this community story in one or two vivid sentences, ending on the decision. Then ask readers which they'd pick. The two options are listed below the post automatically (as a poll on Mastodon, as "1" and "2" on Bluesky), so don't list them yourself. Don't spoil anything beyond the opening, and don't invent plot details that aren't in it.
+Set up the opening moment of this community story in one or two vivid sentences, ending on the decision. Then ask readers which they'd pick. The two options are listed below the post automatically (as a poll on some platforms, as "1" and "2" on others), so don't list them yourself. Don't spoil anything beyond the opening, and don't invent plot details that aren't in it.
 
 <story_title>${s.title}</story_title>
 <story_opening>${opening.slice(0, 2500)}</story_opening>
@@ -234,7 +236,7 @@ async function write(plan: Plan, recent: Entry[]): Promise<{ text: string } | { 
   return { error: `failed checks twice (${lastIssues})` }
 }
 
-/** Adds the two real choices under the text for Bluesky, where there are no polls. */
+/** Adds the two real choices under the text, for platforms without a poll for them. */
 function withNumberedOptions(text: string, options?: string[]) {
   return options ? `${text}\n\n1. ${options[0]}\n2. ${options[1]}` : text
 }
@@ -247,6 +249,8 @@ export async function GET(req: Request) {
   const dryRun = params.get('dryRun') === '1'
   // Daily follower snapshot for Admin → Social (never blocks the post)
   if (!dryRun) await snapshotFollowers().catch(err => console.error('Follower snapshot failed:', err))
+  // Keeps the 60-day Threads token alive (at most one refresh a week)
+  if (!dryRun) await refreshThreadsToken().catch(err => console.error('Threads token refresh failed:', err))
   const forced = params.get('kind') as Kind | null
   if (forced && !KINDS.includes(forced)) return NextResponse.json({ error: `kind must be one of ${KINDS.join(', ')}` }, { status: 400 })
 
@@ -275,8 +279,11 @@ export async function GET(req: Request) {
   }
 
   const base: Omit<SocialPost, 'text'> = { url: plan.url, title: plan.title, description: plan.description, imageUrl: plan.imageUrl, tags: plan.tags }
-  const bskyPost: SocialPost = { ...base, text: withNumberedOptions(written.text, plan.pollOptions) }
-  const mastoPost: SocialPost = { ...base, text: written.text }
+  const numbered: SocialPost = { ...base, text: withNumberedOptions(written.text, plan.pollOptions) }
+  const plain: SocialPost = { ...base, text: written.text }
+  // Platforms with a poll for these choices get the plain text; the rest list the choices in the text
+  const hasPoll = (p: Platform) => !!plan.pollOptions && (p === 'mastodon' || (p === 'threads' && threadsPollFits(plan.pollOptions)))
+  const postFor = (p: Platform) => (hasPoll(p) ? plain : numbered)
   const campaign = `engage_${plan.kind}`
   const poll = plan.pollOptions ? { options: plan.pollOptions, expiresIn: POLL_HOURS * 3600 } : undefined
 
@@ -284,18 +291,25 @@ export async function GET(req: Request) {
     return NextResponse.json({
       dryRun: true,
       kind: plan.kind,
-      bluesky: { ...bskyText(bskyPost), link: withUtm(plan.url, 'bluesky', campaign), image: plan.imageUrl ?? null },
-      mastodon: { status: mastodonText(mastoPost, withUtm(plan.url, 'mastodon', campaign)), poll: poll ?? null },
+      bluesky: { ...bskyText(postFor('bluesky')), link: withUtm(plan.url, 'bluesky', campaign), image: plan.imageUrl ?? null },
+      mastodon: { status: mastodonText(postFor('mastodon'), withUtm(plan.url, 'mastodon', campaign)), poll: poll ?? null },
+      threads: { text: threadsText(postFor('threads')), link: withUtm(plan.url, 'threads', campaign), poll: hasPoll('threads') ? plan.pollOptions : null },
+      facebook: { message: facebookText(postFor('facebook')), link: withUtm(plan.url, 'facebook', campaign) },
     })
   }
 
   const results: Record<string, string> = {}
+  const ids: Record<string, string> = {} // platform post IDs, for Admin → Social stats
   for (const platform of targets) {
     const link = withUtm(plan.url, platform, campaign)
     try {
-      results[platform] = platform === 'bluesky'
-        ? await postToBluesky(bskyPost, link)
-        : await postToMastodon(mastoPost, link, `${logKey}:${plan.kind}`, poll)
+      const out = await publish(platform, postFor(platform), link, {
+        idempotencyKey: `${logKey}:${plan.kind}`,
+        pollOptions: hasPoll(platform) ? plan.pollOptions : undefined,
+        pollSeconds: POLL_HOURS * 3600,
+      })
+      results[platform] = out.url
+      if (out.id) ids[platform] = out.id
     } catch (err) {
       console.error(`Engagement post to ${platform} failed:`, err)
       results[platform] = `error: ${err instanceof Error ? err.message : String(err)}`
@@ -303,7 +317,7 @@ export async function GET(req: Request) {
   }
 
   if (Object.values(results).some(r => !r.startsWith('error'))) {
-    const value = JSON.stringify({ at: now.toISOString(), kind: plan.kind, text: written.text, storyId: plan.storyId, storyTitle: plan.storyTitle, path: new URL(plan.url).pathname, results } satisfies Entry & { results: unknown })
+    const value = JSON.stringify({ at: now.toISOString(), kind: plan.kind, text: written.text, storyId: plan.storyId, storyTitle: plan.storyTitle, path: new URL(plan.url).pathname, results, ids } satisfies Entry & { results: unknown; ids: unknown })
     await db.insert(siteSettings).values({ key: logKey, value })
       .onConflictDoUpdate({ target: siteSettings.key, set: { value, updatedAt: now } })
   }

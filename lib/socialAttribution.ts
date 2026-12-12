@@ -1,13 +1,12 @@
 import { cookies } from 'next/headers'
 import { db } from '@/lib/db'
 import { socialEvents } from '@/lib/schema'
+import { SOCIAL_PLATFORMS, type Platform as SocialPlatform } from '@/lib/socialPlatforms'
 
-// A visitor who lands from one of our Bluesky / Mastodon posts gets a short-lived first-party
+// A visitor who lands from one of our automated social posts gets a short-lived first-party
 // cookie holding only "platform|campaign|path" (no identifier), so a signup within 30 days can be
 // credited to that post. Set by components/SocialAttribution.tsx.
 export const SOCIAL_COOKIE = 'sq_social'
-export const SOCIAL_PLATFORMS = ['bluesky', 'mastodon'] as const
-export type SocialPlatform = typeof SOCIAL_PLATFORMS[number]
 
 export function isSocialPlatform(v: unknown): v is SocialPlatform {
   return typeof v === 'string' && (SOCIAL_PLATFORMS as readonly string[]).includes(v)

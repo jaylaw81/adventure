@@ -1,16 +1,18 @@
 import { inArray, like, sql } from 'drizzle-orm'
 import { db } from '@/lib/db'
 import { adventures, blogPosts, siteSettings } from '@/lib/schema'
+import { SOCIAL_PLATFORMS, type Platform } from '@/lib/socialPlatforms'
+import { FACEBOOK_GRAPH, threadsToken } from '@/lib/social'
 
-// Admin → Social: the automated Bluesky / Mastodon posts (from the site_settings logs the crons
-// write), their public engagement counts, follower history, and the visits / signups they sent.
-// Platform numbers come from each network's public read API; no extra keys are needed.
+// Admin → Social: the automated posts (from the site_settings logs the crons write), their
+// engagement counts, follower history, and the visits / signups they sent. Bluesky and Mastodon
+// numbers come from their public read APIs; Threads and Facebook use the same tokens that post.
 
-type Platform = 'bluesky' | 'mastodon'
-const PLATFORMS: Platform[] = ['bluesky', 'mastodon']
+const PLATFORMS: Platform[] = [...SOCIAL_PLATFORMS]
 const BSKY_API = 'https://public.api.bsky.app/xrpc'
+const THREADS_API = 'https://graph.threads.net/v1.0'
 const STATS_TTL = 600 // seconds: platform numbers are cached for 10 minutes
-const MASTODON_STATUS_LIMIT = 60 // newest posts whose Mastodon stats are fetched (one request each)
+const PER_POST_LIMIT = 60 // newest posts whose Mastodon / Threads stats are fetched (one request each)
 const ATTRIBUTION_DAYS = 14 // clicks credited to a post: up to this long after it, or until the next post of the same page
 
 export type PostSource = 'story' | 'blog' | 'engage'
@@ -18,11 +20,13 @@ export type PostFormat = 'story' | 'blog' | 'choose' | 'prompt' | 'tip'
 
 export interface PlatformStats {
   likes: number; reposts: number; replies: number; quotes: number | null
+  views: number | null // only Threads reports views
   poll?: { options: { title: string; votes: number }[]; total: number; expired: boolean } | null
 }
 
 export interface PlatformResult {
   url: string | null
+  postId: string | null
   error: string | null
   stats: PlatformStats | null
   visits: number
@@ -40,15 +44,12 @@ export interface SocialPostRow {
   platforms: Partial<Record<Platform, PlatformResult>>
 }
 
-export interface FollowerPoint { date: string; bluesky: number | null; mastodon: number | null }
+export type FollowerCounts = Record<Platform, number | null>
+export type FollowerPoint = { date: string } & FollowerCounts
 
 // ── Followers ──────────────────────────────────────────────────────────────
 
 const FOLLOWER_KEY = (date: string) => `socialstats:followers:${date}`
-
-async function bskyActor(): Promise<string | null> {
-  return process.env.BLUESKY_HANDLE?.replace(/^@/, '') || null
-}
 
 function mastodonBase(): string | null {
   const instance = process.env.MASTODON_INSTANCE?.replace(/\/+$/, '')
@@ -67,15 +68,31 @@ async function getJson<T>(url: string, init?: RequestInit & { next?: { revalidat
 }
 
 /** Current follower counts on each configured platform (null when unavailable). */
-export async function currentFollowers(revalidate = STATS_TTL): Promise<{ bluesky: number | null; mastodon: number | null; mastodonAcct: string | null }> {
-  const actor = await bskyActor()
+export async function currentFollowers(revalidate = STATS_TTL): Promise<FollowerCounts> {
+  const next = { revalidate }
+  const actor = process.env.BLUESKY_HANDLE?.replace(/^@/, '')
   const base = mastodonBase()
-  const acct = await mastodonAcct()
-  const [bsky, masto] = await Promise.all([
-    actor ? getJson<{ followersCount?: number }>(`${BSKY_API}/app.bsky.actor.getProfile?actor=${encodeURIComponent(actor)}`, { next: { revalidate } }) : null,
-    base && acct ? getJson<{ followers_count?: number }>(`${base}/api/v1/accounts/lookup?acct=${encodeURIComponent(acct)}`, { next: { revalidate } }) : null,
+  const fbToken = process.env.FACEBOOK_PAGE_ACCESS_TOKEN
+  const fbPage = process.env.FACEBOOK_PAGE_ID
+  const [bsky, masto, threads, fb] = await Promise.all([
+    actor ? getJson<{ followersCount?: number }>(`${BSKY_API}/app.bsky.actor.getProfile?actor=${encodeURIComponent(actor)}`, { next }) : null,
+    base ? mastodonAcct().then(acct => acct
+      ? getJson<{ followers_count?: number }>(`${base}/api/v1/accounts/lookup?acct=${encodeURIComponent(acct)}`, { next })
+      : null) : null,
+    process.env.THREADS_ACCESS_TOKEN
+      ? threadsToken().then(t => getJson<{ data?: { total_value?: { value?: number } }[] }>(
+          `${THREADS_API}/me/threads_insights?metric=followers_count&access_token=${encodeURIComponent(t)}`, { next }))
+      : null,
+    fbToken && fbPage
+      ? getJson<{ followers_count?: number }>(`${FACEBOOK_GRAPH}/${fbPage}?fields=followers_count&access_token=${encodeURIComponent(fbToken)}`, { next })
+      : null,
   ])
-  return { bluesky: bsky?.followersCount ?? null, mastodon: masto?.followers_count ?? null, mastodonAcct: acct }
+  return {
+    bluesky: bsky?.followersCount ?? null,
+    mastodon: masto?.followers_count ?? null,
+    threads: threads?.data?.[0]?.total_value?.value ?? null,
+    facebook: fb?.followers_count ?? null,
+  }
 }
 
 /** The Mastodon username, taken from a logged post URL (https://instance/@name/123). */
@@ -90,9 +107,9 @@ async function mastodonAcct(): Promise<string | null> {
 /** Saves today's follower counts (called once a day by the engagement cron). */
 export async function snapshotFollowers(): Promise<void> {
   const f = await currentFollowers(0)
-  if (f.bluesky === null && f.mastodon === null) return
+  if (PLATFORMS.every(p => f[p] === null)) return
   const date = new Date().toISOString().slice(0, 10)
-  const value = JSON.stringify({ at: new Date().toISOString(), bluesky: f.bluesky, mastodon: f.mastodon })
+  const value = JSON.stringify({ at: new Date().toISOString(), ...f })
   await db.insert(siteSettings).values({ key: FOLLOWER_KEY(date), value })
     .onConflictDoUpdate({ target: siteSettings.key, set: { value, updatedAt: new Date() } })
 }
@@ -101,8 +118,10 @@ async function followerHistory(): Promise<FollowerPoint[]> {
   const rows = await db.select().from(siteSettings).where(like(siteSettings.key, 'socialstats:followers:%'))
   return rows
     .map(r => {
-      const v = JSON.parse(r.value) as { bluesky?: number | null; mastodon?: number | null }
-      return { date: r.key.slice('socialstats:followers:'.length), bluesky: v.bluesky ?? null, mastodon: v.mastodon ?? null }
+      const v = JSON.parse(r.value) as Partial<FollowerCounts>
+      const point = { date: r.key.slice('socialstats:followers:'.length) } as FollowerPoint
+      for (const p of PLATFORMS) point[p] = v[p] ?? null
+      return point
     })
     .sort((a, b) => a.date.localeCompare(b.date))
 }
@@ -133,9 +152,10 @@ async function loggedPosts(): Promise<SocialPostRow[]> {
     if (parts[1] === 'engage') {
       const kind = String(v.kind ?? 'prompt') as PostFormat
       const results = (v.results ?? {}) as Record<string, unknown>
+      const ids = (v.ids ?? {}) as Record<string, string>
       const platforms: SocialPostRow['platforms'] = {}
       for (const p of PLATFORMS) {
-        if (p in results) platforms[p] = { ...parseResult(results[p]), stats: null, visits: 0, signups: 0 }
+        if (p in results) platforms[p] = { ...parseResult(results[p]), postId: ids[p] ?? null, stats: null, visits: 0, signups: 0 }
       }
       if (typeof v.storyId === 'string') { storyIds.add(v.storyId); engageStory.set(r.key, v.storyId) }
       posts.set(r.key, {
@@ -159,7 +179,10 @@ async function loggedPosts(): Promise<SocialPostRow[]> {
       path: kind === 'blog' ? `/blog/${itemId}` : null, platforms: {},
     } as SocialPostRow
     if (String(v.at) < row.at) row.at = String(v.at)
-    row.platforms[platform as Platform] = { url: typeof v.url === 'string' ? v.url : null, error: null, stats: null, visits: 0, signups: 0 }
+    row.platforms[platform as Platform] = {
+      url: typeof v.url === 'string' ? v.url : null, postId: typeof v.id === 'string' ? v.id : null,
+      error: null, stats: null, visits: 0, signups: 0,
+    }
     posts.set(id, row)
   }
 
@@ -207,7 +230,7 @@ async function bskyStats(urls: string[]): Promise<Map<string, PlatformStats>> {
       `${BSKY_API}/app.bsky.feed.getPosts?${qs}`, { next: { revalidate: STATS_TTL } })
     for (const p of res?.posts ?? []) {
       const url = byUri.get(p.uri)
-      if (url) out.set(url, { likes: p.likeCount ?? 0, reposts: p.repostCount ?? 0, replies: p.replyCount ?? 0, quotes: p.quoteCount ?? 0 })
+      if (url) out.set(url, { likes: p.likeCount ?? 0, reposts: p.repostCount ?? 0, replies: p.replyCount ?? 0, quotes: p.quoteCount ?? 0, views: null })
     }
   }
   return out
@@ -228,7 +251,7 @@ async function mastodonStats(urls: string[]): Promise<Map<string, PlatformStats>
     const s = await getJson<MastodonStatus>(`${base}/api/v1/statuses/${id}`, { next: { revalidate: STATS_TTL } })
     if (!s) return
     out.set(url, {
-      likes: s.favourites_count ?? 0, reposts: s.reblogs_count ?? 0, replies: s.replies_count ?? 0, quotes: null,
+      likes: s.favourites_count ?? 0, reposts: s.reblogs_count ?? 0, replies: s.replies_count ?? 0, quotes: null, views: null,
       poll: s.poll ? {
         options: (s.poll.options ?? []).map(o => ({ title: o.title, votes: o.votes_count ?? 0 })),
         total: s.poll.votes_count ?? 0,
@@ -236,6 +259,48 @@ async function mastodonStats(urls: string[]): Promise<Map<string, PlatformStats>
       } : null,
     })
   }))
+  return out
+}
+
+type ThreadsInsights = { data?: { name: string; values?: { value: number }[]; total_value?: { value: number } }[] }
+
+async function threadsStats(ids: string[]): Promise<Map<string, PlatformStats>> {
+  const out = new Map<string, PlatformStats>()
+  if (!process.env.THREADS_ACCESS_TOKEN || ids.length === 0) return out
+  const token = await threadsToken()
+  await Promise.all(ids.map(async id => {
+    const r = await getJson<ThreadsInsights>(
+      `${THREADS_API}/${id}/insights?metric=views,likes,replies,reposts,quotes&access_token=${encodeURIComponent(token)}`,
+      { next: { revalidate: STATS_TTL } })
+    if (!r?.data) return
+    const m = (name: string) => {
+      const d = r.data!.find(x => x.name === name)
+      return d?.values?.[0]?.value ?? d?.total_value?.value ?? 0
+    }
+    out.set(id, { likes: m('likes'), reposts: m('reposts'), replies: m('replies'), quotes: m('quotes'), views: m('views') })
+  }))
+  return out
+}
+
+type FacebookPost = { shares?: { count?: number }; reactions?: { summary?: { total_count?: number } }; comments?: { summary?: { total_count?: number } } }
+
+async function facebookStats(ids: string[]): Promise<Map<string, PlatformStats>> {
+  const out = new Map<string, PlatformStats>()
+  const token = process.env.FACEBOOK_PAGE_ACCESS_TOKEN
+  if (!token || ids.length === 0) return out
+  const fields = 'shares,reactions.summary(total_count).limit(0),comments.summary(total_count).limit(0)'
+  for (let i = 0; i < ids.length; i += 50) {
+    const batch = ids.slice(i, i + 50)
+    const r = await getJson<Record<string, FacebookPost>>(
+      `${FACEBOOK_GRAPH}/?ids=${batch.map(encodeURIComponent).join(',')}&fields=${encodeURIComponent(fields)}&access_token=${encodeURIComponent(token)}`,
+      { next: { revalidate: STATS_TTL } })
+    for (const [id, p] of Object.entries(r ?? {})) {
+      out.set(id, {
+        likes: p.reactions?.summary?.total_count ?? 0, reposts: p.shares?.count ?? 0,
+        replies: p.comments?.summary?.total_count ?? 0, quotes: null, views: null,
+      })
+    }
+  }
   return out
 }
 
@@ -292,13 +357,18 @@ export async function getSocialOverview() {
   ])
 
   const withUrl = (p: Platform) => posts.map(x => x.platforms[p]?.url).filter((u): u is string => !!u)
-  const [bsky, masto] = await Promise.all([
+  const withId = (p: Platform) => posts.map(x => x.platforms[p]?.postId).filter((u): u is string => !!u)
+  const [bsky, masto, threads, fb] = await Promise.all([
     bskyStats(withUrl('bluesky')),
-    mastodonStats(withUrl('mastodon').slice(0, MASTODON_STATUS_LIMIT)),
+    mastodonStats(withUrl('mastodon').slice(0, PER_POST_LIMIT)),
+    threadsStats(withId('threads').slice(0, PER_POST_LIMIT)),
+    facebookStats(withId('facebook').slice(0, 100)),
   ])
   for (const p of posts) {
     const b = p.platforms.bluesky; if (b?.url) b.stats = bsky.get(b.url) ?? null
     const m = p.platforms.mastodon; if (m?.url) m.stats = masto.get(m.url) ?? null
+    const t = p.platforms.threads; if (t?.postId) t.stats = threads.get(t.postId) ?? null
+    const f = p.platforms.facebook; if (f?.postId) f.stats = fb.get(f.postId) ?? null
   }
   attribute(posts, events)
 
@@ -317,16 +387,20 @@ export async function getSocialOverview() {
         visits: rows.reduce((n, p) => n + (p.platforms[platform]?.visits ?? 0), 0),
       } : null
     }
-    return { format, posts: rows.length, bluesky: per('bluesky'), mastodon: per('mastodon') }
+    return { format, posts: rows.length, platforms: Object.fromEntries(PLATFORMS.map(p => [p, per(p)])) as Record<Platform, ReturnType<typeof per>> }
   }).filter(f => f.posts > 0)
 
   const total = (platform: Platform, type: string, field: 'all_time' | 'last_30d') =>
     totals?.find(t => t.platform === platform && t.type === type)?.[field] ?? 0
   const monthAgo = new Date(Date.now() - 30 * 86_400_000).toISOString()
 
+  // Only platforms that are set up or have posted
+  const enabled = PLATFORMS.filter(p => posts.some(x => x.platforms[p]) || isConfigured(p))
+
   return {
     trackingReady: totals !== null,
-    platforms: PLATFORMS.map(platform => {
+    enabled,
+    platforms: enabled.map(platform => {
       const hist = history.map(h => ({ date: h.date, count: h[platform] })).filter(h => h.count !== null) as { date: string; count: number }[]
       const now = followers[platform]
       const past = hist.find(h => h.date >= monthAgo.slice(0, 10))
@@ -345,8 +419,17 @@ export async function getSocialOverview() {
     followerHistory: history.slice(-90),
     byFormat,
     posts: posts.slice(0, 100),
-    mastodonStatsLimit: MASTODON_STATUS_LIMIT,
+    perPostLimit: PER_POST_LIMIT,
   }
 }
 
 export type SocialOverview = Awaited<ReturnType<typeof getSocialOverview>>
+
+function isConfigured(p: Platform): boolean {
+  switch (p) {
+    case 'bluesky': return !!process.env.BLUESKY_HANDLE
+    case 'mastodon': return !!process.env.MASTODON_INSTANCE
+    case 'threads': return !!process.env.THREADS_ACCESS_TOKEN
+    case 'facebook': return !!process.env.FACEBOOK_PAGE_ID
+  }
+}

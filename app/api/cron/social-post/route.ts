@@ -4,7 +4,7 @@ import { db } from '@/lib/db'
 import { adventures, blogPosts, siteSettings } from '@/lib/schema'
 import { isLiveBlogPost } from '@/lib/blogVisibility'
 import {
-  enabledPlatforms, withUtm, postToBluesky, postToMastodon, bskyText, mastodonText,
+  enabledPlatforms, withUtm, publish, bskyText, mastodonText, threadsText, facebookText,
   type Platform, type SocialPost,
 } from '@/lib/social'
 
@@ -56,7 +56,10 @@ async function nextBlogPost(log: Map<string, Date>, platforms: Platform[], mode:
       ? sql`${blogPosts.publishedAt} >= ${weekAgo}`
       : sql`${blogPosts.publishedAt} < ${weekAgo}`))
     .orderBy(desc(blogPosts.publishedAt))
-  const p = posts.find(p => platforms.some(pl => !log.has(KEY(pl, 'blog', p.slug))))
+  // Prefer a post no platform has had yet, so a newly added platform catching up on the
+  // back catalog doesn't leave the others with nothing to post
+  const p = posts.find(p => platforms.every(pl => !log.has(KEY(pl, 'blog', p.slug))))
+    ?? posts.find(p => platforms.some(pl => !log.has(KEY(pl, 'blog', p.slug))))
   if (!p) return null
   return {
     kind: 'blog',
@@ -166,6 +169,8 @@ export async function GET(req: Request) {
       id: item.id,
       bluesky: { ...bskyText(item.post), link: link('bluesky'), image: item.post.imageUrl },
       mastodon: { status: mastodonText(item.post, link('mastodon')) },
+      threads: { text: threadsText(item.post), link: link('threads') },
+      facebook: { message: facebookText(item.post), link: link('facebook') },
     })
   }
 
@@ -177,10 +182,8 @@ export async function GET(req: Request) {
     if (last && Date.now() - last.getTime() < REPOST_AFTER_DAYS * 86_400_000) continue
     const link = withUtm(item.post.url, platform, item.campaign)
     try {
-      const url = platform === 'bluesky'
-        ? await postToBluesky(item.post, link)
-        : await postToMastodon(item.post, link, `${key}:${now.toISOString().slice(0, 10)}`)
-      const value = JSON.stringify({ at: now.toISOString(), url })
+      const { url, id } = await publish(platform, item.post, link, { idempotencyKey: `${key}:${now.toISOString().slice(0, 10)}` })
+      const value = JSON.stringify({ at: now.toISOString(), url, ...(id ? { id } : {}) })
       await db.insert(siteSettings).values({ key, value })
         .onConflictDoUpdate({ target: siteSettings.key, set: { value, updatedAt: now } })
       results[platform] = url
