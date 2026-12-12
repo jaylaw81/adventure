@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { signOut } from 'next-auth/react'
-import { ShieldCheck, BookOpen, Flag, LogOut, School, MessageSquareHeart, Users, Settings2, Menu, X, Mail, Building2, TrendingUp, Lightbulb, DollarSign, Newspaper, MessagesSquare } from 'lucide-react'
+import { ShieldCheck, BookOpen, Flag, LogOut, School, MessageSquareHeart, Users, Settings2, Menu, X, Mail, Building2, TrendingUp, Lightbulb, DollarSign, Newspaper, MessagesSquare, Share2 } from 'lucide-react'
 
 export default function AdminNav() {
   const pathname = usePathname()
@@ -49,6 +49,7 @@ export default function AdminNav() {
     { href: '/admin/insights', label: 'Insights', icon: Lightbulb, badge: 0, badgeStyle: 'count' },
     { href: '/admin/pricing', label: 'Pricing', icon: DollarSign, badge: 0, badgeStyle: 'count' },
     { href: '/admin/blog', label: 'Blog Posts', icon: Newspaper, badge: 0, badgeStyle: 'count' },
+    { href: '/admin/social', label: 'Social', icon: Share2, badge: 0, badgeStyle: 'count' },
     { href: '/admin/feedback', label: 'Site Feedback', icon: MessagesSquare, badge: feedbackCount, badgeStyle: 'alert' },
   ] as const
 

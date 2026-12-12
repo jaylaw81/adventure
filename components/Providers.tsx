@@ -8,12 +8,14 @@ import CookiePreferencesModal from './gdpr/CookiePreferencesModal'
 import ConsentScripts from './gdpr/ConsentScripts'
 import FeedbackWidget from './shared/FeedbackWidget'
 import WebMCP from './webmcp/WebMCP'
+import SocialAttribution from './SocialAttribution'
 
 export default function Providers({ children }: { children: React.ReactNode }) {
   return (
     <SessionProvider>
       <ConsentProvider>
         <ConsentScripts />
+        <SocialAttribution />
         {children}
         <WebMCP />
         <FeedbackWidget />

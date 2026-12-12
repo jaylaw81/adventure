@@ -11,6 +11,7 @@ import { sendWelcomeEmail } from '@/lib/email'
 import { getPricingConfig } from '@/lib/pricing'
 import { getIpFromServerHeaders } from '@/lib/signupAbuse'
 import { orgHasAccess } from '@/lib/orgBilling'
+import { recordSocialSignup } from '@/lib/socialAttribution'
 
 async function resolveEffectiveTier(email: string, storedTier: string): Promise<string> {
   if (storedTier !== 'free') return storedTier
@@ -96,6 +97,7 @@ export const authOptions: NextAuthOptions = {
             unsubscribeToken: users.unsubscribeToken,
             displayName: users.displayName,
           })
+          await recordSocialSignup()
           if (deletedRecord) {
             await db.delete(deletedAccounts).where(eq(deletedAccounts.email, user.email))
           }

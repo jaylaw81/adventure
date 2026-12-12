@@ -684,6 +684,20 @@ export const emailEvents = pgTable('email_events', {
   index('email_events_type_idx').on(t.emailType),
 ])
 
+// Visits and signups that arrived from an automated Bluesky / Mastodon post (from the post's UTM
+// tags). Anonymous: no email, IP or visitor ID is stored, only which platform, campaign and page.
+export const socialEvents = pgTable('social_events', {
+  id: uuid('id').primaryKey().$defaultFn(() => crypto.randomUUID()),
+  type: text('type').notNull(), // 'visit' | 'signup'
+  platform: text('platform').notNull(), // 'bluesky' | 'mastodon'
+  campaign: text('campaign'), // utm_campaign: 'story' | 'blog' | 'blog_catalog' | 'engage_choose' | …
+  path: text('path'), // landing page path, without the query string
+  createdAt: timestamp('created_at').defaultNow().notNull(),
+}, (t) => [
+  index('social_events_type_created_idx').on(t.type, t.createdAt),
+  index('social_events_platform_path_idx').on(t.platform, t.path),
+])
+
 // Anonymous per-scene counters, so no reader is identified and no cookie consent is involved.
 export const storySceneStats = pgTable('story_scene_stats', {
   nodeId: uuid('node_id').primaryKey().references(() => nodes.id, { onDelete: 'cascade' }),

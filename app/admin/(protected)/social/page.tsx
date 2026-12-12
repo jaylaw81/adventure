@@ -1,0 +1,296 @@
+'use client'
+
+import { Fragment, useEffect, useState } from 'react'
+import {
+  Heart, Repeat2, MessageCircle, MousePointerClick, UserPlus, ExternalLink,
+  AlertTriangle, Users, RefreshCw,
+} from 'lucide-react'
+import type { SocialOverview, PostFormat, PlatformResult } from '@/lib/socialStats'
+
+type Platform = 'bluesky' | 'mastodon'
+const PLATFORM_LABEL: Record<Platform, string> = { bluesky: 'Bluesky', mastodon: 'Mastodon' }
+const PLATFORM_DOT: Record<Platform, string> = { bluesky: 'bg-sky-500', mastodon: 'bg-indigo-500' }
+
+const FORMAT_LABEL: Record<PostFormat, string> = {
+  story: 'Featured story', blog: 'Blog post', choose: 'What would you choose?', prompt: 'Writing prompt', tip: 'Craft tip',
+}
+const FORMAT_CHIP: Record<PostFormat, string> = {
+  story: 'bg-amber-100 text-amber-800', blog: 'bg-emerald-100 text-emerald-800',
+  choose: 'bg-violet-100 text-violet-800', prompt: 'bg-sky-100 text-sky-800', tip: 'bg-slate-100 text-slate-700',
+}
+
+const n1 = (x: number) => (Math.round(x * 10) / 10).toString()
+const dateLabel = (iso: string) => new Date(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
+
+function Sparkline({ points }: { points: number[] }) {
+  if (points.length < 2) return null
+  const min = Math.min(...points), max = Math.max(...points), span = max - min || 1
+  const d = points.map((p, i) => `${(i / (points.length - 1)) * 100},${28 - ((p - min) / span) * 24}`).join(' ')
+  return (
+    <svg viewBox="0 0 100 30" className="w-24 h-7" preserveAspectRatio="none" aria-hidden>
+      <polyline points={d} fill="none" stroke="currentColor" strokeWidth="2" vectorEffect="non-scaling-stroke" />
+    </svg>
+  )
+}
+
+function Metric({ icon, value, label }: { icon: React.ReactNode; value: number | string; label: string }) {
+  return (
+    <span className="inline-flex items-center gap-1 tabular-nums" title={label}>
+      {icon}<span>{value}</span><span className="sr-only">{label}</span>
+    </span>
+  )
+}
+
+function PlatformCell({ r }: { r?: PlatformResult }) {
+  if (!r) return <span className="text-xs text-slate-300">not posted</span>
+  if (r.error) {
+    return (
+      <span className="inline-flex items-start gap-1 text-xs text-red-600" title={r.error}>
+        <AlertTriangle size={13} className="mt-px shrink-0" /> Failed
+      </span>
+    )
+  }
+  return (
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-600">
+      {r.stats ? (
+        <>
+          <Metric icon={<Heart size={12} className="text-rose-500" />} value={r.stats.likes} label="likes" />
+          <Metric icon={<Repeat2 size={12} className="text-emerald-600" />} value={r.stats.reposts} label="reposts" />
+          <Metric icon={<MessageCircle size={12} className="text-sky-600" />} value={r.stats.replies} label="replies" />
+        </>
+      ) : <span className="text-slate-300">no stats</span>}
+      <Metric icon={<MousePointerClick size={12} className="text-amber-600" />} value={r.visits} label="visits to the site" />
+      {r.signups > 0 && <Metric icon={<UserPlus size={12} className="text-violet-600" />} value={r.signups} label="signups" />}
+      {r.url && (
+        <a href={r.url} target="_blank" rel="noopener noreferrer" className="text-slate-400 hover:text-slate-700" aria-label="Open post">
+          <ExternalLink size={12} />
+        </a>
+      )}
+    </div>
+  )
+}
+
+export default function AdminSocialPage() {
+  const [data, setData] = useState<SocialOverview | null>(null)
+  const [error, setError] = useState(false)
+  const [loading, setLoading] = useState(true)
+
+  const fetchData = () =>
+    fetch('/api/admin/social')
+      .then(r => (r.ok ? r.json() : Promise.reject()))
+      .then(d => { setData(d); setError(false) })
+      .catch(() => setError(true))
+      .finally(() => setLoading(false))
+  const load = () => { setLoading(true); fetchData() }
+  useEffect(() => { fetchData() }, [])
+
+  return (
+    <div className="p-4 md:p-8">
+      <div className="mb-6 flex items-start justify-between gap-4">
+        <div>
+          <h1 className="text-2xl font-bold text-slate-900">Social</h1>
+          <p className="text-slate-500 text-sm mt-1">
+            Automated Bluesky and Mastodon posts, how people responded, and the visits they sent to the site. Platform numbers refresh every 10 minutes.
+          </p>
+        </div>
+        <button
+          onClick={load}
+          disabled={loading}
+          className="inline-flex items-center gap-1.5 px-3 py-1.5 text-sm rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 disabled:opacity-50"
+        >
+          <RefreshCw size={14} className={loading ? 'animate-spin' : ''} /> Refresh
+        </button>
+      </div>
+
+      {error && <div className="bg-white border border-slate-200 rounded-xl p-8 text-center text-slate-400 text-sm">Failed to load social data.</div>}
+      {!error && !data && <div className="p-8 text-center text-slate-400 text-sm">Loading…</div>}
+      {data && <Overview data={data} />}
+    </div>
+  )
+}
+
+function Overview({ data }: { data: SocialOverview }) {
+  const [openPoll, setOpenPoll] = useState<string | null>(null)
+
+  return (
+    <>
+      {!data.trackingReady && (
+        <div className="mb-6 bg-amber-50 border border-amber-200 rounded-xl px-4 py-3 text-sm text-amber-900">
+          Visit and signup tracking isn&apos;t switched on yet: the <code className="font-mono text-xs">social_events</code> table hasn&apos;t been created.
+        </div>
+      )}
+
+      {/* Platform summaries */}
+      <div className="grid md:grid-cols-2 gap-4 mb-6">
+        {data.platforms.map(p => {
+          const hist = data.followerHistory.map(h => h[p.platform as Platform]).filter((x): x is number => x !== null)
+          return (
+            <div key={p.platform} className="bg-white border border-slate-200 rounded-xl p-5 shadow-sm">
+              <div className="flex items-center gap-2 mb-4">
+                <span className={`w-2.5 h-2.5 rounded-full ${PLATFORM_DOT[p.platform as Platform]}`} />
+                <h2 className="text-sm font-semibold text-slate-700">{PLATFORM_LABEL[p.platform as Platform]}</h2>
+              </div>
+              <div className="flex items-end justify-between gap-4 mb-4">
+                <div>
+                  <p className="text-xs text-slate-500 font-medium uppercase tracking-wide">Followers</p>
+                  <p className="text-3xl font-bold text-slate-900 tabular-nums">{p.followers ?? '—'}</p>
+                  <p className="text-xs text-slate-400 mt-0.5">
+                    {p.followerChange30d === null
+                      ? 'growth shows after a few daily snapshots'
+                      : `${p.followerChange30d >= 0 ? '+' : ''}${p.followerChange30d} in the last 30 days`}
+                  </p>
+                </div>
+                <span className="text-slate-400"><Sparkline points={hist} /></span>
+              </div>
+              <dl className="grid grid-cols-4 gap-2 pt-4 border-t border-slate-100 text-center">
+                {[
+                  ['Posts', p.postsLast30d],
+                  ['Failed', p.failuresLast30d],
+                  ['Visits', p.visits30d],
+                  ['Signups', p.signups30d],
+                ].map(([label, value]) => (
+                  <div key={label}>
+                    <dd className={`text-lg font-semibold tabular-nums ${label === 'Failed' && Number(value) > 0 ? 'text-red-600' : 'text-slate-900'}`}>{value}</dd>
+                    <dt className="text-[11px] text-slate-500">{label}</dt>
+                  </div>
+                ))}
+              </dl>
+              <p className="text-[11px] text-slate-400 mt-3">
+                Last 30 days. All time: {p.visitsAllTime} {p.visitsAllTime === 1 ? 'visit' : 'visits'}, {p.signupsAllTime} {p.signupsAllTime === 1 ? 'signup' : 'signups'}.
+              </p>
+            </div>
+          )
+        })}
+      </div>
+
+      {/* Format performance */}
+      {data.byFormat.length > 0 && (
+        <div className="bg-white border border-slate-200 rounded-xl shadow-sm overflow-hidden mb-6">
+          <div className="px-5 py-3.5 border-b border-slate-200 bg-slate-50 flex items-center justify-between">
+            <h2 className="text-sm font-semibold text-slate-700">What works</h2>
+            <span className="text-xs text-slate-400">average per post</span>
+          </div>
+          <div className="overflow-x-auto">
+            <table className="w-full text-sm min-w-[620px]">
+              <thead>
+                <tr className="text-xs text-slate-500 uppercase tracking-wide border-b border-slate-100">
+                  <th className="text-left px-5 py-2.5 font-semibold">Format</th>
+                  <th className="text-right px-3 py-2.5 font-semibold">Posts</th>
+                  {(['bluesky', 'mastodon'] as Platform[]).map(pl => (
+                    <th key={pl} className="text-left px-3 py-2.5 font-semibold">{PLATFORM_LABEL[pl]}</th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-50">
+                {data.byFormat.map(f => (
+                  <tr key={f.format}>
+                    <td className="px-5 py-2.5">
+                      <span className={`inline-flex px-2 py-0.5 rounded-full text-xs font-medium ${FORMAT_CHIP[f.format]}`}>{FORMAT_LABEL[f.format]}</span>
+                    </td>
+                    <td className="px-3 py-2.5 text-right text-slate-600 tabular-nums">{f.posts}</td>
+                    {(['bluesky', 'mastodon'] as Platform[]).map(pl => {
+                      const s = f[pl]
+                      return (
+                        <td key={pl} className="px-3 py-2.5 text-xs text-slate-600">
+                          {s ? (
+                            <span className="flex flex-wrap gap-x-3">
+                              <Metric icon={<Heart size={12} className="text-rose-500" />} value={n1(s.avgLikes)} label="average likes" />
+                              <Metric icon={<Repeat2 size={12} className="text-emerald-600" />} value={n1(s.avgReposts)} label="average reposts" />
+                              <Metric icon={<MessageCircle size={12} className="text-sky-600" />} value={n1(s.avgReplies)} label="average replies" />
+                              <Metric icon={<MousePointerClick size={12} className="text-amber-600" />} value={n1(s.visits / s.posts)} label="average visits" />
+                            </span>
+                          ) : <span className="text-slate-300">—</span>}
+                        </td>
+                      )
+                    })}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
+
+      {/* Post history */}
+      <div className="bg-white border border-slate-200 rounded-xl shadow-sm overflow-hidden">
+        <div className="px-5 py-3.5 border-b border-slate-200 bg-slate-50 flex items-center justify-between gap-3">
+          <h2 className="text-sm font-semibold text-slate-700">Post history</h2>
+          <span className="text-xs text-slate-400 flex flex-wrap gap-x-3">
+            <span className="inline-flex items-center gap-1"><Heart size={11} /> likes</span>
+            <span className="inline-flex items-center gap-1"><Repeat2 size={11} /> reposts</span>
+            <span className="inline-flex items-center gap-1"><MessageCircle size={11} /> replies</span>
+            <span className="inline-flex items-center gap-1"><MousePointerClick size={11} /> visits</span>
+            <span className="inline-flex items-center gap-1"><UserPlus size={11} /> signups</span>
+          </span>
+        </div>
+        {data.posts.length === 0 ? (
+          <p className="px-5 py-10 text-center text-sm text-slate-400">No automated posts yet.</p>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full text-sm min-w-[820px]">
+              <thead>
+                <tr className="text-xs text-slate-500 uppercase tracking-wide border-b border-slate-100">
+                  <th className="text-left px-5 py-2.5 font-semibold w-20">Date</th>
+                  <th className="text-left px-3 py-2.5 font-semibold">Post</th>
+                  <th className="text-left px-3 py-2.5 font-semibold w-56">Bluesky</th>
+                  <th className="text-left px-5 py-2.5 font-semibold w-56">Mastodon</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-50">
+                {data.posts.map(p => {
+                  const poll = p.platforms.mastodon?.stats?.poll
+                  const isOpen = openPoll === p.id
+                  return (
+                    <Fragment key={p.id}>
+                      <tr className="align-top hover:bg-slate-50/60">
+                        <td className="px-5 py-3 text-slate-500 whitespace-nowrap">{dateLabel(p.at)}</td>
+                        <td className="px-3 py-3">
+                          <span className={`inline-flex px-2 py-0.5 rounded-full text-[11px] font-medium mb-1 ${FORMAT_CHIP[p.format]}`}>{FORMAT_LABEL[p.format]}</span>
+                          <p className="font-medium text-slate-800 leading-snug">{p.title}</p>
+                          {p.text && <p className="text-xs text-slate-500 mt-0.5 line-clamp-2 max-w-xl">{p.text}</p>}
+                          {poll && poll.total > 0 && (
+                            <button onClick={() => setOpenPoll(isOpen ? null : p.id)} className="mt-1 text-xs text-indigo-600 hover:underline">
+                              {isOpen ? 'Hide' : 'Show'} poll results ({poll.total} {poll.total === 1 ? 'vote' : 'votes'}{poll.expired ? '' : ', still open'})
+                            </button>
+                          )}
+                        </td>
+                        <td className="px-3 py-3"><PlatformCell r={p.platforms.bluesky} /></td>
+                        <td className="px-5 py-3"><PlatformCell r={p.platforms.mastodon} /></td>
+                      </tr>
+                      {poll && isOpen && (
+                        <tr className="bg-indigo-50/40">
+                          <td />
+                          <td colSpan={3} className="px-3 py-3">
+                            <div className="max-w-md space-y-2">
+                              {poll.options.map(o => {
+                                const pct = poll.total ? Math.round((o.votes / poll.total) * 100) : 0
+                                return (
+                                  <div key={o.title}>
+                                    <div className="flex justify-between text-xs text-slate-700 mb-0.5">
+                                      <span>{o.title}</span><span className="tabular-nums">{o.votes} · {pct}%</span>
+                                    </div>
+                                    <div className="h-2 bg-white rounded-full overflow-hidden border border-indigo-100">
+                                      <div className="h-full bg-indigo-500" style={{ width: `${pct}%` }} />
+                                    </div>
+                                  </div>
+                                )
+                              })}
+                            </div>
+                          </td>
+                        </tr>
+                      )}
+                    </Fragment>
+                  )
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
+        <p className="px-5 py-3 border-t border-slate-100 text-[11px] text-slate-400 flex items-center gap-1.5">
+          <Users size={12} />
+          Neither platform reports views. Visits count people who clicked a post&apos;s link, from when tracking started. Mastodon stats cover the newest {data.mastodonStatsLimit} posts.
+        </p>
+      </div>
+    </>
+  )
+}

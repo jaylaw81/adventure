@@ -6,6 +6,7 @@ import { users, deletedAccounts, friendInvites } from '@/lib/schema'
 import { sendWelcomeEmail } from '@/lib/email'
 import { getPricingConfig } from '@/lib/pricing'
 import { isDisposableEmail, getIpFromRequest } from '@/lib/signupAbuse'
+import { recordSocialSignup } from '@/lib/socialAttribution'
 
 export async function POST(req: Request) {
   try {
@@ -82,6 +83,8 @@ export async function POST(req: Request) {
       unsubscribeToken: users.unsubscribeToken,
       displayName: users.displayName,
     })
+
+    await recordSocialSignup()
 
     // Clean up deleted account record
     if (deletedRecord) {

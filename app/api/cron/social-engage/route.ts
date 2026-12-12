@@ -12,6 +12,7 @@ import {
   enabledPlatforms, withUtm, postToBluesky, postToMastodon, bskyText, mastodonText,
   type Platform, type SocialPost,
 } from '@/lib/social'
+import { snapshotFollowers } from '@/lib/socialStats'
 
 export const maxDuration = 120
 
@@ -75,7 +76,7 @@ function similar(a: string, b: string) {
   return both / (A.size + B.size - both) > 0.5
 }
 
-type Entry = { at: string; kind: Kind; text: string; storyId?: string; storyTitle?: string }
+type Entry = { at: string; kind: Kind; text: string; storyId?: string; storyTitle?: string; path?: string }
 
 async function history(): Promise<Entry[]> {
   const rows = await db.select().from(siteSettings).where(like(siteSettings.key, 'social:engage:%'))
@@ -244,6 +245,8 @@ export async function GET(req: Request) {
   }
   const params = new URL(req.url).searchParams
   const dryRun = params.get('dryRun') === '1'
+  // Daily follower snapshot for Admin → Social (never blocks the post)
+  if (!dryRun) await snapshotFollowers().catch(err => console.error('Follower snapshot failed:', err))
   const forced = params.get('kind') as Kind | null
   if (forced && !KINDS.includes(forced)) return NextResponse.json({ error: `kind must be one of ${KINDS.join(', ')}` }, { status: 400 })
 
@@ -300,7 +303,7 @@ export async function GET(req: Request) {
   }
 
   if (Object.values(results).some(r => !r.startsWith('error'))) {
-    const value = JSON.stringify({ at: now.toISOString(), kind: plan.kind, text: written.text, storyId: plan.storyId, storyTitle: plan.storyTitle, results } satisfies Entry & { results: unknown })
+    const value = JSON.stringify({ at: now.toISOString(), kind: plan.kind, text: written.text, storyId: plan.storyId, storyTitle: plan.storyTitle, path: new URL(plan.url).pathname, results } satisfies Entry & { results: unknown })
     await db.insert(siteSettings).values({ key: logKey, value })
       .onConflictDoUpdate({ target: siteSettings.key, set: { value, updatedAt: now } })
   }
