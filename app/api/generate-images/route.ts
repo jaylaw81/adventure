@@ -5,7 +5,7 @@ import { authOptions } from '@/lib/auth'
 import { db } from '@/lib/db'
 import { adventures, nodes } from '@/lib/schema'
 import type { Adventure } from '@/lib/schema'
-import { generateSceneImage } from '@/lib/generateImage'
+import { generateSceneImage, isContentPolicyError } from '@/lib/generateImage'
 import { canGenerateImages } from '@/lib/subscription'
 
 export const maxDuration = 60
@@ -49,7 +49,8 @@ export async function POST() {
         await db.update(nodes).set({ imageUrl }).where(eq(nodes.id, node.id))
         processed++
       } catch (e) {
-        console.error(`Failed to generate image for node ${node.id}:`, e)
+        if (isContentPolicyError(e)) console.warn(`Image skipped for node ${node.id}: flagged by the provider's content filter`)
+        else console.error(`Failed to generate image for node ${node.id}:`, e)
       }
     }
 

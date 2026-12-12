@@ -4,7 +4,7 @@ import { db } from '@/lib/db'
 import { worldCharacters } from '@/lib/schema'
 import { requireOwner } from '@/lib/requireOwner'
 import { canGenerateImages } from '@/lib/subscription'
-import { generateCharacterAvatar } from '@/lib/generateImage'
+import { generateCharacterAvatar, isContentPolicyError, CONTENT_POLICY_MESSAGE } from '@/lib/generateImage'
 import { deleteBlobImage } from '@/lib/blobStorage'
 
 export const maxDuration = 60
@@ -44,6 +44,9 @@ export async function POST(_req: Request, { params }: { params: Promise<{ id: st
 
     return NextResponse.json(updated)
   } catch (e) {
+    if (isContentPolicyError(e)) {
+      return NextResponse.json({ error: CONTENT_POLICY_MESSAGE, code: 'content_policy' }, { status: 422 })
+    }
     console.error('Avatar generation failed:', e)
     return NextResponse.json({ error: 'Failed to generate avatar' }, { status: 500 })
   }

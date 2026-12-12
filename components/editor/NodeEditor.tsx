@@ -46,6 +46,7 @@ export default function NodeEditor({ node, adventureId, chapters, nodes, onClose
   const [saving, setSaving] = useState(false)
   const [saveError, setSaveError] = useState<string | null>(null)
   const [generatingImage, setGeneratingImage] = useState(false)
+  const [imageError, setImageError] = useState<string | null>(null)
   const [regenCount, setRegenCount] = useState(0)
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false)
   const [soundUrl, setSoundUrl] = useState<string | null>(null)
@@ -141,18 +142,23 @@ export default function NodeEditor({ node, adventureId, chapters, nodes, onClose
     const nextCount = isRegen ? regenCount + 1 : regenCount
     if (isRegen) setRegenCount(nextCount)
     setGeneratingImage(true)
+    setImageError(null)
     try {
       const res = await fetch(`/api/adventures/${adventureId}/nodes/${node.id}/image`, {
         method: 'POST',
       })
-      if (!res.ok) throw new Error(`${res.status}`)
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({})) as { error?: string }
+        setImageError(data.error ?? 'Image generation failed. Try again.')
+        return
+      }
       const updated: Node = await res.json()
       setImageUrl(updated.imageUrl ?? null)
       onUpdate(updated)
       if (isRegen) analytics.imageRegenerated(adventureId, node.id, nextCount)
       else analytics.imageGenerated(adventureId, node.id)
     } catch {
-      // Generation failed silently — button re-enables via finally
+      setImageError('Image generation failed. Try again.')
     } finally {
       setGeneratingImage(false)
     }
@@ -353,6 +359,9 @@ export default function NodeEditor({ node, adventureId, chapters, nodes, onClose
           )}
           {canUseMedia && !isStorybook && !content.trim() && !imageUrl && (
             <p className="text-xs text-gray-400 mt-1">Add scene content first to generate an image</p>
+          )}
+          {imageError && (
+            <p role="alert" className="text-xs text-red-600 mt-1.5">{imageError}</p>
           )}
         </div>
 

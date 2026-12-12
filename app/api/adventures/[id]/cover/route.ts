@@ -3,7 +3,7 @@ import { eq } from 'drizzle-orm'
 import { db } from '@/lib/db'
 import { adventures } from '@/lib/schema'
 import { requireOwner } from '@/lib/requireOwner'
-import { generateStorybookCoverImage } from '@/lib/generateImage'
+import { generateStorybookCoverImage, isContentPolicyError, CONTENT_POLICY_MESSAGE } from '@/lib/generateImage'
 import { canGenerateImages } from '@/lib/subscription'
 import { validateImageDataUrl } from '@/lib/imageValidation'
 import { uploadDataUrlToBlob, deleteBlobImage } from '@/lib/blobStorage'
@@ -46,6 +46,9 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
 
     return NextResponse.json(updated)
   } catch (e) {
+    if (isContentPolicyError(e)) {
+      return NextResponse.json({ error: CONTENT_POLICY_MESSAGE, code: 'content_policy' }, { status: 422 })
+    }
     console.error('Cover generation failed:', e)
     return NextResponse.json({ error: 'Failed to generate cover' }, { status: 500 })
   }

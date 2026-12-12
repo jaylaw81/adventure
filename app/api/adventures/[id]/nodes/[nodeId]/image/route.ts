@@ -3,7 +3,7 @@ import { and, eq } from 'drizzle-orm'
 import { db } from '@/lib/db'
 import { nodes } from '@/lib/schema'
 import { requireOwner } from '@/lib/requireOwner'
-import { generateSceneImage, generateStorybookPageImage } from '@/lib/generateImage'
+import { generateSceneImage, generateStorybookPageImage, isContentPolicyError, CONTENT_POLICY_MESSAGE } from '@/lib/generateImage'
 import { canGenerateImages } from '@/lib/subscription'
 import { validateImageDataUrl } from '@/lib/imageValidation'
 import { uploadDataUrlToBlob, deleteBlobImage } from '@/lib/blobStorage'
@@ -48,6 +48,9 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
 
     return NextResponse.json(updated)
   } catch (e) {
+    if (isContentPolicyError(e)) {
+      return NextResponse.json({ error: CONTENT_POLICY_MESSAGE, code: 'content_policy' }, { status: 422 })
+    }
     console.error('Image generation failed:', e)
     return NextResponse.json({ error: 'Failed to generate image' }, { status: 500 })
   }

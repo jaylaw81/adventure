@@ -48,6 +48,7 @@ export default function AdventureSettingsModal({ adventure, onClose, onSave }: P
     (adventure as { coverImageUrl?: string | null }).coverImageUrl ?? null
   )
   const [generatingCover, setGeneratingCover] = useState(false)
+  const [coverError, setCoverError] = useState<string | null>(null)
   const [coverRegenCount, setCoverRegenCount] = useState(0)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
@@ -60,6 +61,7 @@ export default function AdventureSettingsModal({ adventure, onClose, onSave }: P
 
   async function handleGenerateCover(isRegen: boolean) {
     setGeneratingCover(true)
+    setCoverError(null)
     if (isRegen) setCoverRegenCount(c => c + 1)
     try {
       const res = await fetch(`/api/adventures/${adventure.id}/cover`, { method: 'POST' })
@@ -67,7 +69,12 @@ export default function AdventureSettingsModal({ adventure, onClose, onSave }: P
         const updated = await res.json() as { coverImageUrl: string | null }
         setCoverImageUrl(updated.coverImageUrl ?? null)
         onSave({ coverImageUrl: updated.coverImageUrl } as Partial<AdventureWithCounts>)
+      } else {
+        const data = await res.json().catch(() => ({})) as { error?: string }
+        setCoverError(data.error ?? 'Cover generation failed. Try again.')
       }
+    } catch {
+      setCoverError('Cover generation failed. Try again.')
     } finally {
       setGeneratingCover(false)
     }
@@ -308,6 +315,9 @@ export default function AdventureSettingsModal({ adventure, onClose, onSave }: P
                   onRemove={handleRemoveCover}
                 />
               </div>
+            )}
+            {coverError && (
+              <p role="alert" className="text-xs text-red-600">{coverError}</p>
             )}
             <p className="text-xs text-gray-400">Shown on your story's landing page, like a book cover</p>
           </div>

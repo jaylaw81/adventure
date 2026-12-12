@@ -33,6 +33,7 @@ export default function BlockSidebar({ block, adventureId, storyType, onClose, o
   const [soundTitle, setSoundTitle] = useState<string | null>(block.soundTitle ?? null)
   const [nodeType, setNodeType] = useState<Node['nodeType']>(block.nodeType)
   const [generatingImage, setGeneratingImage] = useState(false)
+  const [imageError, setImageError] = useState<string | null>(null)
   const [regenCount, setRegenCount] = useState(0)
   const isStorybook = storyType === 'storybook'
 
@@ -50,13 +51,19 @@ export default function BlockSidebar({ block, adventureId, storyType, onClose, o
     const next = isRegen ? regenCount + 1 : regenCount
     if (isRegen) setRegenCount(next)
     setGeneratingImage(true)
+    setImageError(null)
     try {
       const res = await fetch(`/api/adventures/${adventureId}/nodes/${block.id}/image`, { method: 'POST' })
       if (res.ok) {
         const updated: Node = await res.json()
         setImageUrl(updated.imageUrl ?? null)
         onBlockUpdate({ id: block.id, imageUrl: updated.imageUrl ?? null })
+      } else {
+        const data = await res.json().catch(() => ({})) as { error?: string }
+        setImageError(data.error ?? 'Image generation failed. Try again.')
       }
+    } catch {
+      setImageError('Image generation failed. Try again.')
     } finally {
       setGeneratingImage(false)
     }
@@ -244,6 +251,9 @@ export default function BlockSidebar({ block, adventureId, storyType, onClose, o
           )}
           {!isStorybook && !hasContent && !imageUrl && (
             <p className="text-xs text-gray-400 mt-1.5">Add scene text first to generate an image</p>
+          )}
+          {imageError && (
+            <p role="alert" className="text-xs text-red-600 mt-1.5">{imageError}</p>
           )}
         </div>
 
