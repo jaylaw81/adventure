@@ -8,6 +8,7 @@ import {
   type Platform, type SocialPost,
 } from '@/lib/social'
 import { SOCIAL_PLATFORMS } from '@/lib/socialPlatforms'
+import { withCronLog } from '@/lib/cronJobs'
 
 export const maxDuration = 60
 
@@ -136,7 +137,7 @@ async function nextStory(log: Map<string, Date>, platforms: Platform[], dayIndex
   }
 }
 
-export async function GET(req: Request) {
+async function handler(req: Request) {
   if (req.headers.get('authorization') !== `Bearer ${process.env.CRON_SECRET}`) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   }
@@ -200,3 +201,5 @@ export async function GET(req: Request) {
 
   return NextResponse.json({ kind: item.kind, id: item.id, results })
 }
+
+export const GET = withCronLog('social-post', handler)

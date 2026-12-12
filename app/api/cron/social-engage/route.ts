@@ -16,6 +16,7 @@ import {
 } from '@/lib/social'
 import { snapshotFollowers } from '@/lib/socialStats'
 import { SOCIAL_PLATFORMS } from '@/lib/socialPlatforms'
+import { withCronLog } from '@/lib/cronJobs'
 
 export const maxDuration = 120
 
@@ -267,7 +268,7 @@ function withNumberedOptions(text: string, options?: string[]) {
   return options ? `${text}\n\n1. ${options[0]}\n2. ${options[1]}` : text
 }
 
-export async function GET(req: Request) {
+async function handler(req: Request) {
   if (req.headers.get('authorization') !== `Bearer ${process.env.CRON_SECRET}`) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   }
@@ -360,3 +361,5 @@ export async function GET(req: Request) {
   }
   return NextResponse.json({ kind: plan.kind, text: written.text, results })
 }
+
+export const GET = withCronLog('social-engage', handler)

@@ -3,10 +3,11 @@ import { and, eq, gte, ne, sql } from 'drizzle-orm'
 import { db } from '@/lib/db'
 import { users, emailBlasts, emailBlastRecipients } from '@/lib/schema'
 import { sendEmailBlast, isQuotaError } from '@/lib/email'
+import { withCronLog } from '@/lib/cronJobs'
 
 export const maxDuration = 300
 
-export async function GET(req: Request) {
+async function handler(req: Request) {
   const authHeader = req.headers.get('authorization')
   if (authHeader !== `Bearer ${process.env.CRON_SECRET}`) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
@@ -135,3 +136,5 @@ export async function GET(req: Request) {
 
   return NextResponse.json({ processed: summary, remainingQuota: quota })
 }
+
+export const GET = withCronLog('send-queued-blasts', handler)

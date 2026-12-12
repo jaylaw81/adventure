@@ -5,6 +5,7 @@ import { users } from '@/lib/schema'
 import { stripe } from '@/lib/stripe'
 import { getPricingConfig } from '@/lib/pricing'
 import { sendWeeklyToMonthlyEmail, isQuotaError } from '@/lib/email'
+import { withCronLog } from '@/lib/cronJobs'
 
 export const maxDuration = 60
 
@@ -12,7 +13,7 @@ const MIN_PAID_WEEKS = 3 // after the third weekly charge they've seen what week
 const BATCH_SIZE = 25
 
 // Once per weekly subscriber: show what they've paid against the monthly price.
-export async function GET(req: Request) {
+async function handler(req: Request) {
   const authHeader = req.headers.get('authorization')
   if (authHeader !== `Bearer ${process.env.CRON_SECRET}`) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
@@ -78,3 +79,5 @@ export async function GET(req: Request) {
 
   return NextResponse.json({ sent, failed, notYet })
 }
+
+export const GET = withCronLog('weekly-to-monthly', handler)

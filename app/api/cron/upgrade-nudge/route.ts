@@ -3,6 +3,7 @@ import { and, eq, isNull, ne, or, lt, sql } from 'drizzle-orm'
 import { db } from '@/lib/db'
 import { users } from '@/lib/schema'
 import { sendUpgradeNudgeEmail, isQuotaError } from '@/lib/email'
+import { withCronLog } from '@/lib/cronJobs'
 
 export const maxDuration = 60
 
@@ -11,7 +12,7 @@ const MIN_WORDS = 200             // template stories start with ~100 placeholde
 const BATCH_SIZE = 40            // drains the existing backlog over a few days without tripping Resend limits
 
 // Free users who've really written their one free story and never subscribed get one upgrade email.
-export async function GET(req: Request) {
+async function handler(req: Request) {
   const authHeader = req.headers.get('authorization')
   if (authHeader !== `Bearer ${process.env.CRON_SECRET}`) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
@@ -73,3 +74,5 @@ export async function GET(req: Request) {
 
   return NextResponse.json({ sent, failed })
 }
+
+export const GET = withCronLog('upgrade-nudge', handler)

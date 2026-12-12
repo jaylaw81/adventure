@@ -3,10 +3,11 @@ import { and, eq, gt, isNull, lt, ne, or } from 'drizzle-orm'
 import { db } from '@/lib/db'
 import { users } from '@/lib/schema'
 import { sendTrialExpiryReminder } from '@/lib/email'
+import { withCronLog } from '@/lib/cronJobs'
 
 export const maxDuration = 60
 
-export async function GET(req: Request) {
+async function handler(req: Request) {
   const authHeader = req.headers.get('authorization')
   if (authHeader !== `Bearer ${process.env.CRON_SECRET}`) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
@@ -69,3 +70,5 @@ export async function GET(req: Request) {
 
   return NextResponse.json({ sent, failed })
 }
+
+export const GET = withCronLog('trial-reminders', handler)

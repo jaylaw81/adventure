@@ -2,15 +2,15 @@ import { NextResponse } from 'next/server'
 import { and, eq, exists, gte, isNull, lt, ne, notExists, or, sql } from 'drizzle-orm'
 import { inArray } from 'drizzle-orm'
 import { db } from '@/lib/db'
-import { users, adventures, cronLogs } from '@/lib/schema'
+import { users, adventures } from '@/lib/schema'
 import { sendReEngagementEmail } from '@/lib/email'
+import { withCronLog } from '@/lib/cronJobs'
 
 export const maxDuration = 120
 
-const JOB_NAME = 're-engagement'
 const PER_USER_COOLDOWN_DAYS = 7
 
-export async function GET(req: Request) {
+async function handler(req: Request) {
   const authHeader = req.headers.get('authorization')
   if (authHeader !== `Bearer ${process.env.CRON_SECRET}`) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
@@ -56,7 +56,6 @@ export async function GET(req: Request) {
     .limit(50)
 
   if (candidates.length === 0) {
-    await upsertCronLog(JOB_NAME, now, JSON.stringify({ sent: 0, failed: 0, reason: 'no candidates' }))
     return NextResponse.json({ skipped: 'No candidates' })
   }
 
@@ -99,17 +98,9 @@ export async function GET(req: Request) {
     }
   }
 
-  await upsertCronLog(JOB_NAME, now, JSON.stringify({ sent, failed, recipients: sentEmails }))
 
   return NextResponse.json({ sent, failed })
 }
 
-async function upsertCronLog(jobName: string, runAt: Date, result: string) {
-  await db
-    .insert(cronLogs)
-    .values({ jobName, lastRunAt: runAt, lastRunResult: result })
-    .onConflictDoUpdate({
-      target: cronLogs.jobName,
-      set: { lastRunAt: runAt, lastRunResult: result },
-    })
-}
+
+export const GET = withCronLog('re-engagement', handler)

@@ -4,25 +4,15 @@ import { db } from '@/lib/db'
 import { users } from '@/lib/schema'
 import { sendInactivityReminderEmail } from '@/lib/email'
 import { sql } from 'drizzle-orm'
+import { withCronLog } from '@/lib/cronJobs'
 
 export const maxDuration = 120
 
-const JOB_NAME = 'inactivity-reminder'
 const INACTIVITY_DAYS = 10      // account must be inactive for this long
 const COOLDOWN_DAYS = 7         // minimum gap between emails to the same user
 
-async function upsertCronLog(jobName: string, runAt: Date, result: string) {
-  const { cronLogs } = await import('@/lib/schema')
-  await db
-    .insert(cronLogs)
-    .values({ jobName, lastRunAt: runAt, lastRunResult: result })
-    .onConflictDoUpdate({
-      target: cronLogs.jobName,
-      set: { lastRunAt: runAt, lastRunResult: result },
-    })
-}
 
-export async function GET(req: Request) {
+async function handler(req: Request) {
   const authHeader = req.headers.get('authorization')
   if (authHeader !== `Bearer ${process.env.CRON_SECRET}`) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
@@ -70,7 +60,6 @@ export async function GET(req: Request) {
     .limit(50)
 
   if (candidates.length === 0) {
-    await upsertCronLog(JOB_NAME, now, JSON.stringify({ sent: 0, failed: 0, reason: 'no candidates' }))
     return NextResponse.json({ skipped: 'No candidates' })
   }
 
@@ -101,7 +90,8 @@ export async function GET(req: Request) {
     }
   }
 
-  await upsertCronLog(JOB_NAME, now, JSON.stringify({ sent, failed, recipients: sentEmails }))
 
   return NextResponse.json({ sent, failed })
 }
+
+export const GET = withCronLog('inactivity-reminder', handler)

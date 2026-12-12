@@ -3,6 +3,7 @@ import { and, eq, isNull, ne, or, lt, sql } from 'drizzle-orm'
 import { db } from '@/lib/db'
 import { users } from '@/lib/schema'
 import { sendWinBackEmail, isQuotaError } from '@/lib/email'
+import { withCronLog } from '@/lib/cronJobs'
 
 export const maxDuration = 60
 
@@ -14,7 +15,7 @@ const NUDGE_GAP_DAYS = 14 // don't land right on top of the upgrade nudge
 const BATCH_SIZE = 40     // drains the backlog over a couple of days within Resend limits
 
 // One-time campaign: once every eligible user has had it, this finds no one and does nothing.
-export async function GET(req: Request) {
+async function handler(req: Request) {
   const authHeader = req.headers.get('authorization')
   if (authHeader !== `Bearer ${process.env.CRON_SECRET}`) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
@@ -79,3 +80,5 @@ export async function GET(req: Request) {
 
   return NextResponse.json({ sent, failed })
 }
+
+export const GET = withCronLog('win-back', handler)
