@@ -4,9 +4,10 @@ import { useEffect, useState } from 'react'
 import { Send, Eye, AlertTriangle, CheckCircle2, ExternalLink } from 'lucide-react'
 import { PLATFORM_LABEL, SOCIAL_PLATFORMS, type Platform } from '@/lib/socialPlatforms'
 
-type Kind = 'story' | 'catalog'
+type Kind = 'story' | 'catalog' | 'choose' | 'prompt' | 'tip'
+const GENERATED: Kind[] = ['choose', 'prompt', 'tip']
 type Preview = {
-  kind: string; title?: string; skipped?: string; error?: string
+  kind: string; title?: string; text?: string; skipped?: string; error?: string
   threads?: { text: string; link: string }
   facebook?: { message: string; link: string }
   bluesky?: { text: string; link: string }
@@ -16,6 +17,18 @@ type Result = { results?: Record<string, string>; skipped?: string; error?: stri
 
 const previewText = (p: Preview, pl: Platform) =>
   pl === 'threads' ? p.threads?.text : pl === 'facebook' ? p.facebook?.message : pl === 'bluesky' ? p.bluesky?.text : p.mastodon?.status
+
+const linkCard = (kind: string) =>
+  kind === 'blog' ? 'link card to the blog post'
+    : kind === 'prompt' ? 'link card to the story editor'
+      : kind === 'tip' ? 'link card to the matching guide'
+        : 'link card to the story'
+
+type PollPreview = { poll?: string[] | { options: string[] } | null }
+const pollNote = (p: Preview, pl: Platform) => {
+  const entry = (p as Record<string, unknown>)[pl] as PollPreview | undefined
+  return entry?.poll ? ' · with a poll for the two choices' : ''
+}
 
 /** Sends one real featured-story or back-catalog post to just the chosen networks, after a preview. */
 export default function TestPostPanel({ onPosted }: { onPosted: () => void }) {
@@ -44,7 +57,8 @@ export default function TestPostPanel({ onPosted }: { onPosted: () => void }) {
       const res = await fetch('/api/admin/social/test', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ platforms: picked, kind, preview: mode === 'preview' }),
+        // A generated post publishes the previewed copy, not a fresh draft
+        body: JSON.stringify({ platforms: picked, kind, preview: mode === 'preview', text: mode === 'post' ? preview?.text : undefined }),
       })
       const out = await res.json()
       if (mode === 'preview') setPreview(out)
@@ -67,7 +81,7 @@ export default function TestPostPanel({ onPosted }: { onPosted: () => void }) {
       <div className="px-5 py-3.5 border-b border-slate-200 bg-slate-50">
         <h2 className="text-sm font-semibold text-slate-700">Send a test post</h2>
         <p className="text-xs text-slate-500 mt-0.5">
-          Posts one real featured story or older blog post, publicly, to only the networks you pick. Preview it first.
+          Posts one real post, publicly, to only the networks you pick. Preview it first. Generated posts are written fresh by the model; Preview again for a different draft. Test posts never replace or block the scheduled 9am post.
         </p>
       </div>
 
@@ -100,8 +114,15 @@ export default function TestPostPanel({ onPosted }: { onPosted: () => void }) {
             onChange={e => { setKind(e.target.value as Kind); setPreview(null); setResult(null) }}
             className="px-2 py-1.5 rounded-lg border border-slate-200 text-sm text-slate-700 bg-white"
           >
-            <option value="story">Featured story</option>
-            <option value="catalog">Older blog post</option>
+            <optgroup label="From the site">
+              <option value="story">Featured story</option>
+              <option value="catalog">Older blog post</option>
+            </optgroup>
+            <optgroup label="Generated post">
+              <option value="choose">What would you choose?</option>
+              <option value="prompt">Writing prompt</option>
+              <option value="tip">Craft tip</option>
+            </optgroup>
           </select>
           <button
             type="button"
@@ -109,7 +130,7 @@ export default function TestPostPanel({ onPosted }: { onPosted: () => void }) {
             disabled={picked.length === 0 || !!busy}
             className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm border border-slate-200 text-slate-700 hover:bg-slate-50 disabled:opacity-50"
           >
-            <Eye size={14} /> {busy === 'preview' ? 'Loading…' : 'Preview'}
+            <Eye size={14} /> {busy === 'preview' ? (GENERATED.includes(kind) ? 'Writing…' : 'Loading…') : preview && !preview.error && !preview.skipped && GENERATED.includes(kind) ? 'New draft' : 'Preview'}
           </button>
         </div>
 
@@ -128,7 +149,7 @@ export default function TestPostPanel({ onPosted }: { onPosted: () => void }) {
                   <div key={p} className="border border-slate-200 rounded-lg p-3">
                     <p className="text-xs font-semibold text-slate-500 mb-1.5">{PLATFORM_LABEL[p]}</p>
                     <p className="text-sm text-slate-800 whitespace-pre-line">{previewText(preview, p)}</p>
-                    <p className="text-xs text-slate-400 mt-2">+ link card to the {preview.kind === 'blog' ? 'blog post' : 'story'}</p>
+                    <p className="text-xs text-slate-400 mt-2">+ {linkCard(preview.kind)}{pollNote(preview, p)}</p>
                   </div>
                 ))}
               </div>

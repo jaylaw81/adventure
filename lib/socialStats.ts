@@ -160,7 +160,8 @@ async function loggedPosts(): Promise<SocialPostRow[]> {
       if (typeof v.storyId === 'string') { storyIds.add(v.storyId); engageStory.set(r.key, v.storyId) }
       posts.set(r.key, {
         id: r.key, source: 'engage', format: kind, at: String(v.at),
-        title: kind === 'choose' ? `What would you choose? ${v.storyTitle ?? ''}`.trim() : kind === 'tip' ? 'Craft tip' : 'Writing prompt',
+        title: (kind === 'choose' ? `What would you choose? ${v.storyTitle ?? ''}`.trim() : kind === 'tip' ? 'Craft tip' : 'Writing prompt')
+          + (v.test ? ' (test post)' : ''),
         text: typeof v.text === 'string' ? v.text : null,
         path: typeof v.path === 'string' ? v.path : kind === 'prompt' ? '/create' : null,
         platforms,

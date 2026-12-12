@@ -15,6 +15,7 @@ import {
   type Platform, type SocialPost,
 } from '@/lib/social'
 import { snapshotFollowers } from '@/lib/socialStats'
+import { SOCIAL_PLATFORMS } from '@/lib/socialPlatforms'
 
 export const maxDuration = 120
 
@@ -78,7 +79,7 @@ function similar(a: string, b: string) {
   return both / (A.size + B.size - both) > 0.5
 }
 
-type Entry = { at: string; kind: Kind; text: string; storyId?: string; storyTitle?: string; path?: string }
+type Entry = { at: string; kind: Kind; text: string; storyId?: string; storyTitle?: string; path?: string; test?: boolean }
 
 async function history(): Promise<Entry[]> {
   const rows = await db.select().from(siteSettings).where(like(siteSettings.key, 'social:engage:%'))
@@ -254,15 +255,20 @@ export async function GET(req: Request) {
   const forced = params.get('kind') as Kind | null
   if (forced && !KINDS.includes(forced)) return NextResponse.json({ error: `kind must be one of ${KINDS.join(', ')}` }, { status: 400 })
 
-  const platforms = enabledPlatforms()
-  if (platforms.length === 0 && !dryRun) return NextResponse.json({ skipped: 'no platforms configured' })
-  const targets: Platform[] = dryRun && platforms.length === 0 ? ['bluesky', 'mastodon'] : platforms
+  // ?platforms=threads,facebook makes this a test post from Admin → Social: only those networks,
+  // logged under its own key so it never replaces or blocks the day's scheduled post
+  const only = params.get('platforms')?.split(',').filter((p): p is Platform => (SOCIAL_PLATFORMS as readonly string[]).includes(p)) ?? null
+  const enabled = enabledPlatforms()
+  const platforms = only ? enabled.filter(p => only.includes(p)) : enabled
+  if (platforms.length === 0 && !dryRun) return NextResponse.json({ skipped: only ? 'none of those platforms are configured' : 'no platforms configured' })
+  const targets: Platform[] = dryRun && platforms.length === 0 ? (only ?? ['bluesky', 'mastodon']) : platforms
+  const isTest = !!only
 
   const now = new Date()
   const today = now.toISOString().slice(0, 10)
-  const logKey = `social:engage:${today}`
+  const logKey = isTest ? `social:engage:${today}:test:${now.getTime()}` : `social:engage:${today}`
   const recent = await history()
-  if (!dryRun && !forced && recent.some(e => e.at.slice(0, 10) === today)) {
+  if (!dryRun && !forced && recent.some(e => !e.test && e.at.slice(0, 10) === today)) {
     return NextResponse.json({ skipped: 'already posted today' })
   }
 
@@ -272,7 +278,11 @@ export async function GET(req: Request) {
   const plan = (kind === 'choose' ? await planChoose(recent) : null)
     ?? (kind === 'tip' ? planTip(dayIndex) : planPrompt(dayIndex))
 
-  const written = await write(plan, recent)
+  // ?text= posts copy that was already previewed (it still has to pass the same checks)
+  const supplied = params.get('text')?.trim()
+  const suppliedIssues = supplied ? problems(supplied, recent) : []
+  if (supplied && suppliedIssues.length) return NextResponse.json({ skipped: `previewed text failed checks (${suppliedIssues.join('; ')})` })
+  const written = supplied ? { text: supplied } : await write(plan, recent)
   if ('error' in written) {
     console.error('Engagement post skipped:', written.error)
     return NextResponse.json({ skipped: written.error, kind: plan.kind })
@@ -291,6 +301,8 @@ export async function GET(req: Request) {
     return NextResponse.json({
       dryRun: true,
       kind: plan.kind,
+      text: written.text,
+      title: plan.storyTitle ?? plan.title,
       bluesky: { ...bskyText(postFor('bluesky')), link: withUtm(plan.url, 'bluesky', campaign), image: plan.imageUrl ?? null },
       mastodon: { status: mastodonText(postFor('mastodon'), withUtm(plan.url, 'mastodon', campaign)), poll: poll ?? null },
       threads: { text: threadsText(postFor('threads')), link: withUtm(plan.url, 'threads', campaign), poll: hasPoll('threads') ? plan.pollOptions : null },
@@ -317,7 +329,7 @@ export async function GET(req: Request) {
   }
 
   if (Object.values(results).some(r => !r.startsWith('error'))) {
-    const value = JSON.stringify({ at: now.toISOString(), kind: plan.kind, text: written.text, storyId: plan.storyId, storyTitle: plan.storyTitle, path: new URL(plan.url).pathname, results, ids } satisfies Entry & { results: unknown; ids: unknown })
+    const value = JSON.stringify({ at: now.toISOString(), kind: plan.kind, text: written.text, storyId: plan.storyId, storyTitle: plan.storyTitle, path: new URL(plan.url).pathname, ...(isTest ? { test: true } : {}), results, ids } satisfies Entry & { results: unknown; ids: unknown })
     await db.insert(siteSettings).values({ key: logKey, value })
       .onConflictDoUpdate({ target: siteSettings.key, set: { value, updatedAt: now } })
   }
