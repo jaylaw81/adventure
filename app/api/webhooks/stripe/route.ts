@@ -19,15 +19,38 @@ export async function POST(req: Request) {
   const body = await req.text()
   const sig = req.headers.get('stripe-signature')
 
-  if (!sig || !process.env.STRIPE_WEBHOOK_SECRET) {
+  // Two Stripe endpoints share this URL, each with its own signing secret:
+  // the platform endpoint (subscriptions, tips checkout) and the Connected-accounts
+  // endpoint (events on creators' Express accounts, e.g. account.updated).
+  const secrets = [process.env.STRIPE_WEBHOOK_SECRET, process.env.STRIPE_CONNECT_WEBHOOK_SECRET]
+    .filter((s): s is string => !!s)
+  if (!sig || secrets.length === 0) {
     return NextResponse.json({ error: 'Missing signature' }, { status: 400 })
   }
 
-  let event: Stripe.Event
-  try {
-    event = stripe.webhooks.constructEvent(body, sig, process.env.STRIPE_WEBHOOK_SECRET)
-  } catch {
+  let event: Stripe.Event | null = null
+  for (const secret of secrets) {
+    try {
+      event = stripe.webhooks.constructEvent(body, sig, secret)
+      break
+    } catch {
+      // try the next secret
+    }
+  }
+  if (!event) {
     return NextResponse.json({ error: 'Invalid signature' }, { status: 400 })
+  }
+
+  // Events from a connected account only ever update that creator's payout status.
+  // Everything else is acknowledged and ignored so it can never touch a user's own plan.
+  if (event.account) {
+    try {
+      if (event.type === 'account.updated') await handleTipEvent(event)
+      return NextResponse.json({ ok: true })
+    } catch (e) {
+      console.error('Stripe Connect webhook failed:', e)
+      return NextResponse.json({ error: 'Webhook handler failed' }, { status: 500 })
+    }
   }
 
   try {
@@ -280,8 +303,8 @@ export async function POST(req: Request) {
  * Handles Stripe events for creator tips and Connect account status.
  * Returns true when the event was one of these (so the main handler stops).
  *
- * Requires the webhook endpoint to listen for `account.updated` (Connect) in addition to the
- * Checkout events already subscribed.
+ * `account.updated` arrives through the separate Connected-accounts endpoint
+ * (signed with STRIPE_CONNECT_WEBHOOK_SECRET); tip Checkout events come through the platform endpoint.
  */
 async function handleTipEvent(event: Stripe.Event): Promise<boolean> {
   switch (event.type) {
