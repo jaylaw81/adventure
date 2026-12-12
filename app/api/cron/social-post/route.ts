@@ -7,6 +7,7 @@ import {
   enabledPlatforms, withUtm, publish, bskyText, mastodonText, threadsText, facebookText,
   type Platform, type SocialPost,
 } from '@/lib/social'
+import { SOCIAL_PLATFORMS } from '@/lib/socialPlatforms'
 
 export const maxDuration = 60
 
@@ -144,11 +145,14 @@ export async function GET(req: Request) {
   // ?kind=story|blog|catalog forces a type (testing, or a manual post); otherwise the weekday decides
   const forced = params.get('kind') as 'story' | 'blog' | 'catalog' | null
 
-  const platforms = enabledPlatforms()
+  // ?platforms=threads,facebook limits the run to those networks (Admin → Social test posts)
+  const only = params.get('platforms')?.split(',').filter((p): p is Platform => (SOCIAL_PLATFORMS as readonly string[]).includes(p)) ?? null
+  const enabled = enabledPlatforms()
+  const platforms = only ? enabled.filter(p => only.includes(p)) : enabled
   if (platforms.length === 0 && !dryRun) {
-    return NextResponse.json({ skipped: 'no platforms configured' })
+    return NextResponse.json({ skipped: only ? 'none of those platforms are configured' : 'no platforms configured' })
   }
-  const targets: Platform[] = dryRun && platforms.length === 0 ? ['bluesky', 'mastodon'] : platforms
+  const targets: Platform[] = dryRun && platforms.length === 0 ? (only ?? ['bluesky', 'mastodon']) : platforms
 
   const now = new Date()
   const weekday = now.getUTCDay()
@@ -167,6 +171,7 @@ export async function GET(req: Request) {
       dryRun: true,
       kind: item.kind,
       id: item.id,
+      title: item.post.title,
       bluesky: { ...bskyText(item.post), link: link('bluesky'), image: item.post.imageUrl },
       mastodon: { status: mastodonText(item.post, link('mastodon')) },
       threads: { text: threadsText(item.post), link: link('threads') },

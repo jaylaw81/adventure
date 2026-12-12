@@ -7,6 +7,7 @@ import {
 } from 'lucide-react'
 import type { SocialOverview, PostFormat, PlatformResult } from '@/lib/socialStats'
 import { PLATFORM_LABEL, type Platform } from '@/lib/socialPlatforms'
+import TestPostPanel from './TestPostPanel'
 
 const PLATFORM_DOT: Record<Platform, string> = {
   bluesky: 'bg-sky-500', mastodon: 'bg-indigo-500', threads: 'bg-slate-900', facebook: 'bg-blue-600',
@@ -106,6 +107,7 @@ export default function AdminSocialPage() {
 
       {error && <div className="bg-white border border-slate-200 rounded-xl p-8 text-center text-slate-400 text-sm">Failed to load social data.</div>}
       {!error && !data && <div className="p-8 text-center text-slate-400 text-sm">Loading…</div>}
+      {!error && <TestPostPanel onPosted={load} />}
       {data && <Overview data={data} />}
     </div>
   )
