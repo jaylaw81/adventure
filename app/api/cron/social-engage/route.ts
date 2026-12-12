@@ -17,6 +17,7 @@ import {
 import { snapshotFollowers } from '@/lib/socialStats'
 import { SOCIAL_PLATFORMS } from '@/lib/socialPlatforms'
 import { withCronLog } from '@/lib/cronJobs'
+import { mastodonTags, parseStoryTags } from '@/lib/mastodonTags'
 
 export const maxDuration = 120
 
@@ -78,6 +79,7 @@ type Plan = {
   description: string
   imageUrl?: string | null
   tags: string[]
+  mastodonTags: string[]
   brief: string
   maxChars?: number // tighter than MAX_TEXT_GRAPHEMES when extra lines are added below the text
 }
@@ -103,12 +105,12 @@ async function history(): Promise<Entry[]> {
     .sort((a, b) => b.at.localeCompare(a.at))
 }
 
-async function planChoose(recent: Entry[]): Promise<Plan | null> {
+async function planChoose(recent: Entry[], dayIndex: number): Promise<Plan | null> {
   const storyId = sql.raw('"adventures"."id"')
   const avgRating = sql<number>`coalesce((select avg(r.rating) from story_reviews r where r.adventure_id = ${storyId} and r.hidden = false), ${NEUTRAL_RATING})`
   const startImage = sql<string | null>`(select n.image_url from nodes n where n.adventure_id = ${storyId} and n.node_type = 'start' and n.image_url is not null limit 1)`
   const stories = await db
-    .select({ id: adventures.id, title: adventures.title, description: adventures.description, slug: adventures.storySlug, cover: adventures.coverImageUrl, startImage })
+    .select({ id: adventures.id, title: adventures.title, description: adventures.description, tags: adventures.tags, slug: adventures.storySlug, cover: adventures.coverImageUrl, startImage })
     .from(adventures)
     .where(and(
       eq(adventures.isPublic, true),
@@ -159,6 +161,7 @@ async function planChoose(recent: Entry[]): Promise<Plan | null> {
       description: s.description.trim() || 'A branching story where your choices decide the ending.',
       imageUrl: s.cover ?? s.startImage,
       tags,
+      mastodonTags: mastodonTags('choose', dayIndex, parseStoryTags(s.tags)),
       brief: `Format: "What would you choose?"
 Set up the opening moment of this community story in one or two vivid sentences, ending on the decision. Then ask readers which they'd pick. The two options are listed below the post automatically (as a poll on some platforms, as "1" and "2" on others), so don't list them yourself. Don't spoil anything beyond the opening, and don't invent plot details that aren't in it.
 Invitation: the reader can pick for real and see where it leads by playing the story free on StoryQuestor (no account needed).
@@ -180,6 +183,7 @@ function planPrompt(dayIndex: number): Plan {
     title: 'Start writing your branching story',
     description: 'Write a choose-your-own-adventure story in your browser and share it with a link. Free to start.',
     tags: ['WritingPrompt', 'InteractiveFiction'],
+    mastodonTags: mastodonTags('prompt', dayIndex, [genre]),
     brief: `Format: writing prompt.
 Write one original ${genre} premise for a branching story: a character, a situation, and the first choice they face, with both directions sounding tempting. Start with "Writing prompt:".
 Invitation: write where each path goes on StoryQuestor, where both branches can be mapped side by side on a free visual canvas.`,
@@ -194,6 +198,7 @@ function planTip(dayIndex: number): Plan {
     title: g.title,
     description: g.about,
     tags: ['WritingTips', 'InteractiveFiction'],
+    mastodonTags: mastodonTags('tip', dayIndex),
     brief: `Format: craft tip.
 Share one concrete, practical tip for writers of branching stories on this topic. Make it specific enough to try today (a technique or a test, not a platitude). Don't claim to quote the guide; the guide is linked below the post for anyone who wants more.
 Invitation: the full free guide on StoryQuestor goes deeper, or try the tip on StoryQuestor's free story canvas. Pick whichever fits the tip.
@@ -301,7 +306,7 @@ async function handler(req: Request) {
   const dayIndex = Math.floor(now.getTime() / 86_400_000)
   const kind: Kind = forced ?? KINDS[dayIndex % KINDS.length]
   // A day with no story that has a real two-way opening falls back to a writing prompt
-  const plan = (kind === 'choose' ? await planChoose(recent) : null)
+  const plan = (kind === 'choose' ? await planChoose(recent, dayIndex) : null)
     ?? (kind === 'tip' ? planTip(dayIndex) : planPrompt(dayIndex))
 
   // ?text= posts copy that was already previewed (it still has to pass the same checks)
@@ -314,7 +319,7 @@ async function handler(req: Request) {
     return NextResponse.json({ skipped: written.error, kind: plan.kind })
   }
 
-  const base: Omit<SocialPost, 'text'> = { url: plan.url, title: plan.title, description: plan.description, imageUrl: plan.imageUrl, tags: plan.tags }
+  const base: Omit<SocialPost, 'text'> = { url: plan.url, title: plan.title, description: plan.description, imageUrl: plan.imageUrl, tags: plan.tags, mastodonTags: plan.mastodonTags }
   const numbered: SocialPost = { ...base, text: withNumberedOptions(written.text, plan.pollOptions) }
   const plain: SocialPost = { ...base, text: written.text }
   // Platforms with a poll for these choices get the plain text; the rest list the choices in the text

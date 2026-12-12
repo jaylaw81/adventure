@@ -9,6 +9,7 @@ import {
 } from '@/lib/social'
 import { SOCIAL_PLATFORMS } from '@/lib/socialPlatforms'
 import { withCronLog } from '@/lib/cronJobs'
+import { mastodonTags, parseStoryTags } from '@/lib/mastodonTags'
 
 export const maxDuration = 60
 
@@ -49,7 +50,7 @@ function cardImage(url: string | null): string | null {
  * 'catalog': an older post that has never been shared, newest first.
  * Both share one log, so no blog post is ever posted twice.
  */
-async function nextBlogPost(log: Map<string, Date>, platforms: Platform[], mode: 'new' | 'catalog'): Promise<Item | null> {
+async function nextBlogPost(log: Map<string, Date>, platforms: Platform[], mode: 'new' | 'catalog', dayIndex: number): Promise<Item | null> {
   const weekAgo = new Date(Date.now() - 7 * 86_400_000).toISOString().slice(0, 10)
   const posts = await db
     .select({ slug: blogPosts.slug, title: blogPosts.title, description: blogPosts.description, heroImageUrl: blogPosts.heroImageUrl })
@@ -74,6 +75,7 @@ async function nextBlogPost(log: Map<string, Date>, platforms: Platform[], mode:
       description: p.description,
       imageUrl: cardImage(p.heroImageUrl),
       tags: ['WritingCommunity', 'InteractiveFiction'],
+      mastodonTags: mastodonTags('blog', dayIndex),
     },
   }
 }
@@ -97,6 +99,7 @@ async function nextStory(log: Map<string, Date>, platforms: Platform[], dayIndex
       slug: adventures.storySlug,
       title: adventures.title,
       description: adventures.description,
+      tags: adventures.tags,
       cover: adventures.coverImageUrl,
       startImage,
     })
@@ -133,6 +136,7 @@ async function nextStory(log: Map<string, Date>, platforms: Platform[], dayIndex
       description: blurb,
       imageUrl: s.cover ?? s.startImage,
       tags: ['InteractiveFiction', 'CYOA'],
+      mastodonTags: mastodonTags('story', dayIndex, parseStoryTags(s.tags)),
     },
   }
 }
@@ -161,8 +165,8 @@ async function handler(req: Request) {
   const log = await postedLog()
 
   let item: Item | null = null
-  if (forced === 'blog' || (!forced && weekday === BLOG_DAY)) item = await nextBlogPost(log, targets, 'new')
-  else if (forced === 'catalog' || (!forced && weekday === CATALOG_DAY)) item = await nextBlogPost(log, targets, 'catalog')
+  if (forced === 'blog' || (!forced && weekday === BLOG_DAY)) item = await nextBlogPost(log, targets, 'new', dayIndex)
+  else if (forced === 'catalog' || (!forced && weekday === CATALOG_DAY)) item = await nextBlogPost(log, targets, 'catalog', dayIndex)
   else if (forced === 'story' || (!forced && STORY_DAYS.includes(weekday))) item = await nextStory(log, targets, dayIndex)
   if (!item) return NextResponse.json({ skipped: 'nothing to post today', weekday })
 

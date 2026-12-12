@@ -19,6 +19,7 @@ export interface SocialPost {
   description: string // link card description
   imageUrl?: string | null
   tags: string[]      // without '#'
+  mastodonTags?: string[] // Mastodon's longer set (lib/mastodonTags.ts); falls back to tags
 }
 
 export function enabledPlatforms(): Platform[] {
@@ -148,7 +149,7 @@ const MASTODON_MAX_CHARS = 500
 const MASTODON_URL_CHARS = 23 // every link counts as 23 characters
 
 export function mastodonText(post: SocialPost, link: string): string {
-  const tagLine = post.tags.map(t => `#${t}`).join(' ')
+  const tagLine = (post.mastodonTags ?? post.tags).map(t => `#${t}`).join(' ')
   const reserved = MASTODON_URL_CHARS + (tagLine ? tagLine.length + 2 : 0) + 2
   return [clip(post.text, MASTODON_MAX_CHARS - reserved), link, tagLine].filter(Boolean).join('\n\n')
 }
