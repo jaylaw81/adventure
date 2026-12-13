@@ -2,14 +2,15 @@
 // Rotates three formats, each grounded in real site content so the link delivers what the post promises:
 //   choose: a community story's real opening and its real first two choices (a poll on Mastodon, and on
 //           Threads when the choices fit its 25-character options; numbered in the text elsewhere)
-//   prompt: a branching-story writing prompt that links to the editor
-//   tip:    one craft tip on the topic of a real guide, linking to that guide
+//   prompt: a branching-story writing prompt that links to a related blog post
+//   tip:    one craft tip on the topic of a real blog post, linking to that post
 // Generated copy must pass checks (length, no links/handles/hashtags/statistics, not a repeat) within MAX_DRAFTS tries, or the day is
 // skipped and shows as a warning in Admin → Overview.
 import { NextResponse } from 'next/server'
 import { and, asc, desc, eq, inArray, like, sql } from 'drizzle-orm'
 import { db } from '@/lib/db'
-import { adventures, choices, nodes, siteSettings } from '@/lib/schema'
+import { adventures, blogPosts, choices, nodes, siteSettings } from '@/lib/schema'
+import { isLiveBlogPost } from '@/lib/blogVisibility'
 import {
   enabledPlatforms, withUtm, publish, refreshThreadsToken, threadsPollFits,
   bskyText, mastodonText, threadsText, facebookText,
@@ -19,7 +20,7 @@ import { snapshotFollowers } from '@/lib/socialStats'
 import { SOCIAL_PLATFORMS } from '@/lib/socialPlatforms'
 import { withCronLog } from '@/lib/cronJobs'
 import { mastodonTags, parseStoryTags } from '@/lib/mastodonTags'
-import { ENGAGE_KINDS as KINDS, engageKindFor, guideFor, promptGenreFor, utcDayIndex, type EngageKind as Kind } from '@/lib/socialSchedule'
+import { ENGAGE_KINDS as KINDS, engageKindFor, promptFor, tipPostFor, utcDayIndex, type EngageKind as Kind } from '@/lib/socialSchedule'
 
 export const maxDuration = 180 // includes up to 45s waiting for Threads
 
@@ -164,36 +165,49 @@ Invitation: the reader can pick for real and see where it leads by playing the s
   return null
 }
 
-function planPrompt(dayIndex: number): Plan {
-  const genre = promptGenreFor(dayIndex)
+/** The related blog post a tip or prompt links to: the first one that's live, else the how-to page. */
+async function landingPage(slugs: string[]): Promise<{ url: string; title: string; description: string }> {
+  const live = await db.select({ slug: blogPosts.slug, title: blogPosts.title, description: blogPosts.description })
+    .from(blogPosts).where(and(inArray(blogPosts.slug, slugs), isLiveBlogPost()))
+  const p = slugs.map(s => live.find(l => l.slug === s)).find(Boolean)
+  if (p) return { url: `${SITE_URL}/blog/${p.slug}`, title: p.title, description: p.description }
+  return {
+    url: `${SITE_URL}/how-to`,
+    title: 'How to create a branching story on StoryQuestor',
+    description: 'A step-by-step look at planning scenes, connecting choices and sharing a choose-your-own-adventure story.',
+  }
+}
+
+async function planPrompt(dayIndex: number): Promise<Plan> {
+  const { genre, slugs } = promptFor(dayIndex)
+  const page = await landingPage(slugs)
   return {
     kind: 'prompt',
-    url: `${SITE_URL}/create`,
-    title: 'Start writing your branching story',
-    description: 'Write a choose-your-own-adventure story in your browser and share it with a link. Free to start.',
+    ...page,
     tags: ['WritingPrompt', 'InteractiveFiction'],
     mastodonTags: mastodonTags('prompt', dayIndex, [genre]),
     brief: `Format: writing prompt.
 Write one original ${genre} premise for a branching story: a character, a situation, and the first choice they face, with both directions sounding tempting. Start with "Writing prompt:".
-Invitation: write where each path goes on StoryQuestor, where both branches can be mapped side by side on a free visual canvas.`,
+Invitation: the link goes to a free article on StoryQuestor, described below. Invite them to read it for ideas or help with a story like this. Don't say the link opens an editor or canvas.
+
+<article_title>${page.title}</article_title>
+<article_topic>${page.description}</article_topic>`,
   }
 }
 
-function planTip(dayIndex: number): Plan {
-  const g = guideFor(dayIndex)
+async function planTip(dayIndex: number): Promise<Plan> {
+  const page = await landingPage(tipPostFor(dayIndex).slugs)
   return {
     kind: 'tip',
-    url: `${SITE_URL}/guide/${g.slug}`,
-    title: g.title,
-    description: g.about,
+    ...page,
     tags: ['WritingTips', 'InteractiveFiction'],
     mastodonTags: mastodonTags('tip', dayIndex),
     brief: `Format: craft tip.
-Share one concrete, practical tip for writers of branching stories on this topic. Make it specific enough to try today (a technique or a test, not a platitude). Don't claim to quote the guide; the guide is linked below the post for anyone who wants more.
-Invitation: the full free guide on StoryQuestor goes deeper, or try the tip on StoryQuestor's free story canvas. Pick whichever fits the tip.
+Share one concrete, practical tip for writers of branching stories on this topic. Make it specific enough to try today (a technique or a test, not a platitude). Don't claim to quote the article; it is linked below the post for anyone who wants more.
+Invitation: the full free article on StoryQuestor goes deeper.
 
-<guide_title>${g.title}</guide_title>
-<guide_topic>${g.about}</guide_topic>`,
+<article_title>${page.title}</article_title>
+<article_topic>${page.description}</article_topic>`,
   }
 }
 
@@ -333,7 +347,7 @@ async function handler(req: Request) {
   const kind: Kind = forced ?? engageKindFor(dayIndex)
   // A day with no story that has a real two-way opening falls back to a writing prompt
   const plan = (kind === 'choose' ? await planChoose(recent, dayIndex) : null)
-    ?? (kind === 'tip' ? planTip(dayIndex) : planPrompt(dayIndex))
+    ?? await (kind === 'tip' ? planTip(dayIndex) : planPrompt(dayIndex))
 
   // ?text= posts copy that was already previewed (it still has to pass the same checks)
   const supplied = params.get('text')?.trim()

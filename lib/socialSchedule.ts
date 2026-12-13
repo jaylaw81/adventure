@@ -10,20 +10,35 @@ const DAY_MS = 86_400_000
 export const ENGAGE_KINDS = ['choose', 'prompt', 'tip'] as const
 export type EngageKind = (typeof ENGAGE_KINDS)[number]
 
-const GUIDES = [
-  { slug: 'branching-story-structure', title: 'Branching story structure explained', about: 'Diamonds, hubs, gauntlets and time caves: the structural patterns branching stories are built from, and when to use each.' },
-  { slug: 'how-to-create-meaningful-choices', title: 'How to create meaningful choices', about: 'Why some choices feel weighty and others feel fake, and how stakes, character and consequence separate the two.' },
-  { slug: 'how-to-write-branching-stories', title: 'How to write branching stories', about: 'Plan a premise, map the paths, draft one route fully, then branch without losing track of the plot.' },
-  { slug: 'how-to-write-multiple-endings', title: 'How to write multiple endings', about: 'Designing endings that all feel earned, so readers who explore every path are rewarded.' },
-  { slug: 'interactive-fiction-genres', title: 'Interactive fiction genres', about: 'How branching structure interacts with genre conventions, from horror and mystery to romance, fantasy and sci-fi.' },
+// Social posts never link to /create or any other page behind sign-in. Tips and prompts link to a related
+// blog post: the first of `slugs` that is live (some are scheduled for later), or /how-to if none is.
+const TIP_POSTS = [
+  { slugs: ['avoid-branching-explosion', 'how-to-write-branching-story'], title: 'Keeping a branching story under control' },
+  { slugs: ['how-to-write-compelling-choices'], title: 'Writing decision points that matter' },
+  { slugs: ['how-to-outline-a-choose-your-own-adventure-story', 'how-to-write-branching-story'], title: 'Planning a branching story' },
+  { slugs: ['writing-multiple-endings'], title: 'Writing multiple endings that feel earned' },
+  { slugs: ['story-pacing-branching-narratives'], title: 'Pacing branching stories' },
 ]
 
-const PROMPT_GENRES = ['mystery', 'fantasy', 'sci-fi', 'horror', 'historical', 'survival', 'heist', 'fairy tale', 'space exploration', 'detective', 'ghost story', 'time travel']
+const PROMPTS = [
+  { genre: 'mystery', slugs: ['how-to-write-an-interactive-mystery', 'choose-your-own-adventure-story-ideas'] },
+  { genre: 'fantasy', slugs: ['fantasy-adventure-story-prompts-with-choices', 'choose-your-own-adventure-story-ideas'] },
+  { genre: 'sci-fi', slugs: ['science-fiction-story-prompts-with-choices', 'choose-your-own-adventure-story-ideas'] },
+  { genre: 'horror', slugs: ['horror-and-mystery-story-prompts', 'choose-your-own-adventure-story-ideas'] },
+  { genre: 'historical', slugs: ['world-building-interactive-stories'] },
+  { genre: 'survival', slugs: ['choose-your-own-adventure-story-ideas'] },
+  { genre: 'heist', slugs: ['choose-your-own-adventure-story-ideas'] },
+  { genre: 'fairy tale', slugs: ['fantasy-adventure-story-prompts-with-choices', 'choose-your-own-adventure-story-ideas'] },
+  { genre: 'space exploration', slugs: ['science-fiction-story-prompts-with-choices', 'choose-your-own-adventure-story-ideas'] },
+  { genre: 'detective', slugs: ['how-to-write-an-interactive-mystery', 'choose-your-own-adventure-story-ideas'] },
+  { genre: 'ghost story', slugs: ['horror-and-mystery-story-prompts', 'choose-your-own-adventure-story-ideas'] },
+  { genre: 'time travel', slugs: ['science-fiction-story-prompts-with-choices', 'choose-your-own-adventure-story-ideas'] },
+]
 
 export const utcDayIndex = (d: Date) => Math.floor(d.getTime() / DAY_MS)
 export const engageKindFor = (dayIndex: number): EngageKind => ENGAGE_KINDS[dayIndex % ENGAGE_KINDS.length]
-export const promptGenreFor = (dayIndex: number) => PROMPT_GENRES[Math.floor(dayIndex / ENGAGE_KINDS.length) % PROMPT_GENRES.length]
-export const guideFor = (dayIndex: number) => GUIDES[Math.floor(dayIndex / ENGAGE_KINDS.length) % GUIDES.length]
+export const promptFor = (dayIndex: number) => PROMPTS[Math.floor(dayIndex / ENGAGE_KINDS.length) % PROMPTS.length]
+export const tipPostFor = (dayIndex: number) => TIP_POSTS[Math.floor(dayIndex / ENGAGE_KINDS.length) % TIP_POSTS.length]
 
 // ── Story and blog posts (social-post) ───────────────────────────────────
 
@@ -55,8 +70,8 @@ const POST_DETAIL: Record<PostKind, string> = {
 
 function engageDetail(dayIndex: number): string {
   const kind = engageKindFor(dayIndex)
-  if (kind === 'tip') return guideFor(dayIndex).title
-  if (kind === 'prompt') return `Genre: ${promptGenreFor(dayIndex)}`
+  if (kind === 'tip') return tipPostFor(dayIndex).title
+  if (kind === 'prompt') return `Genre: ${promptFor(dayIndex).genre}`
   return 'A reader poll on a community story\'s first choice. Becomes a writing prompt if no story fits'
 }
 

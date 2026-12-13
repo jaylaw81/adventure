@@ -320,6 +320,9 @@ export interface PublishOptions {
 
 /** Posts to one platform and returns the live post's URL and (where the platform has one) its ID. */
 export async function publish(platform: Platform, post: SocialPost, link: string, opts: PublishOptions): Promise<{ url: string; id?: string }> {
+  // Social traffic is mostly signed out, so a post must never land on a page that asks people to sign in
+  const { pathname } = new URL(post.url)
+  if (!/^\/($|how-to$|blog\/|story\/)/.test(pathname)) throw new Error(`Social posts can't link to ${pathname}`)
   switch (platform) {
     case 'bluesky': return { url: await postToBluesky(post, link) }
     case 'mastodon': {
