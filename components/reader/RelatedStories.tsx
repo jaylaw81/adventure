@@ -1,3 +1,4 @@
+import PhotoCredit from '@/components/shared/PhotoCredit'
 import Link from 'next/link'
 import { BookOpen, Play } from 'lucide-react'
 import type { RelatedStory } from '@/lib/queries'
@@ -27,8 +28,8 @@ export default function RelatedStories({ stories, dark = false }: Props) {
       </h2>
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         {stories.map(story => (
+          <div key={story.id}>
           <Link
-            key={story.id}
             href={storyPath(story)}
             className={`group flex items-center gap-3 p-3 rounded-xl border transition-colors ${
               dark
@@ -61,6 +62,8 @@ export default function RelatedStories({ stories, dark = false }: Props) {
             </div>
             <Play size={14} className={`shrink-0 opacity-0 group-hover:opacity-100 transition-opacity ${dark ? 'text-violet-300' : 'text-violet-500'}`} />
           </Link>
+          <PhotoCredit credit={story.coverImageCredit} className={`mt-1 px-3 text-[11px] ${dark ? 'text-white/60' : 'text-gray-500'}`} />
+          </div>
         ))}
       </div>
     </div>

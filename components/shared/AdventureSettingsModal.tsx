@@ -10,7 +10,10 @@ import { LANGUAGES } from '@/lib/languages'
 import { titleToSlug } from '@/lib/slugUtils'
 import PhotoSourcePicker from '@/components/editor/PhotoSourcePicker'
 import ImageStyleSelect from '@/components/editor/ImageStyleSelect'
+import type { UnsplashPhoto } from '@/lib/unsplash'
 import { isPremiumInterval } from '@/lib/plans'
+
+type CoverUpdate = { coverImageUrl: string | null; coverImageCredit: string | null }
 
 interface Props {
   adventure: AdventureWithCounts
@@ -49,6 +52,7 @@ export default function AdventureSettingsModal({ adventure, onClose, onSave }: P
     (adventure as { coverImageUrl?: string | null }).coverImageUrl ?? null
   )
   const [imageStyle, setImageStyle] = useState<string | null>(adventure.imageStyle ?? null)
+  const [coverImageCredit, setCoverImageCredit] = useState<string | null>(adventure.coverImageCredit ?? null)
   const [generatingCover, setGeneratingCover] = useState(false)
   const [coverError, setCoverError] = useState<string | null>(null)
   const [coverRegenCount, setCoverRegenCount] = useState(0)
@@ -61,6 +65,34 @@ export default function AdventureSettingsModal({ adventure, onClose, onSave }: P
   const [exporting, setExporting] = useState(false)
   const [exportError, setExportError] = useState<'upgrade' | 'failed' | null>(null)
 
+  function applyCover({ coverImageUrl, coverImageCredit }: CoverUpdate) {
+    setCoverImageUrl(coverImageUrl ?? null)
+    setCoverImageCredit(coverImageCredit ?? null)
+    onSave({ coverImageUrl, coverImageCredit } as Partial<AdventureWithCounts>)
+  }
+
+  async function handleCoverPhoto(photo: UnsplashPhoto) {
+    setGeneratingCover(true)
+    setCoverError(null)
+    try {
+      const res = await fetch(`/api/adventures/${adventure.id}/cover`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ source: 'unsplash', token: photo.token }),
+      })
+      if (res.ok) {
+        applyCover(await res.json() as CoverUpdate)
+      } else {
+        const data = await res.json().catch(() => ({})) as { error?: string }
+        setCoverError(data.error ?? 'Could not add that photo. Try again.')
+      }
+    } catch {
+      setCoverError('Could not add that photo. Try again.')
+    } finally {
+      setGeneratingCover(false)
+    }
+  }
+
   async function handleGenerateCover(isRegen: boolean) {
     setGeneratingCover(true)
     setCoverError(null)
@@ -72,9 +104,7 @@ export default function AdventureSettingsModal({ adventure, onClose, onSave }: P
         body: JSON.stringify({ style: imageStyle }),
       })
       if (res.ok) {
-        const updated = await res.json() as { coverImageUrl: string | null }
-        setCoverImageUrl(updated.coverImageUrl ?? null)
-        onSave({ coverImageUrl: updated.coverImageUrl } as Partial<AdventureWithCounts>)
+        applyCover(await res.json() as CoverUpdate)
       } else {
         const data = await res.json().catch(() => ({})) as { error?: string }
         setCoverError(data.error ?? 'Cover generation failed. Try again.')
@@ -96,9 +126,7 @@ export default function AdventureSettingsModal({ adventure, onClose, onSave }: P
         body: JSON.stringify({ source, dataUrl }),
       })
       if (res.ok) {
-        const updated = await res.json() as { coverImageUrl: string | null }
-        setCoverImageUrl(updated.coverImageUrl ?? null)
-        onSave({ coverImageUrl: updated.coverImageUrl } as Partial<AdventureWithCounts>)
+        applyCover(await res.json() as CoverUpdate)
       }
     } finally {
       setGeneratingCover(false)
@@ -107,8 +135,7 @@ export default function AdventureSettingsModal({ adventure, onClose, onSave }: P
 
   async function handleRemoveCover() {
     await fetch(`/api/adventures/${adventure.id}/cover`, { method: 'DELETE' })
-    setCoverImageUrl(null)
-    onSave({ coverImageUrl: null } as Partial<AdventureWithCounts>)
+    applyCover({ coverImageUrl: null, coverImageCredit: null })
   }
 
   const toggleTag = (tag: string) => {
@@ -323,12 +350,15 @@ export default function AdventureSettingsModal({ adventure, onClose, onSave }: P
               <div className="max-w-[220px]">
                 <PhotoSourcePicker
                   imageUrl={coverImageUrl}
+                  imageCredit={coverImageCredit}
+                  photoQuery={title}
                   aspect="portrait"
                   generating={generatingCover}
                   canGenerate
                   regenCount={coverRegenCount}
                   onGenerate={handleGenerateCover}
                   onImageReady={handleCoverReady}
+                  onPhotoSelect={handleCoverPhoto}
                   onRemove={handleRemoveCover}
                 />
               </div>

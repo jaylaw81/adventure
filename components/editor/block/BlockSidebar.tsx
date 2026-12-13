@@ -6,6 +6,9 @@ import type { Node } from '@/lib/schema'
 import SoundPicker from '@/components/editor/SoundPicker'
 import PhotoSourcePicker from '@/components/editor/PhotoSourcePicker'
 import ImageStyleSelect from '@/components/editor/ImageStyleSelect'
+import UnsplashPicker from '@/components/editor/UnsplashPicker'
+import PhotoCredit from '@/components/shared/PhotoCredit'
+import type { UnsplashPhoto } from '@/lib/unsplash'
 
 interface Props {
   block: Node
@@ -64,7 +67,7 @@ export default function BlockSidebar({ block, adventureId, storyType, imageStyle
       if (res.ok) {
         const updated: Node = await res.json()
         setImageUrl(updated.imageUrl ?? null)
-        onBlockUpdate({ id: block.id, imageUrl: updated.imageUrl ?? null })
+        onBlockUpdate({ id: block.id, imageUrl: updated.imageUrl ?? null, imageCredit: updated.imageCredit ?? null })
       } else {
         const data = await res.json().catch(() => ({})) as { error?: string }
         setImageError(data.error ?? 'Image generation failed. Try again.')
@@ -79,7 +82,31 @@ export default function BlockSidebar({ block, adventureId, storyType, imageStyle
   async function handleRemoveImage() {
     await fetch(`/api/adventures/${adventureId}/nodes/${block.id}/image`, { method: 'DELETE' })
     setImageUrl(null)
-    onBlockUpdate({ id: block.id, imageUrl: null })
+    onBlockUpdate({ id: block.id, imageUrl: null, imageCredit: null })
+  }
+
+  async function handlePhotoSelect(photo: UnsplashPhoto) {
+    setGeneratingImage(true)
+    setImageError(null)
+    try {
+      const res = await fetch(`/api/adventures/${adventureId}/nodes/${block.id}/image`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ source: 'unsplash', token: photo.token }),
+      })
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({})) as { error?: string }
+        setImageError(data.error ?? 'Could not add that photo. Try again.')
+        return
+      }
+      const updated: Node = await res.json()
+      setImageUrl(updated.imageUrl ?? null)
+      onBlockUpdate({ id: block.id, imageUrl: updated.imageUrl ?? null, imageCredit: updated.imageCredit ?? null })
+    } catch {
+      setImageError('Could not add that photo. Try again.')
+    } finally {
+      setGeneratingImage(false)
+    }
   }
 
   async function handleSetImage(dataUrl: string) {
@@ -94,7 +121,7 @@ export default function BlockSidebar({ block, adventureId, storyType, imageStyle
       if (res.ok) {
         const updated: Node = await res.json()
         setImageUrl(updated.imageUrl ?? null)
-        onBlockUpdate({ id: block.id, imageUrl: updated.imageUrl ?? null })
+        onBlockUpdate({ id: block.id, imageUrl: updated.imageUrl ?? null, imageCredit: updated.imageCredit ?? null })
       }
     } finally {
       setGeneratingImage(false)
@@ -215,6 +242,8 @@ export default function BlockSidebar({ block, adventureId, storyType, imageStyle
           {isStorybook ? (
             <PhotoSourcePicker
               imageUrl={imageUrl}
+              imageCredit={block.imageCredit}
+              photoQuery={block.title}
               aspect="square"
               generating={generatingImage}
               canGenerate={hasContent}
@@ -222,6 +251,7 @@ export default function BlockSidebar({ block, adventureId, storyType, imageStyle
               generateDisabledHint="Add page text first to generate an image"
               onGenerate={isRegen => handleGenerateImage(isRegen)}
               onImageReady={handleSetImage}
+              onPhotoSelect={handlePhotoSelect}
               onRemove={handleRemoveImage}
             />
           ) : imageUrl ? (
@@ -255,6 +285,12 @@ export default function BlockSidebar({ block, adventureId, storyType, imageStyle
               <Sparkles size={15} className={generatingImage ? 'animate-pulse' : ''} />
               {generatingImage ? 'Generating…' : 'Generate Image with AI'}
             </button>
+          )}
+          {!isStorybook && imageUrl && <PhotoCredit credit={block.imageCredit} className="mt-1 text-[11px] text-gray-500" />}
+          {!isStorybook && (
+            <div className="mt-2">
+              <UnsplashPicker key={block.id} orientation="landscape" initialQuery={block.title} disabled={generatingImage} onSelect={handlePhotoSelect} />
+            </div>
           )}
           {!isStorybook && !hasContent && !imageUrl && (
             <p className="text-xs text-gray-400 mt-1.5">Add scene text first to generate an image</p>

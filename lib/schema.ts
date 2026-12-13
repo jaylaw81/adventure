@@ -58,6 +58,7 @@ export const adventures = pgTable('adventures', {
   language: text('language').notNull().default('en'), // ISO 639-1 story language
   storyType: text('story_type'), // 'path' | 'world' | 'storybook' — null treated as 'path'
   coverImageUrl: text('cover_image_url'), // Storybook: book cover art
+  coverImageCredit: text('cover_image_credit'), // JSON { authorName, authorUrl }, set when the cover is from Unsplash
   imageStyle: text('image_style'), // AI art style id from lib/imageStyles.ts; null = standard look
   createdFrom: text('created_from'), // 'blank' | 'template' — null for stories created before tracking
   readCount: integer('read_count').notNull().default(0),
@@ -88,6 +89,7 @@ export const nodes = pgTable('nodes', {
   nodeType: text('node_type').notNull().default('scene'), // 'start' | 'scene' | 'ending' | 'chapter_end'
   status: text('status').notNull().default('in_progress'), // 'in_progress' | 'completed'
   imageUrl: text('image_url'),
+  imageCredit: text('image_credit'), // JSON { authorName, authorUrl }, set when the image is from Unsplash
   imagePosition: text('image_position').notNull().default('right'), // Storybook: 'left' | 'right' page layout
   soundUrl: text('sound_url'),
   soundTitle: text('sound_title'),

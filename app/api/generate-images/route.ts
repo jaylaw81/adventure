@@ -46,7 +46,7 @@ export async function POST() {
       try {
         const adventure = adventureMap.get(node.adventureId)
         const imageUrl = await generateSceneImage(node.title, node.content, adventure?.audience ?? 'all', undefined, adventure?.imageStyle)
-        await db.update(nodes).set({ imageUrl }).where(eq(nodes.id, node.id))
+        await db.update(nodes).set({ imageUrl, imageCredit: null }).where(eq(nodes.id, node.id))
         processed++
       } catch (e) {
         if (isContentPolicyError(e)) console.warn(`Image skipped for node ${node.id}: flagged by the provider's content filter`)

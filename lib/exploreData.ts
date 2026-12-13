@@ -21,6 +21,7 @@ export interface ExploreStory {
   avgRating: number | null
   reviewCount: number
   coverImageUrl: string | null
+  coverImageCredit: string | null
   authorUsername: string | null
   authorDisplayName: string | null
   authorProfileVisible: boolean | null
@@ -64,7 +65,7 @@ async function fetchExploreStories(): Promise<ExploreStory[]> {
   const adventureIds = stories.map(s => s.id)
   const coverImages = adventureIds.length > 0
     ? await db
-        .select({ adventureId: nodes.adventureId, imageUrl: nodes.imageUrl })
+        .select({ adventureId: nodes.adventureId, imageUrl: nodes.imageUrl, imageCredit: nodes.imageCredit })
         .from(nodes)
         .where(and(
           inArray(nodes.adventureId, adventureIds),
@@ -73,10 +74,10 @@ async function fetchExploreStories(): Promise<ExploreStory[]> {
         ))
     : []
 
-  const coverMap = new Map<string, string>()
+  const coverMap = new Map<string, { url: string; credit: string | null }>()
   for (const row of coverImages) {
     if (!coverMap.has(row.adventureId) && row.imageUrl) {
-      coverMap.set(row.adventureId, row.imageUrl)
+      coverMap.set(row.adventureId, { url: row.imageUrl, credit: row.imageCredit })
     }
   }
 
@@ -86,7 +87,7 @@ async function fetchExploreStories(): Promise<ExploreStory[]> {
     ...s,
     avgRating: ratingMap.get(s.id)?.avgRating ?? null,
     reviewCount: ratingMap.get(s.id)?.reviewCount ?? 0,
-    coverImageUrl: coverMap.get(s.id) ?? null,
+    coverImageUrl: coverMap.get(s.id)?.url ?? null, coverImageCredit: coverMap.get(s.id)?.credit ?? null,
   }))
 }
 
@@ -98,7 +99,7 @@ async function fetchExploreStories(): Promise<ExploreStory[]> {
  */
 export const getExploreStories = unstable_cache(
   fetchExploreStories,
-  ['explore-stories-v1'],
+  ['explore-stories-v2'],
   { revalidate: 300, tags: [EXPLORE_STORIES_TAG] },
 )
 

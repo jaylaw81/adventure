@@ -1,3 +1,4 @@
+import PhotoCredit from '@/components/shared/PhotoCredit'
 import { redirect, notFound } from 'next/navigation'
 import Link from 'next/link'
 import { Tag, Users, ShieldOff, GitBranch, Flag, Star } from 'lucide-react'
@@ -202,6 +203,7 @@ export default async function StoryLanding({ id }: { id: string }) {
 
       <div className="bg-white rounded-2xl shadow-sm border border-violet-100 overflow-hidden">
         {(() => {
+          const coverCredit = isStorybook ? adventure.coverImageCredit : startNode.imageCredit
           const coverUrl = isStorybook ? (adventure as { coverImageUrl?: string | null }).coverImageUrl : startNode.imageUrl
           if (!coverUrl) {
             return (
@@ -209,12 +211,15 @@ export default async function StoryLanding({ id }: { id: string }) {
             )
           }
           return (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img
-              src={coverUrl}
-              alt={adventure.title}
-              className={isStorybook ? 'w-full aspect-[3/4] object-cover' : 'w-full h-56 object-cover'}
-            />
+            <>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={coverUrl}
+                alt={adventure.title}
+                className={isStorybook ? 'w-full aspect-[3/4] object-cover' : 'w-full h-56 object-cover'}
+              />
+              <PhotoCredit credit={coverCredit} className="px-8 pt-2 text-right text-xs text-gray-500" />
+            </>
           )
         })()}
 

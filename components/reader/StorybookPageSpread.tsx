@@ -1,3 +1,4 @@
+import PhotoCredit from '@/components/shared/PhotoCredit'
 import { BookImage } from 'lucide-react'
 import SceneAudioPlayer from './SceneAudioPlayer'
 import type { Node } from '@/lib/schema'
@@ -26,6 +27,7 @@ export default function StorybookPageSpread({ node }: Props) {
             <BookImage className="text-teal-200" size={48} />
           </div>
         )}
+        <PhotoCredit credit={node.imageCredit} className="mt-1.5 text-right text-xs text-gray-500" />
       </div>
 
       <div className={imageLeft ? 'md:order-2' : 'md:order-1'}>

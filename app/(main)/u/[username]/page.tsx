@@ -1,3 +1,4 @@
+import PhotoCredit, { CREDIT_ON_IMAGE } from '@/components/shared/PhotoCredit'
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
@@ -222,6 +223,8 @@ export default async function UserProfilePage({ params }: Props) {
         ) : (
           <div className="flex flex-col gap-5">
             {spotlight && (
+              <div className="relative">
+              <PhotoCredit credit={spotlight.coverImageCredit} className={`${CREDIT_ON_IMAGE} top-2 left-2`} />
               <Link
                 href={storyHref(spotlight)}
                 className="group block bg-white rounded-xl border border-violet-100 hover:border-violet-300 overflow-hidden transition-colors"
@@ -267,6 +270,7 @@ export default async function UserProfilePage({ params }: Props) {
                   </div>
                 </div>
               </Link>
+              </div>
             )}
 
             {rest.length > 0 && (
@@ -274,10 +278,11 @@ export default async function UserProfilePage({ params }: Props) {
                 {rest.map((story, i) => {
                   const tags = parseTags(story.tags)
                   return (
+                    <div key={story.id} className="relative flex">
+                    <PhotoCredit credit={story.coverImageCredit} className={`${CREDIT_ON_IMAGE} top-2 left-2`} />
                     <Link
-                      key={story.id}
                       href={storyHref(story)}
-                      className="group flex flex-col bg-white rounded-xl border border-violet-100 hover:border-violet-300 overflow-hidden transition-colors"
+                      className="group flex w-full flex-col bg-white rounded-xl border border-violet-100 hover:border-violet-300 overflow-hidden transition-colors"
                       style={{ animation: 'profile-card-in 0.5s cubic-bezier(0.16,1,0.3,1) both', animationDelay: `${Math.min(i * 60, 300)}ms` }}
                     >
                       {story.coverImageUrl ? (
@@ -311,6 +316,7 @@ export default async function UserProfilePage({ params }: Props) {
                         )}
                       </div>
                     </Link>
+                    </div>
                   )
                 })}
               </div>

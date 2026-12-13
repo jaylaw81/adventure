@@ -3,10 +3,15 @@
 import { useRef, useState } from 'react'
 import { Sparkles, Upload, PenLine, RefreshCw, ImageOff } from 'lucide-react'
 import DrawingCanvas from './DrawingCanvas'
+import UnsplashPicker from './UnsplashPicker'
+import PhotoCredit from '@/components/shared/PhotoCredit'
+import type { UnsplashPhoto } from '@/lib/unsplash'
 import { fileToResizedDataUrl } from '@/lib/clientImageResize'
 
 interface Props {
   imageUrl: string | null
+  imageCredit: string | null | undefined
+  photoQuery?: string // prefills the Unsplash search
   aspect: 'square' | 'portrait'
   generating: boolean
   canGenerate: boolean
@@ -15,11 +20,14 @@ interface Props {
   generateDisabledHint?: string
   onGenerate: (isRegen: boolean) => void
   onImageReady: (dataUrl: string) => void
+  onPhotoSelect: (photo: UnsplashPhoto) => void
   onRemove: () => void
 }
 
 export default function PhotoSourcePicker({
   imageUrl,
+  imageCredit,
+  photoQuery,
   aspect,
   generating,
   canGenerate,
@@ -28,6 +36,7 @@ export default function PhotoSourcePicker({
   generateDisabledHint,
   onGenerate,
   onImageReady,
+  onPhotoSelect,
   onRemove,
 }: Props) {
   const [changing, setChanging] = useState(false)
@@ -90,6 +99,8 @@ export default function PhotoSourcePicker({
         </div>
       )}
 
+      {!showPicker && <PhotoCredit credit={imageCredit} className="mt-1 text-[11px] text-gray-500" />}
+
       {showPicker && (
         <div className="flex flex-col gap-1.5">
           <button
@@ -101,6 +112,12 @@ export default function PhotoSourcePicker({
             <Sparkles size={14} className={generating ? 'animate-pulse' : ''} />
             {generating ? 'Generating…' : 'Generate with AI'}
           </button>
+          <UnsplashPicker
+            orientation={aspect === 'portrait' ? 'portrait' : 'squarish'}
+            initialQuery={photoQuery}
+            disabled={generating}
+            onSelect={photo => { onPhotoSelect(photo); setChanging(false) }}
+          />
           <button
             onClick={() => fileInputRef.current?.click()}
             disabled={uploading}

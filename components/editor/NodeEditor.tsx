@@ -9,6 +9,9 @@ import type { AnalyzeResult } from '@/app/api/adventures/[id]/nodes/[nodeId]/ana
 import SoundPicker from './SoundPicker'
 import PhotoSourcePicker from './PhotoSourcePicker'
 import ImageStyleSelect from '@/components/editor/ImageStyleSelect'
+import UnsplashPicker from '@/components/editor/UnsplashPicker'
+import PhotoCredit from '@/components/shared/PhotoCredit'
+import type { UnsplashPhoto } from '@/lib/unsplash'
 import SceneItemsEditor from './WorldBuilder/SceneItemsEditor'
 import type { WBCharacter, WorldItem, SceneItemPickup } from '@/lib/worldBuilder'
 import { isPremiumInterval } from '@/lib/plans'
@@ -174,7 +177,32 @@ export default function NodeEditor({ node, adventureId, chapters, nodes, onClose
     await fetch(`/api/adventures/${adventureId}/nodes/${node.id}/image`, { method: 'DELETE' })
     analytics.imageRemoved(adventureId, node.id)
     setImageUrl(null)
-    onUpdate({ ...node, imageUrl: null })
+    onUpdate({ ...node, imageUrl: null, imageCredit: null })
+  }
+
+  const handlePhotoSelect = async (photo: UnsplashPhoto) => {
+    if (!node) return
+    setGeneratingImage(true)
+    setImageError(null)
+    try {
+      const res = await fetch(`/api/adventures/${adventureId}/nodes/${node.id}/image`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ source: 'unsplash', token: photo.token }),
+      })
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({})) as { error?: string }
+        setImageError(data.error ?? 'Could not add that photo. Try again.')
+        return
+      }
+      const updated: Node = await res.json()
+      setImageUrl(updated.imageUrl ?? null)
+      onUpdate(updated)
+    } catch {
+      setImageError('Could not add that photo. Try again.')
+    } finally {
+      setGeneratingImage(false)
+    }
   }
 
   const handleSetImage = async (dataUrl: string) => {
@@ -317,6 +345,8 @@ export default function NodeEditor({ node, adventureId, chapters, nodes, onClose
           ) : isStorybook ? (
             <PhotoSourcePicker
               imageUrl={imageUrl}
+              imageCredit={node.imageCredit}
+              photoQuery={title}
               aspect="square"
               generating={generatingImage}
               canGenerate={!!content.trim()}
@@ -324,6 +354,7 @@ export default function NodeEditor({ node, adventureId, chapters, nodes, onClose
               generateDisabledHint="Add page content first to generate an image"
               onGenerate={isRegen => handleGenerateImage(isRegen)}
               onImageReady={dataUrl => handleSetImage(dataUrl)}
+              onPhotoSelect={handlePhotoSelect}
               onRemove={handleRemoveImage}
             />
           ) : imageUrl ? (
@@ -361,6 +392,12 @@ export default function NodeEditor({ node, adventureId, chapters, nodes, onClose
               <Sparkles size={15} />
               {generatingImage ? 'Generating…' : 'Generate Image with AI'}
             </button>
+          )}
+          {canUseMedia && !isStorybook && imageUrl && <PhotoCredit credit={node.imageCredit} className="mt-1 text-[11px] text-gray-500" />}
+          {canUseMedia && !isStorybook && (
+            <div className="mt-2">
+              <UnsplashPicker key={node.id} orientation="landscape" initialQuery={title} disabled={generatingImage} onSelect={handlePhotoSelect} />
+            </div>
           )}
           {canUseMedia && !isStorybook && !content.trim() && !imageUrl && (
             <p className="text-xs text-gray-400 mt-1">Add scene content first to generate an image</p>

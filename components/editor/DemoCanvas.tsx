@@ -373,6 +373,7 @@ function DemoCanvasInner() {
       nodeType: 'scene',
       status: 'in_progress',
       imageUrl: null,
+      imageCredit: null,
       imagePosition: 'right',
       soundUrl: null,
       soundTitle: null,

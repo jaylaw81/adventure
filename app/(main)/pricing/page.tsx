@@ -1,3 +1,4 @@
+import { isUnsplashUrl } from '@/lib/imageCredit'
 import type { Metadata } from 'next'
 import { getServerSession } from 'next-auth'
 import { unstable_cache } from 'next/cache'
@@ -47,7 +48,7 @@ const getShowcase = unstable_cache(
       ))
     return SHOWCASE_NODE_IDS
       .map(id => rows.find(r => r.nodeId === id))
-      .filter((r): r is NonNullable<typeof r> => !!r?.imageUrl)
+      .filter((r): r is NonNullable<typeof r> => !!r?.imageUrl && !isUnsplashUrl(r.imageUrl))
   },
   ['pricing-showcase-v1'],
   { revalidate: 3600 },

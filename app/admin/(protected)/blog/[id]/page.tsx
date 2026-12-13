@@ -6,7 +6,7 @@ import { ArrowLeft, Plus, Trash2, ChevronUp, ChevronDown, Save, Eye, ImagePlus, 
 import Link from 'next/link'
 import Image from 'next/image'
 import type { BlogSection, BlogSectionImage, BlogCategory } from '@/lib/blogPosts'
-import type { UnsplashPhoto } from '@/app/api/admin/blog/unsplash/route'
+import type { UnsplashPhoto } from '@/lib/unsplash'
 
 const CATEGORIES: BlogCategory[] = ['Writing Tips', 'Interactive Fiction', 'Story Ideas', 'History', 'Education']
 
@@ -157,6 +157,16 @@ function UnsplashPicker({
     }
   }
 
+  function pick(photo: UnsplashPhoto) {
+    onSelect(photo)
+    // Unsplash requires each use of a photo to be reported
+    fetch('/api/admin/blog/unsplash', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ token: photo.token }),
+    }).catch(() => {})
+  }
+
   // Auto-search on mount
   useEffect(() => { search(defaultQuery) }, []) // eslint-disable-line
 
@@ -203,7 +213,7 @@ function UnsplashPicker({
             {photos.map(photo => (
               <button
                 key={photo.id}
-                onClick={() => onSelect(photo)}
+                onClick={() => pick(photo)}
                 className="group relative aspect-video rounded-lg overflow-hidden border-2 border-transparent hover:border-violet-400 transition-all"
               >
                 <Image src={photo.thumb} alt={photo.alt || 'Unsplash photo'} fill className="object-cover" unoptimized />

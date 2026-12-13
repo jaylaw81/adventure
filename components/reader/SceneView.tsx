@@ -1,3 +1,4 @@
+import PhotoCredit from '@/components/shared/PhotoCredit'
 import type { Node } from '@/lib/schema'
 import SceneAudioPlayer from './SceneAudioPlayer'
 
@@ -13,7 +14,8 @@ export default function SceneView({ node, dark }: Props) {
         <SceneAudioPlayer soundUrl={node.soundUrl} soundTitle={node.soundTitle} />
       )}
       {node.imageUrl && (
-        <div className="relative w-full h-64 rounded-2xl overflow-hidden mb-6 shadow-md">
+        <div className="mb-6">
+          <div className="relative w-full h-64 rounded-2xl overflow-hidden shadow-md">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src={node.imageUrl}
@@ -33,6 +35,8 @@ export default function SceneView({ node, dark }: Props) {
               <span className="px-2 py-0.5 bg-purple-500/90 text-white text-xs rounded-full font-medium">Ending</span>
             )}
           </div>
+          </div>
+          <PhotoCredit credit={node.imageCredit} className={`mt-1.5 text-right text-xs ${dark ? 'text-white/60' : 'text-gray-500'}`} />
         </div>
       )}
 

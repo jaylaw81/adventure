@@ -17,6 +17,7 @@ import {
 import { snapshotFollowers } from '@/lib/socialStats'
 import { SOCIAL_PLATFORMS } from '@/lib/socialPlatforms'
 import { withCronLog } from '@/lib/cronJobs'
+import { isUnsplashUrl } from '@/lib/imageCredit'
 import { mastodonTags, parseStoryTags } from '@/lib/mastodonTags'
 import { ENGAGE_KINDS as KINDS, engageKindFor, guideFor, promptGenreFor, utcDayIndex, type EngageKind as Kind } from '@/lib/socialSchedule'
 
@@ -147,7 +148,7 @@ async function planChoose(recent: Entry[], dayIndex: number): Promise<Plan | nul
       url: `${SITE_URL}/story/${s.slug}`,
       title: s.title,
       description: s.description.trim() || 'A branching story where your choices decide the ending.',
-      imageUrl: s.cover ?? s.startImage,
+      imageUrl: [s.cover, s.startImage].find(u => u && !isUnsplashUrl(u)) ?? null, // platforms copy thumbnails, which Unsplash doesn't allow
       tags,
       mastodonTags: mastodonTags('choose', dayIndex, parseStoryTags(s.tags)),
       brief: `Format: "What would you choose?"

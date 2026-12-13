@@ -1,3 +1,4 @@
+import { isUnsplashUrl } from '@/lib/imageCredit'
 import { unstable_cache } from 'next/cache'
 import { and, eq, inArray } from 'drizzle-orm'
 import { db } from '@/lib/db'
@@ -62,7 +63,7 @@ export async function getShowcase(keys: ShowcaseKey[]): Promise<ShowcaseImage[]>
   const rows = await loadAll().catch(() => [])
   return keys.flatMap(key => {
     const r = rows.find(row => row.nodeId === SHOWCASE[key])
-    if (!r?.imageUrl) return []
+    if (!r?.imageUrl || isUnsplashUrl(r.imageUrl)) return [] // this shows off AI art, and has no photo credits
     return [{
       key,
       scene: r.scene,

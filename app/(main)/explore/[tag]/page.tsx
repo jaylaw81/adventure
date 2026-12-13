@@ -1,3 +1,4 @@
+import PhotoCredit, { CREDIT_ON_IMAGE } from '@/components/shared/PhotoCredit'
 import { notFound } from 'next/navigation'
 import Link from 'next/link'
 import type { Metadata } from 'next'
@@ -60,9 +61,10 @@ function StoryCard({ story, currentSlug }: { story: TagStory; currentSlug: strin
   return (
     <div className="bg-white rounded-2xl shadow-sm flex flex-col border border-violet-100 hover:shadow-md hover:-translate-y-0.5 transition-all duration-150 overflow-hidden">
       {story.coverImageUrl ? (
-        <div className="w-full h-36 overflow-hidden shrink-0">
+        <div className="relative w-full h-36 overflow-hidden shrink-0">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={story.coverImageUrl} alt={story.title} className="w-full h-full object-cover" />
+          <PhotoCredit credit={story.coverImageCredit} className={`${CREDIT_ON_IMAGE} bottom-2 left-2`} />
         </div>
       ) : (
         <div className="h-1.5 w-full" style={{ background: 'linear-gradient(90deg, #7c3aed, #a78bfa)' }} />

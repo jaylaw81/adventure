@@ -1,5 +1,6 @@
 import { ImageResponse } from 'next/og'
 import { getAdventure, getStartNode } from '@/lib/queries'
+import { isUnsplashUrl } from '@/lib/imageCredit'
 
 export const size = { width: 1200, height: 630 }
 export const contentType = 'image/png'
@@ -46,7 +47,8 @@ export default async function Image({ params }: Props) {
     title = adventure?.title ?? 'Untitled Story'
     description = adventure?.description ?? ''
     badge = AUDIENCE_BADGE[adventure?.audience ?? 'all'] ?? AUDIENCE_BADGE.all
-    if (startNode?.imageUrl) {
+    // An Unsplash photo can't be copied into this picture, so those stories get the plain design
+    if (startNode?.imageUrl && !isUnsplashUrl(startNode.imageUrl)) {
       imageData = await fetchImageAsDataUrl(startNode.imageUrl)
     }
   } catch {

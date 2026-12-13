@@ -4,6 +4,7 @@ import { useState, useMemo } from 'react'
 import Link from 'next/link'
 import { Play, BookOpen, Search, X, Flame, Sword, Eye, ArrowUpRight } from 'lucide-react'
 import { analytics } from '@/lib/analytics'
+import PhotoCredit, { CREDIT_ON_IMAGE } from '@/components/shared/PhotoCredit'
 import ReviewsModal from '@/components/explore/ReviewsModal'
 import PageBanner from '@/components/shared/PageBanner'
 import ShareButtons from '@/components/shared/ShareButtons'
@@ -124,6 +125,7 @@ function FeaturedCard({ story, selectedTag, onTagClick, onReviewClick }: CardPro
               className="sq-card-img w-full h-full object-cover"
               loading="eager"
             />
+            <PhotoCredit credit={story.coverImageCredit} className={`${CREDIT_ON_IMAGE} bottom-2 left-2`} />
             {isWorld && (
               <span
                 className="absolute top-3 left-3 inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold text-white"
@@ -254,6 +256,7 @@ function StoryCard({ story, cardIndex, selectedTag, onTagClick, onReviewClick }:
             className="sq-card-img w-full h-full object-cover"
             loading={cardIndex < 5 ? 'eager' : 'lazy'}
           />
+          <PhotoCredit credit={story.coverImageCredit} className={`${CREDIT_ON_IMAGE} bottom-2 left-2`} />
           {isWorld && (
             <span
               className="absolute top-2 left-2 inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold text-white"

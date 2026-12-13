@@ -279,7 +279,7 @@ export async function getPublicAdventuresByTag(tagVariants: string[]) {
 
   const startNodeImages = adventureIds.length > 0
     ? await db
-        .select({ adventureId: nodes.adventureId, imageUrl: nodes.imageUrl })
+        .select({ adventureId: nodes.adventureId, imageUrl: nodes.imageUrl, imageCredit: nodes.imageCredit })
         .from(nodes)
         .where(and(
           inArray(nodes.adventureId, adventureIds),
@@ -288,10 +288,10 @@ export async function getPublicAdventuresByTag(tagVariants: string[]) {
         ))
     : []
 
-  const coverMap = new Map<string, string>()
+  const coverMap = new Map<string, { url: string; credit: string | null }>()
   for (const row of startNodeImages) {
     if (!coverMap.has(row.adventureId) && row.imageUrl) {
-      coverMap.set(row.adventureId, row.imageUrl)
+      coverMap.set(row.adventureId, { url: row.imageUrl, credit: row.imageCredit })
     }
   }
 
@@ -299,7 +299,7 @@ export async function getPublicAdventuresByTag(tagVariants: string[]) {
     ...s,
     avgRating: ratingMap.get(s.id)?.avgRating ?? null,
     reviewCount: ratingMap.get(s.id)?.reviewCount ?? 0,
-    coverImageUrl: coverMap.get(s.id) ?? null,
+    coverImageUrl: coverMap.get(s.id)?.url ?? null, coverImageCredit: coverMap.get(s.id)?.credit ?? null,
   }))
 }
 
@@ -310,6 +310,7 @@ export interface RelatedStory {
   audience: string
   storySlug: string | null
   coverImageUrl: string | null
+  coverImageCredit: string | null
 }
 
 /**
@@ -337,7 +338,7 @@ export async function getRelatedStories(
     storySlug: adventures.storySlug,
   }
 
-  let results: Omit<RelatedStory, 'coverImageUrl'>[] = []
+  let results: Omit<RelatedStory, 'coverImageUrl' | 'coverImageCredit'>[] = []
 
   if (tags.length > 0) {
     const tagFilter = or(...tags.map(t => sql`${adventures.tags}::jsonb @> ${JSON.stringify([t])}::jsonb`))
@@ -364,16 +365,16 @@ export async function getRelatedStories(
 
   const ids = results.map(r => r.id)
   const coverImages = await db
-    .select({ adventureId: nodes.adventureId, imageUrl: nodes.imageUrl })
+    .select({ adventureId: nodes.adventureId, imageUrl: nodes.imageUrl, imageCredit: nodes.imageCredit })
     .from(nodes)
     .where(and(inArray(nodes.adventureId, ids), eq(nodes.nodeType, 'start'), isNotNull(nodes.imageUrl)))
 
-  const coverMap = new Map<string, string>()
+  const coverMap = new Map<string, { url: string; credit: string | null }>()
   for (const row of coverImages) {
-    if (!coverMap.has(row.adventureId) && row.imageUrl) coverMap.set(row.adventureId, row.imageUrl)
+    if (!coverMap.has(row.adventureId) && row.imageUrl) coverMap.set(row.adventureId, { url: row.imageUrl, credit: row.imageCredit })
   }
 
-  return results.map(r => ({ ...r, coverImageUrl: coverMap.get(r.id) ?? null }))
+  return results.map(r => ({ ...r, coverImageUrl: coverMap.get(r.id)?.url ?? null, coverImageCredit: coverMap.get(r.id)?.credit ?? null }))
 }
 
 export async function getAuthorByEmail(email: string) {
@@ -424,7 +425,7 @@ export async function getPublicAdventuresByUsername(username: string) {
   const adventureIds = stories.map(s => s.id)
   const startNodeImages = adventureIds.length > 0
     ? await db
-        .select({ adventureId: nodes.adventureId, imageUrl: nodes.imageUrl })
+        .select({ adventureId: nodes.adventureId, imageUrl: nodes.imageUrl, imageCredit: nodes.imageCredit })
         .from(nodes)
         .where(and(
           inArray(nodes.adventureId, adventureIds),
@@ -433,14 +434,14 @@ export async function getPublicAdventuresByUsername(username: string) {
         ))
     : []
 
-  const coverMap = new Map<string, string>()
+  const coverMap = new Map<string, { url: string; credit: string | null }>()
   for (const row of startNodeImages) {
     if (!coverMap.has(row.adventureId) && row.imageUrl) {
-      coverMap.set(row.adventureId, row.imageUrl)
+      coverMap.set(row.adventureId, { url: row.imageUrl, credit: row.imageCredit })
     }
   }
 
-  return stories.map(s => ({ ...s, coverImageUrl: coverMap.get(s.id) ?? null }))
+  return stories.map(s => ({ ...s, coverImageUrl: coverMap.get(s.id)?.url ?? null, coverImageCredit: coverMap.get(s.id)?.credit ?? null }))
 }
 export type PublicProfileAdventure = Awaited<ReturnType<typeof getPublicAdventuresByUsername>>[number]
 

@@ -9,6 +9,7 @@ import {
 } from '@/lib/social'
 import { SOCIAL_PLATFORMS } from '@/lib/socialPlatforms'
 import { withCronLog } from '@/lib/cronJobs'
+import { isUnsplashUrl } from '@/lib/imageCredit'
 import { mastodonTags, parseStoryTags } from '@/lib/mastodonTags'
 import { postKindFor, utcDayIndex } from '@/lib/socialSchedule'
 
@@ -132,7 +133,7 @@ async function nextStory(log: Map<string, Date>, platforms: Platform[], dayIndex
       url: `${SITE_URL}/story/${s.slug}`,
       title: s.title,
       description: blurb,
-      imageUrl: s.cover ?? s.startImage,
+      imageUrl: [s.cover, s.startImage].find(u => u && !isUnsplashUrl(u)) ?? null, // platforms copy thumbnails, which Unsplash doesn't allow
       tags: ['InteractiveFiction', 'CYOA'],
       mastodonTags: mastodonTags('story', dayIndex, parseStoryTags(s.tags)),
     },

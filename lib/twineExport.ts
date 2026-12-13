@@ -7,6 +7,7 @@
 //
 // Not exported: World Builder stats/effects/conditions, items, foes, sounds.
 
+import { parseImageCredit, UNSPLASH_HOME } from './imageCredit'
 import type { Adventure, Chapter, Node, Choice } from '@/lib/schema'
 
 const HARLOWE_VERSION = '3.3.9'
@@ -126,6 +127,8 @@ export function buildTwineHtml({ adventure, chapters, nodes, choices }: TwineExp
 
     const parts: string[] = []
     if (n.imageUrl && /^https?:\/\//.test(n.imageUrl)) parts.push(`<img src="${n.imageUrl.replace(/"/g, '%22')}" alt="">`)
+    const credit = n.imageUrl ? parseImageCredit(n.imageCredit) : null
+    if (credit) parts.push(`<small>Photo by <a href="${escapeHtml(credit.authorUrl)}">${escapeHtml(credit.authorName)}</a> on <a href="${escapeHtml(UNSPLASH_HOME)}">Unsplash</a></small>`)
     if (n.content.trim()) parts.push(n.content.trim())
     const links = linksFor(n, i).map(l => `[[${sanitizeLabel(l.label)}->${nameById.get(l.target)}]]`)
     if (links.length) parts.push(links.join('\n'))
