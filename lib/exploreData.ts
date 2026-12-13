@@ -48,7 +48,8 @@ async function fetchExploreStories(): Promise<ExploreStory[]> {
       .from(adventures)
       .leftJoin(users, eq(users.email, adventures.userEmail))
       .where(and(eq(adventures.isPublic, true), eq(adventures.status, 'active')))
-      .orderBy(desc(adventures.updatedAt)),
+      // Newest first. Not updatedAt: an edit would jump an old story back to the top
+      .orderBy(desc(adventures.createdAt)),
     db
       .select({
         adventureId: storyReviews.adventureId,

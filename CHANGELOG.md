@@ -6,6 +6,10 @@ Skip: dependency bumps, lint fixes, internal refactors, admin-only infrastructur
 
 ---
 
+## 2026-12-13
+
+- **Newest stories first on Explore**: The Explore page now lists stories from newest to oldest, so fresh stories are easy to find and older ones no longer jump to the top when they're edited.
+
 ## 2026-12-12
 
 - **Art styles for AI images**: Pick from 10 art styles, including watercolor, comic book, anime, pixel art and claymation, when generating scene art, storybook pages, covers and character portraits; your choice is remembered for the whole story so its images match.
