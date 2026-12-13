@@ -12,7 +12,7 @@ import { withCronLog } from '@/lib/cronJobs'
 import { mastodonTags, parseStoryTags } from '@/lib/mastodonTags'
 import { postKindFor, utcDayIndex } from '@/lib/socialSchedule'
 
-export const maxDuration = 60
+export const maxDuration = 120 // includes up to 45s waiting for Threads
 
 const SITE_URL = 'https://www.storyquestor.com'
 const MIN_READS = 10          // a little proof that real readers finished the opening

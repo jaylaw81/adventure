@@ -21,7 +21,7 @@ import { withCronLog } from '@/lib/cronJobs'
 import { mastodonTags, parseStoryTags } from '@/lib/mastodonTags'
 import { ENGAGE_KINDS as KINDS, engageKindFor, guideFor, promptGenreFor, utcDayIndex, type EngageKind as Kind } from '@/lib/socialSchedule'
 
-export const maxDuration = 120
+export const maxDuration = 180 // includes up to 45s waiting for Threads
 
 const SITE_URL = 'https://www.storyquestor.com'
 const GROQ_URL = 'https://api.groq.com/openai/v1/chat/completions'

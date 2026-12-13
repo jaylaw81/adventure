@@ -199,6 +199,8 @@ const THREADS_MAX_CHARS = 500
 const THREADS_POLL_OPTION_MAX = 25
 const THREADS_TOKEN_KEY = 'socialauth:threads' // the latest refreshed token, so it never lapses
 const THREADS_REFRESH_DAYS = 7
+const THREADS_READY_MS = 45_000 // how long to wait for Threads to finish preparing a post
+const THREADS_POLL_MS = 3_000
 
 /** The newest Threads token: a refreshed one saved in site_settings, else the env var. */
 export async function threadsToken(): Promise<string> {
@@ -249,6 +251,31 @@ export function threadsPollFits(options?: string[]): boolean {
   return !!options && options.length >= 2 && options.length <= 4 && options.every(o => o.length <= THREADS_POLL_OPTION_MAX)
 }
 
+/**
+ * Threads prepares a new post in the background, and publishing too early fails with "Media Not Found".
+ * Waits until it's ready, then publishes. Only that error is retried: it means nothing was published.
+ */
+async function publishThreadsContainer(containerId: string): Promise<string> {
+  const deadline = Date.now() + THREADS_READY_MS
+  const pause = () => new Promise(done => setTimeout(done, THREADS_POLL_MS))
+  for (;;) {
+    const info = await threadsCall(containerId, { fields: 'status,error_message' }, 'GET').catch(() => null) as
+      { status?: string; error_message?: string } | null
+    if (info?.status === 'ERROR' || info?.status === 'EXPIRED') {
+      throw new Error(`Threads couldn't prepare the post: ${info.error_message ?? info.status}`)
+    }
+    const timeUp = Date.now() + THREADS_POLL_MS > deadline
+    if (info?.status === 'FINISHED' || timeUp) {
+      try {
+        return String((await threadsCall('me/threads_publish', { creation_id: containerId })).id)
+      } catch (err) {
+        if (timeUp || !String(err).includes('4279009')) throw err // 4279009: Media Not Found
+      }
+    }
+    await pause()
+  }
+}
+
 export async function postToThreads(post: SocialPost, link: string, pollOptions?: string[]): Promise<{ url: string; id: string }> {
   const params: Record<string, string> = { media_type: 'TEXT', text: threadsText(post), link_attachment: link }
   if (threadsPollFits(pollOptions)) {
@@ -256,8 +283,7 @@ export async function postToThreads(post: SocialPost, link: string, pollOptions?
     params.poll_attachment = JSON.stringify(Object.fromEntries(pollOptions!.map((o, i) => [keys[i], o])))
   }
   const container = await threadsCall('me/threads', params)
-  const published = await threadsCall('me/threads_publish', { creation_id: container.id })
-  const id = String(published.id)
+  const id = await publishThreadsContainer(String(container.id))
   const info = await threadsCall(id, { fields: 'permalink' }, 'GET').catch(() => null)
   return { url: info?.permalink ?? `https://www.threads.net/`, id }
 }
