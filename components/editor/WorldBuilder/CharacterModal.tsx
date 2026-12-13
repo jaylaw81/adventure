@@ -5,6 +5,7 @@ import { useSession } from 'next-auth/react'
 import { X, Plus, Trash2, Check, Info, Skull, Sparkles, Loader2 } from 'lucide-react'
 import type { WBCharacter, CharacterAttribute } from '@/lib/worldBuilder'
 import { isPremiumInterval } from '@/lib/plans'
+import ImageStyleSelect from '@/components/editor/ImageStyleSelect'
 
 function genId() {
   return Math.random().toString(36).slice(2, 10)
@@ -101,12 +102,14 @@ function AttributeRow({
 interface Props {
   char: WBCharacter | null
   adventureId: string
+  imageStyle?: string | null
+  onImageStyleChange?: (style: string | null) => void
   onSave: (char: WBCharacter) => void
   onDelete?: (charId: string) => void
   onClose: () => void
 }
 
-export default function CharacterModal({ char, adventureId, onSave, onDelete, onClose }: Props) {
+export default function CharacterModal({ char, adventureId, imageStyle, onImageStyleChange, onSave, onDelete, onClose }: Props) {
   const isNew = !char
   const { data: session } = useSession()
   const canGenerateAvatars = (session?.user as { tier?: string; subscriptionInterval?: string } | undefined)?.tier === 'organization'
@@ -148,7 +151,11 @@ export default function CharacterModal({ char, adventureId, onSave, onDelete, on
     if (!char || generating) return
     setGenerating(true)
     setGenerateError(null)
-    const res = await fetch(`/api/adventures/${adventureId}/characters/${char.id}/avatar`, { method: 'POST' })
+    const res = await fetch(`/api/adventures/${adventureId}/characters/${char.id}/avatar`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ style: imageStyle }),
+    })
     if (res.ok) {
       const updated = await res.json() as WBCharacter
       setAvatarUrl(updated.avatarUrl)
@@ -279,6 +286,10 @@ export default function CharacterModal({ char, adventureId, onSave, onDelete, on
             ) : !canGenerateAvatars ? (
               <p className="text-[11px] text-slate-600">AI avatar generation requires a monthly subscription</p>
             ) : (
+              <>
+              {onImageStyleChange && (
+                <ImageStyleSelect tone="dark" value={imageStyle ?? null} onChange={onImageStyleChange} disabled={generating} />
+              )}
               <div className="flex items-center gap-2">
                 <button
                   onClick={handleGenerateAvatar}
@@ -298,6 +309,7 @@ export default function CharacterModal({ char, adventureId, onSave, onDelete, on
                   <span className="text-[11px] text-red-400">{generateError}</span>
                 )}
               </div>
+              </>
             )}
           </div>
 

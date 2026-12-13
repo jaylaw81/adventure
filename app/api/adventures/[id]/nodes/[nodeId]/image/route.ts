@@ -4,6 +4,7 @@ import { db } from '@/lib/db'
 import { nodes } from '@/lib/schema'
 import { requireOwner } from '@/lib/requireOwner'
 import { generateSceneImage, generateStorybookPageImage, isContentPolicyError, CONTENT_POLICY_MESSAGE } from '@/lib/generateImage'
+import { imageStyleFor } from '@/lib/imageStyles'
 import { canGenerateImages } from '@/lib/subscription'
 import { validateImageDataUrl } from '@/lib/imageValidation'
 import { uploadDataUrlToBlob, deleteBlobImage } from '@/lib/blobStorage'
@@ -23,7 +24,8 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     if (!node) return NextResponse.json({ error: 'Not found' }, { status: 404 })
 
     // Storybook pages support upload/hand-drawn sources in addition to AI generation.
-    const body = await req.json().catch(() => ({})) as { source?: 'upload' | 'draw'; dataUrl?: string }
+    const body = await req.json().catch(() => ({})) as { source?: 'upload' | 'draw'; dataUrl?: string; style?: string | null }
+    const style = imageStyleFor(body.style, owned.adventure.imageStyle)
 
     let imageUrl: string
     if (body.source === 'upload' || body.source === 'draw') {
@@ -33,9 +35,9 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
       if (!uploaded) return NextResponse.json({ error: 'Invalid image data' }, { status: 400 })
       imageUrl = uploaded
     } else if (owned.adventure.storyType === 'storybook') {
-      imageUrl = await generateStorybookPageImage(node.title, node.content, owned.adventure.audience ?? 'all')
+      imageUrl = await generateStorybookPageImage(node.title, node.content, owned.adventure.audience ?? 'all', style)
     } else {
-      imageUrl = await generateSceneImage(node.title, node.content, owned.adventure.audience ?? 'all')
+      imageUrl = await generateSceneImage(node.title, node.content, owned.adventure.audience ?? 'all', undefined, style)
     }
 
     await deleteBlobImage(node.imageUrl)

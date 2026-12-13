@@ -6,6 +6,10 @@ Skip: dependency bumps, lint fixes, internal refactors, admin-only infrastructur
 
 ---
 
+## 2026-12-12
+
+- **Art styles for AI images**: Pick from 10 art styles, including watercolor, comic book, anime, pixel art and claymation, when generating scene art, storybook pages, covers and character portraits; your choice is remembered for the whole story so its images match.
+
 ## 2026-12-11
 
 - **Tip your favorite creators**: Readers can now leave a one-off tip on any story or creator profile with a "Leave a tip" button — no account required — and creators receive the money straight to their bank. Creators set up payouts and track their tips and lifetime earnings in a new Earnings tab under their profile, and can turn the tip button on or off anytime.

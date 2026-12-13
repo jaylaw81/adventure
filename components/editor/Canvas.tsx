@@ -25,6 +25,7 @@ import { Plus, Pencil, Trash2, BookMarked, Check, X, ChevronRight, GitBranch, Bo
 import StoryNode, { type StoryNodeData } from './StoryNode'
 import EditableEdge from './EditableEdge'
 import NodeEditor from './NodeEditor'
+import { saveImageStyle } from './ImageStyleSelect'
 import Toolbar from './Toolbar'
 import AddSceneBar from './AddSceneBar'
 import AdventureSettingsModal from '@/components/shared/AdventureSettingsModal'
@@ -277,6 +278,11 @@ function CanvasInner({ adventure, initialNodes, initialChoices, initialChapters,
   const [dbCharacters, setDbCharacters] = useState<WBCharacter[]>(initialCharacters)
   const [dbItems, setDbItems] = useState<WorldItem[]>(initialItems)
   const [rfNodes, setRfNodes, onNodesChange] = useNodesState(initialNodes.map(toRFNode))
+
+  const handleImageStyleChange = (style: string | null) => {
+    setCurrentAdventure(prev => ({ ...prev, imageStyle: style }))
+    saveImageStyle(adventure.id, style)
+  }
 
   const isWorldBuilder = adventure.storyType === 'world'
   const [rfEdges, setRfEdges, onEdgesChange] = useEdgesState(
@@ -552,6 +558,8 @@ function CanvasInner({ adventure, initialNodes, initialChoices, initialChapters,
         {/* Left sidebar: WorldBuilder panel (characters, items, and its own chapters) */}
         {adventure.storyType === 'world' && (
           <WorldBuilderPanel
+            imageStyle={currentAdventure.imageStyle}
+            onImageStyleChange={handleImageStyleChange}
             adventureId={adventure.id}
             characters={dbCharacters}
             items={dbItems}
@@ -648,6 +656,8 @@ function CanvasInner({ adventure, initialNodes, initialChoices, initialChapters,
             storyType={adventure.storyType}
             worldItems={dbItems}
             characters={dbCharacters}
+            imageStyle={currentAdventure.imageStyle}
+            onImageStyleChange={handleImageStyleChange}
           />
         )}
       </div>

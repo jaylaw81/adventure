@@ -5,11 +5,12 @@ import { worldCharacters } from '@/lib/schema'
 import { requireOwner } from '@/lib/requireOwner'
 import { canGenerateImages } from '@/lib/subscription'
 import { generateCharacterAvatar, isContentPolicyError, CONTENT_POLICY_MESSAGE } from '@/lib/generateImage'
+import { imageStyleFor } from '@/lib/imageStyles'
 import { deleteBlobImage } from '@/lib/blobStorage'
 
 export const maxDuration = 60
 
-export async function POST(_req: Request, { params }: { params: Promise<{ id: string; charId: string }> }) {
+export async function POST(req: Request, { params }: { params: Promise<{ id: string; charId: string }> }) {
   try {
     const { id, charId } = await params
     const owned = await requireOwner(id)
@@ -27,11 +28,13 @@ export async function POST(_req: Request, { params }: { params: Promise<{ id: st
 
     if (!char) return NextResponse.json({ error: 'Character not found' }, { status: 404 })
 
+    const body = await req.json().catch(() => ({})) as { style?: string | null }
     const avatarUrl = await generateCharacterAvatar(
       char.name,
       char.description,
       char.characterType as 'hero' | 'foe',
-      owned.adventure.audience ?? 'all'
+      owned.adventure.audience ?? 'all',
+      imageStyleFor(body.style, owned.adventure.imageStyle)
     )
 
     await deleteBlobImage(char.avatarUrl)

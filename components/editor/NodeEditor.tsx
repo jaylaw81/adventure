@@ -8,6 +8,7 @@ import { analytics } from '@/lib/analytics'
 import type { AnalyzeResult } from '@/app/api/adventures/[id]/nodes/[nodeId]/analyze/route'
 import SoundPicker from './SoundPicker'
 import PhotoSourcePicker from './PhotoSourcePicker'
+import ImageStyleSelect from '@/components/editor/ImageStyleSelect'
 import SceneItemsEditor from './WorldBuilder/SceneItemsEditor'
 import type { WBCharacter, WorldItem, SceneItemPickup } from '@/lib/worldBuilder'
 import { isPremiumInterval } from '@/lib/plans'
@@ -26,9 +27,11 @@ interface Props {
   storyType?: string | null
   worldItems?: WorldItem[]
   characters?: WBCharacter[]
+  imageStyle: string | null
+  onImageStyleChange: (style: string | null) => void
 }
 
-export default function NodeEditor({ node, adventureId, chapters, nodes, onClose, onUpdate, onDelete, onDirtyChange, externalSaveRef, storyType, worldItems = [], characters = [] }: Props) {
+export default function NodeEditor({ node, adventureId, chapters, nodes, onClose, onUpdate, onDelete, onDirtyChange, externalSaveRef, storyType, worldItems = [], characters = [], imageStyle, onImageStyleChange }: Props) {
   const { data: session } = useSession()
   const isOrgTier = session?.user?.tier === 'organization'
   const canUseMedia = isOrgTier || isPremiumInterval(session?.user?.subscriptionInterval) || session?.user?.isAdmin || session?.user?.grandfathered
@@ -146,6 +149,8 @@ export default function NodeEditor({ node, adventureId, chapters, nodes, onClose
     try {
       const res = await fetch(`/api/adventures/${adventureId}/nodes/${node.id}/image`, {
         method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ style: imageStyle }),
       })
       if (!res.ok) {
         const data = await res.json().catch(() => ({})) as { error?: string }
@@ -359,6 +364,11 @@ export default function NodeEditor({ node, adventureId, chapters, nodes, onClose
           )}
           {canUseMedia && !isStorybook && !content.trim() && !imageUrl && (
             <p className="text-xs text-gray-400 mt-1">Add scene content first to generate an image</p>
+          )}
+          {canUseMedia && (
+            <div className="mt-2">
+              <ImageStyleSelect value={imageStyle} onChange={onImageStyleChange} disabled={generatingImage} />
+            </div>
           )}
           {imageError && (
             <p role="alert" className="text-xs text-red-600 mt-1.5">{imageError}</p>

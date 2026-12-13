@@ -17,6 +17,7 @@ export const DEMO_ADVENTURE: Adventure = {
   language: 'en',
   storyType: null,
   coverImageUrl: null,
+  imageStyle: null,
   createdFrom: null,
   readCount: 0,
   createdAt: new Date('2024-01-01'),

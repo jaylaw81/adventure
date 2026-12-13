@@ -58,6 +58,7 @@ export const adventures = pgTable('adventures', {
   language: text('language').notNull().default('en'), // ISO 639-1 story language
   storyType: text('story_type'), // 'path' | 'world' | 'storybook' — null treated as 'path'
   coverImageUrl: text('cover_image_url'), // Storybook: book cover art
+  imageStyle: text('image_style'), // AI art style id from lib/imageStyles.ts; null = standard look
   createdFrom: text('created_from'), // 'blank' | 'template' — null for stories created before tracking
   readCount: integer('read_count').notNull().default(0),
   createdAt: timestamp('created_at').defaultNow().notNull(),

@@ -5,11 +5,14 @@ import { X, Sparkles, RefreshCw, ImageOff, BookOpen, Flag } from 'lucide-react'
 import type { Node } from '@/lib/schema'
 import SoundPicker from '@/components/editor/SoundPicker'
 import PhotoSourcePicker from '@/components/editor/PhotoSourcePicker'
+import ImageStyleSelect from '@/components/editor/ImageStyleSelect'
 
 interface Props {
   block: Node
   adventureId: string
   storyType?: string | null
+  imageStyle: string | null
+  onImageStyleChange: (style: string | null) => void
   onClose: () => void
   onBlockUpdate: (updated: Partial<Node> & { id: string }) => void
 }
@@ -26,7 +29,7 @@ const SWITCHABLE_TYPES = [
   { value: 'ending', label: 'The End', icon: Flag, description: 'A terminal scene that ends the story' },
 ] as const
 
-export default function BlockSidebar({ block, adventureId, storyType, onClose, onBlockUpdate }: Props) {
+export default function BlockSidebar({ block, adventureId, storyType, imageStyle, onImageStyleChange, onClose, onBlockUpdate }: Props) {
   const [imageUrl, setImageUrl] = useState<string | null>(block.imageUrl ?? null)
   const [imagePosition, setImagePosition] = useState<'left' | 'right'>((block.imagePosition as 'left' | 'right') ?? 'right')
   const [soundUrl, setSoundUrl] = useState<string | null>(block.soundUrl ?? null)
@@ -53,7 +56,11 @@ export default function BlockSidebar({ block, adventureId, storyType, onClose, o
     setGeneratingImage(true)
     setImageError(null)
     try {
-      const res = await fetch(`/api/adventures/${adventureId}/nodes/${block.id}/image`, { method: 'POST' })
+      const res = await fetch(`/api/adventures/${adventureId}/nodes/${block.id}/image`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ style: imageStyle }),
+      })
       if (res.ok) {
         const updated: Node = await res.json()
         setImageUrl(updated.imageUrl ?? null)
@@ -252,6 +259,9 @@ export default function BlockSidebar({ block, adventureId, storyType, onClose, o
           {!isStorybook && !hasContent && !imageUrl && (
             <p className="text-xs text-gray-400 mt-1.5">Add scene text first to generate an image</p>
           )}
+          <div className="mt-2">
+            <ImageStyleSelect value={imageStyle} onChange={onImageStyleChange} disabled={generatingImage} />
+          </div>
           {imageError && (
             <p role="alert" className="text-xs text-red-600 mt-1.5">{imageError}</p>
           )}

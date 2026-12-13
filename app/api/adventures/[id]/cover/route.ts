@@ -4,6 +4,7 @@ import { db } from '@/lib/db'
 import { adventures } from '@/lib/schema'
 import { requireOwner } from '@/lib/requireOwner'
 import { generateStorybookCoverImage, isContentPolicyError, CONTENT_POLICY_MESSAGE } from '@/lib/generateImage'
+import { imageStyleFor } from '@/lib/imageStyles'
 import { canGenerateImages } from '@/lib/subscription'
 import { validateImageDataUrl } from '@/lib/imageValidation'
 import { uploadDataUrlToBlob, deleteBlobImage } from '@/lib/blobStorage'
@@ -19,7 +20,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
       return NextResponse.json({ error: 'Cover art requires a monthly subscription' }, { status: 403 })
     }
 
-    const body = await req.json().catch(() => ({})) as { source?: 'upload' | 'draw'; dataUrl?: string }
+    const body = await req.json().catch(() => ({})) as { source?: 'upload' | 'draw'; dataUrl?: string; style?: string | null }
 
     let coverImageUrl: string
     if (body.source === 'upload' || body.source === 'draw') {
@@ -32,7 +33,8 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
       coverImageUrl = await generateStorybookCoverImage(
         owned.adventure.title,
         owned.adventure.description ?? '',
-        owned.adventure.audience ?? 'all'
+        owned.adventure.audience ?? 'all',
+        imageStyleFor(body.style, owned.adventure.imageStyle)
       )
     }
 

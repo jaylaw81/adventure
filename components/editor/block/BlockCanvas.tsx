@@ -21,6 +21,7 @@ import type { AdventureWithCounts } from '@/lib/queries'
 import SceneBlock from './SceneBlock'
 import BlockPalette from './BlockPalette'
 import BlockSidebar from './BlockSidebar'
+import { saveImageStyle } from '@/components/editor/ImageStyleSelect'
 import AdventureSettingsModal from '@/components/shared/AdventureSettingsModal'
 import PublishStatusButton from '@/components/editor/PublishStatusButton'
 
@@ -39,6 +40,12 @@ export default function BlockCanvas({ adventure, initialNodes, initialChoices }:
   const [selectedBlockId, setSelectedBlockId] = useState<string | null>(null)
   const [showSettings, setShowSettings] = useState(false)
   const [adventureTitle, setAdventureTitle] = useState(adventure.title)
+  const [imageStyle, setImageStyle] = useState(adventure.imageStyle)
+
+  const handleImageStyleChange = (style: string | null) => {
+    setImageStyle(style)
+    saveImageStyle(adventure.id, style)
+  }
 
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 5 } })
@@ -227,6 +234,8 @@ export default function BlockCanvas({ adventure, initialNodes, initialChoices }:
               block={selectedBlock}
               adventureId={adventure.id}
               storyType={adventure.storyType}
+              imageStyle={imageStyle}
+              onImageStyleChange={handleImageStyleChange}
               onClose={() => setSelectedBlockId(null)}
               onBlockUpdate={handleBlockUpdate}
             />
@@ -245,10 +254,11 @@ export default function BlockCanvas({ adventure, initialNodes, initialChoices }:
 
       {showSettings && (
         <AdventureSettingsModal
-          adventure={adventure as unknown as AdventureWithCounts}
+          adventure={{ ...adventure, imageStyle } as unknown as AdventureWithCounts}
           onClose={() => setShowSettings(false)}
           onSave={updated => {
             if (updated.title) setAdventureTitle(updated.title)
+            if (updated.imageStyle !== undefined) setImageStyle(updated.imageStyle)
             if (updated.editorMode && updated.editorMode !== adventure.editorMode) {
               window.location.reload()
             }

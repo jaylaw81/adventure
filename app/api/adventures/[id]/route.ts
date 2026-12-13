@@ -4,6 +4,7 @@ import { adventures } from '@/lib/schema'
 import { getAdventureWithData } from '@/lib/queries'
 import { requireOwner } from '@/lib/requireOwner'
 import { revalidateExploreStories } from '@/lib/exploreData'
+import { getImageStyle } from '@/lib/imageStyles'
 import { eq } from 'drizzle-orm'
 
 export async function GET(_req: Request, { params }: { params: Promise<{ id: string }> }) {
@@ -26,7 +27,7 @@ export async function PUT(req: Request, { params }: { params: Promise<{ id: stri
     if (owned.error) return owned.error
 
     const body = await req.json()
-    const { title, description, audience, tags, editorMode, storyType, language } = body
+    const { title, description, audience, tags, editorMode, storyType, language, imageStyle } = body
     const updateData: Partial<typeof adventures.$inferInsert> = { updatedAt: new Date() }
     if (title !== undefined) updateData.title = title
     if (description !== undefined) updateData.description = description
@@ -35,6 +36,7 @@ export async function PUT(req: Request, { params }: { params: Promise<{ id: stri
     if (editorMode !== undefined) updateData.editorMode = editorMode
     if (storyType !== undefined) updateData.storyType = storyType
     if (language !== undefined) updateData.language = language || 'en'
+    if (imageStyle !== undefined) updateData.imageStyle = getImageStyle(imageStyle)?.id ?? null
 
     // Storybook is always Block Builder — its linear page flow has no use for a
     // freeform canvas — regardless of what the client sent.

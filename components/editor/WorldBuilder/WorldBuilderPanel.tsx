@@ -12,6 +12,8 @@ const ITEM_ICON: Record<ItemType, string> = ITEM_TYPE_ICONS
 
 interface Props {
   adventureId: string
+  imageStyle?: string | null
+  onImageStyleChange?: (style: string | null) => void
   characters: WBCharacter[]
   items: WorldItem[]
   onCharactersChange: (chars: WBCharacter[]) => void
@@ -64,6 +66,8 @@ function RailButton({
 
 export default function WorldBuilderPanel({
   adventureId,
+  imageStyle,
+  onImageStyleChange,
   characters,
   items,
   onCharactersChange,
@@ -412,6 +416,8 @@ export default function WorldBuilderPanel({
       {showCharModal && (
         <CharacterModal
           char={editingChar}
+          imageStyle={imageStyle}
+          onImageStyleChange={onImageStyleChange}
           adventureId={adventureId}
           onSave={handleCharSave}
           onDelete={id => onCharactersChange(characters.filter(c => c.id !== id))}

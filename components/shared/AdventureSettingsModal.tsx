@@ -9,6 +9,7 @@ import { STORY_TAGS } from '@/lib/tags'
 import { LANGUAGES } from '@/lib/languages'
 import { titleToSlug } from '@/lib/slugUtils'
 import PhotoSourcePicker from '@/components/editor/PhotoSourcePicker'
+import ImageStyleSelect from '@/components/editor/ImageStyleSelect'
 import { isPremiumInterval } from '@/lib/plans'
 
 interface Props {
@@ -47,6 +48,7 @@ export default function AdventureSettingsModal({ adventure, onClose, onSave }: P
   const [coverImageUrl, setCoverImageUrl] = useState<string | null>(
     (adventure as { coverImageUrl?: string | null }).coverImageUrl ?? null
   )
+  const [imageStyle, setImageStyle] = useState<string | null>(adventure.imageStyle ?? null)
   const [generatingCover, setGeneratingCover] = useState(false)
   const [coverError, setCoverError] = useState<string | null>(null)
   const [coverRegenCount, setCoverRegenCount] = useState(0)
@@ -64,7 +66,11 @@ export default function AdventureSettingsModal({ adventure, onClose, onSave }: P
     setCoverError(null)
     if (isRegen) setCoverRegenCount(c => c + 1)
     try {
-      const res = await fetch(`/api/adventures/${adventure.id}/cover`, { method: 'POST' })
+      const res = await fetch(`/api/adventures/${adventure.id}/cover`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ style: imageStyle }),
+      })
       if (res.ok) {
         const updated = await res.json() as { coverImageUrl: string | null }
         setCoverImageUrl(updated.coverImageUrl ?? null)
@@ -171,11 +177,12 @@ export default function AdventureSettingsModal({ adventure, onClose, onSave }: P
           editorMode: isStorybook ? 'block' : editorMode,
           storyType: isStorybook ? 'storybook' : storyType,
           language,
+          imageStyle,
         }),
       })
       if (!res.ok) throw new Error('Failed to save')
       analytics.adventureSettingsSaved(adventure.id, audience)
-      onSave({ title: title.trim(), description: description.trim(), audience, tags: JSON.stringify(tags), editorMode } as Partial<AdventureWithCounts>)
+      onSave({ title: title.trim(), description: description.trim(), audience, tags: JSON.stringify(tags), editorMode, imageStyle } as Partial<AdventureWithCounts>)
       if (storyTypeChanged) {
         window.location.reload()
       } else {
@@ -292,6 +299,16 @@ export default function AdventureSettingsModal({ adventure, onClose, onSave }: P
             </p>
           )}
         </div>
+
+        {/* AI art style */}
+        {canUseMedia && (
+          <ImageStyleSelect
+            value={imageStyle}
+            onChange={setImageStyle}
+            disabled={generatingCover}
+            hint="Used for new AI images in this story; existing images don't change."
+          />
+        )}
 
         {/* Cover Image — Storybook only */}
         {isStorybook && (
