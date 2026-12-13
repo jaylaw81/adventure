@@ -54,7 +54,7 @@ function SignUpForm() {
       return
     }
 
-    analytics.userRegistered('credentials')
+    analytics.userRegistered()
 
     const signInRes = await signIn('credentials', {
       email: email.trim().toLowerCase(),
@@ -203,7 +203,7 @@ function SignUpForm() {
         </div>
 
         <button
-          onClick={() => { analytics.userRegistered('google'); signIn('google', { callbackUrl: '/' }) }}
+          onClick={() => signIn('google', { callbackUrl: '/' })}
           className="w-full flex items-center justify-center gap-3 px-4 py-2.5 border border-gray-200 rounded-xl hover:bg-gray-50 transition-colors text-sm font-medium text-gray-700 shadow-sm"
         >
           <svg width="18" height="18" viewBox="0 0 18 18">

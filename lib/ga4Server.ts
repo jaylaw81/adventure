@@ -1,14 +1,17 @@
 /**
- * Server-side GA4 ecommerce via the Measurement Protocol.
+ * Server-side GA4 events via the Measurement Protocol: purchases, lead conversion and Google sign-ups.
  *
  * The browser's GA client_id (and session_id, for traffic-source attribution) is captured
  * when a Checkout Session is created and stored in the Stripe subscription's metadata.
  * The Stripe webhook then reports each paid invoice — first payment and every renewal —
  * as a GA4 `purchase`, which populates Reports → Business objectives → Drive online sales.
+ * A customer's first ever payment also sends `close_convert_lead`, pairing with the
+ * `generate_lead` sent when they registered.
  *
  * Only visitors who granted analytics consent are tracked: without consent the IDs are
  * never captured, and nothing is sent for that subscription.
  */
+import { headers } from 'next/headers'
 import { CONSENT_COOKIE, CONSENT_VERSION } from '@/lib/cookieConsent'
 
 const MEASUREMENT_ID = process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID
@@ -36,7 +39,7 @@ function hasAnalyticsConsent(cookieHeader: string): boolean {
  * Reads the GA client_id and current session_id from the request cookies.
  * Returns null when analytics consent wasn't granted or GA hasn't set its cookies yet.
  */
-export function gaIdsFromRequest(req: Request): GaIds | null {
+export function gaIdsFromRequest(req: { headers: Pick<Headers, 'get'> }): GaIds | null {
   const cookieHeader = req.headers.get('cookie') ?? ''
   if (!hasAnalyticsConsent(cookieHeader)) return null
 
@@ -55,6 +58,42 @@ export function gaIdsFromRequest(req: Request): GaIds | null {
   return ids
 }
 
+type GaEvent = { name: string; params: Record<string, unknown> }
+
+/** Never throws, and gives up after 3 seconds: analytics must not break or stall billing or sign-in. */
+async function sendGaEvents(clientId: string, events: GaEvent[], timestampMicros?: number): Promise<void> {
+  if (!MEASUREMENT_ID || !API_SECRET) return
+  const names = events.map(e => e.name).join(', ')
+  try {
+    const res = await fetch(
+      `https://www.google-analytics.com/mp/collect?measurement_id=${MEASUREMENT_ID}&api_secret=${API_SECRET}`,
+      {
+        method: 'POST',
+        body: JSON.stringify({ client_id: clientId, ...(timestampMicros ? { timestamp_micros: timestampMicros } : {}), events }),
+        signal: AbortSignal.timeout(3000),
+      },
+    )
+    if (!res.ok) console.error(`GA4 ${names} failed:`, res.status)
+  } catch (err) {
+    console.error(`GA4 ${names} failed:`, err)
+  }
+}
+
+/**
+ * Reports a new account created through Google. Runs in the OAuth callback, the only place that knows
+ * whether the account is new; email sign-ups are reported by the browser (analytics.userRegistered).
+ */
+export async function sendGaGoogleSignup(): Promise<void> {
+  try {
+    const ids = gaIdsFromRequest({ headers: await headers() })
+    if (!ids) return
+    const params = { method: 'google', engagement_time_msec: 1, ...(ids.gaSessionId ? { session_id: ids.gaSessionId } : {}) }
+    await sendGaEvents(ids.gaClientId, [{ name: 'user_registered', params }, { name: 'generate_lead', params }])
+  } catch (err) {
+    console.error('GA4 Google sign-up failed:', err)
+  }
+}
+
 export type GaPurchase = {
   clientId: string
   sessionId?: string | null
@@ -65,14 +104,14 @@ export type GaPurchase = {
   /** 'subscription_create' for the first payment, 'subscription_cycle' for renewals */
   billingReason: string | null
   paidAt?: number | null // unix seconds
+  /** The customer has never paid for a subscription before */
+  isFirstPayment: boolean
 }
 
 const INTERVAL_NAMES: Record<string, string> = { day: 'Daily', week: 'Weekly', month: 'Monthly', year: 'Yearly' }
 
-/** Sends a GA4 `purchase` event. Never throws: analytics must not break billing. */
+/** Sends a GA4 `purchase`, plus `close_convert_lead` on a customer's first ever payment. */
 export async function sendGaPurchase(p: GaPurchase): Promise<void> {
-  if (!MEASUREMENT_ID || !API_SECRET) return
-
   const value = p.valueCents / 100
   const currency = p.currency.toUpperCase()
   const planName = `StoryQuestor ${INTERVAL_NAMES[p.interval ?? ''] ?? 'Subscription'}`
@@ -82,18 +121,17 @@ export async function sendGaPurchase(p: GaPurchase): Promise<void> {
   const paidAtMs = p.paidAt ? p.paidAt * 1000 : null
   const timestamp = paidAtMs && Date.now() - paidAtMs < 71 * 3600_000 ? paidAtMs * 1000 : undefined
 
-  const body = {
-    client_id: p.clientId,
-    ...(timestamp ? { timestamp_micros: timestamp } : {}),
-    events: [{
+  // Renewals happen with no visitor on the site, so don't tie them to the signup session
+  const session = { ...(p.sessionId && !isRenewal ? { session_id: p.sessionId } : {}), engagement_time_msec: 1 }
+
+  await sendGaEvents(p.clientId, [
+    {
       name: 'purchase',
       params: {
         transaction_id: p.transactionId,
         value,
         currency,
-        // Renewals happen with no visitor on the site, so don't tie them to the signup session
-        ...(p.sessionId && !isRenewal ? { session_id: p.sessionId } : {}),
-        engagement_time_msec: 1,
+        ...session,
         purchase_type: isRenewal ? 'renewal' : 'new_subscription',
         items: [{
           item_id: p.interval ?? 'subscription',
@@ -104,16 +142,7 @@ export async function sendGaPurchase(p: GaPurchase): Promise<void> {
           quantity: 1,
         }],
       },
-    }],
-  }
-
-  try {
-    const res = await fetch(
-      `https://www.google-analytics.com/mp/collect?measurement_id=${MEASUREMENT_ID}&api_secret=${API_SECRET}`,
-      { method: 'POST', body: JSON.stringify(body) },
-    )
-    if (!res.ok) console.error('GA4 purchase failed:', res.status)
-  } catch (err) {
-    console.error('GA4 purchase failed:', err)
-  }
+    },
+    ...(p.isFirstPayment ? [{ name: 'close_convert_lead', params: { value, currency, ...session } }] : []),
+  ], timestamp)
 }

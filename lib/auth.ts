@@ -12,6 +12,7 @@ import { getPricingConfig } from '@/lib/pricing'
 import { getIpFromServerHeaders } from '@/lib/signupAbuse'
 import { orgHasAccess } from '@/lib/orgBilling'
 import { recordSocialSignup } from '@/lib/socialAttribution'
+import { sendGaGoogleSignup } from '@/lib/ga4Server'
 
 async function resolveEffectiveTier(email: string, storedTier: string): Promise<string> {
   if (storedTier !== 'free') return storedTier
@@ -108,6 +109,7 @@ export const authOptions: NextAuthOptions = {
               unsubscribeToken: newUser.unsubscribeToken,
             }).catch(console.error)
           }
+          await sendGaGoogleSignup()
         } else {
           // Returning user — record last login time
           await db.update(users).set({ lastLoginAt: new Date() }).where(eq(users.email, user.email))

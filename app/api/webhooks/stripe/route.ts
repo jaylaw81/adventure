@@ -219,6 +219,16 @@ export async function POST(req: Request) {
           : subDetails.subscription.id
         const subscription = await stripe.subscriptions.retrieve(subscriptionId)
 
+        // Earlier paid invoices, not billing_reason, decide whether this lead just converted: a first invoice
+        // covered by credit makes the first real payment a renewal, and resubscribing isn't a new conversion
+        const earlier = await stripe.invoices.list({
+          customer: subscription.customer as string,
+          status: 'paid',
+          created: { lt: invoice.created },
+          limit: 100,
+        })
+        const isFirstPayment = !earlier.data.some(i => i.amount_paid > 0 && i.parent?.subscription_details)
+
         await sendGaPurchase({
           clientId: gaClientId,
           sessionId: subDetails.metadata?.gaSessionId ?? null,
@@ -228,6 +238,7 @@ export async function POST(req: Request) {
           interval: subscription.items.data[0]?.price?.recurring?.interval ?? null,
           billingReason: invoice.billing_reason ?? null,
           paidAt: invoice.status_transitions?.paid_at ?? null,
+          isFirstPayment,
         })
         break
       }

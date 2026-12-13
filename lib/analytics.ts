@@ -114,9 +114,11 @@ export const analytics = {
     track('survey_answer', { survey_slug: slug, question_key: questionKey, question_type: questionType, answer_value: answerValue }),
 
   // --- Auth ---
-  userRegistered: (method: 'credentials' | 'google') => {
-    track('user_registered', { method })
-    track('close_convert_lead')
+  // Email sign-ups only: Google accounts are created in the OAuth callback and reported from the server
+  // (sendGaGoogleSignup). The lead converts on their first payment, also server-side.
+  userRegistered: () => {
+    track('user_registered', { method: 'credentials' })
+    track('generate_lead', { method: 'credentials' })
   },
 
   // --- Billing (purchase itself is sent server-side from the Stripe webhook) ---
