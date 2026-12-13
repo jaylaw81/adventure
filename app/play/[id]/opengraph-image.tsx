@@ -1,3 +1,5 @@
+// Kept outside the (main) route group on purpose: inside a group Next.js adds a hash to this route's URL
+// (opengraph-image-1srowr), which breaks the plain /play/<id>/opengraph-image links used in page metadata.
 import { ImageResponse } from 'next/og'
 import { getAdventure, getStartNode } from '@/lib/queries'
 import { isUnsplashUrl } from '@/lib/imageCredit'

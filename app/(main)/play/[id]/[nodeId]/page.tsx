@@ -4,8 +4,13 @@ import type { Metadata } from 'next'
 import { getServerSession } from 'next-auth'
 import { Compass } from 'lucide-react'
 
-export const metadata: Metadata = {
-  robots: { index: false, follow: false },
+export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
+  const image = `https://www.storyquestor.com/play/${(await params).id}/opengraph-image`
+  return {
+    robots: { index: false, follow: false },
+    openGraph: { type: 'article', siteName: 'StoryQuestor', images: [{ url: image, width: 1200, height: 630 }] },
+    twitter: { card: 'summary_large_image', images: [image] },
+  }
 }
 import { eq, sql } from 'drizzle-orm'
 import { headers } from 'next/headers'

@@ -5,6 +5,7 @@
 //   THREADS_ACCESS_TOKEN                   (long-lived; refreshed automatically, see refreshThreadsToken)
 //   FACEBOOK_PAGE_ID, FACEBOOK_PAGE_ACCESS_TOKEN (a Page token from a long-lived user token never expires)
 
+import sharp from 'sharp'
 import { eq } from 'drizzle-orm'
 import { db } from '@/lib/db'
 import { siteSettings } from '@/lib/schema'
@@ -17,7 +18,6 @@ export interface SocialPost {
   url: string         // canonical link; UTM params are added per platform
   title: string       // link card title
   description: string // link card description
-  imageUrl?: string | null
   tags: string[]      // without '#'
   mastodonTags?: string[] // Mastodon's longer set (lib/mastodonTags.ts); falls back to tags
 }
@@ -87,20 +87,35 @@ export function bskyText(post: SocialPost): { text: string; facets: unknown[] } 
   return { text, facets }
 }
 
-async function bskyThumb(imageUrl: string, accessJwt: string) {
+/** The og:image a page declares: the same picture other networks show when the page is shared. */
+export function ogImageFrom(html: string): string | null {
+  const tag = html.match(/<meta\b[^>]*\bproperty="og:image"[^>]*>/i)?.[0]
+  return tag?.match(/\bcontent="([^"]+)"/i)?.[1].replace(/&amp;/g, '&') ?? null
+}
+
+/** Uploads the page's share image for the link card. Without one the card still posts, just with no picture. */
+async function bskyThumb(pageUrl: string, accessJwt: string) {
   try {
-    const img = await fetch(imageUrl)
-    if (!img.ok) return undefined
-    const type = img.headers.get('content-type') ?? 'image/jpeg'
-    const bytes = new Uint8Array(await img.arrayBuffer())
-    if (bytes.length > BSKY_MAX_BLOB || !type.startsWith('image/')) return undefined // card still posts, just without art
+    const page = await fetch(pageUrl, { signal: AbortSignal.timeout(15_000) })
+    const imageUrl = page.ok ? ogImageFrom(await page.text()) : null
+    if (!imageUrl) throw new Error(`no share image found (page ${page.status})`)
+    const img = await fetch(imageUrl, { signal: AbortSignal.timeout(15_000) })
+    let type = img.headers.get('content-type') ?? ''
+    if (!img.ok || !type.startsWith('image/')) throw new Error(`share image returned ${img.status} ${type}`)
+    let bytes = new Uint8Array(await img.arrayBuffer())
+    if (bytes.length > BSKY_MAX_BLOB) {
+      const small = await sharp(bytes).resize({ width: 1200, withoutEnlargement: true }).jpeg({ quality: 85 }).toBuffer()
+      bytes = new Uint8Array(small)
+      type = 'image/jpeg'
+    }
     const out = await bskyJson('com.atproto.repo.uploadBlob', {
       method: 'POST',
       headers: { 'Content-Type': type, Authorization: `Bearer ${accessJwt}` },
       body: bytes,
     })
     return out.blob
-  } catch {
+  } catch (err) {
+    console.error(`Bluesky thumbnail skipped for ${pageUrl}:`, err)
     return undefined
   }
 }
@@ -112,7 +127,7 @@ export async function postToBluesky(post: SocialPost, link: string): Promise<str
     body: JSON.stringify({ identifier: process.env.BLUESKY_HANDLE, password: process.env.BLUESKY_APP_PASSWORD }),
   })
   const { text, facets } = bskyText(post)
-  const thumb = post.imageUrl ? await bskyThumb(post.imageUrl, session.accessJwt) : undefined
+  const thumb = await bskyThumb(post.url, session.accessJwt)
 
   const out = await bskyJson('com.atproto.repo.createRecord', {
     method: 'POST',

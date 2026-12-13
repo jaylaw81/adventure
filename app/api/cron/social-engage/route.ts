@@ -17,7 +17,6 @@ import {
 import { snapshotFollowers } from '@/lib/socialStats'
 import { SOCIAL_PLATFORMS } from '@/lib/socialPlatforms'
 import { withCronLog } from '@/lib/cronJobs'
-import { isUnsplashUrl } from '@/lib/imageCredit'
 import { mastodonTags, parseStoryTags } from '@/lib/mastodonTags'
 import { ENGAGE_KINDS as KINDS, engageKindFor, guideFor, promptGenreFor, utcDayIndex, type EngageKind as Kind } from '@/lib/socialSchedule'
 
@@ -66,7 +65,6 @@ type Plan = {
   url: string
   title: string
   description: string
-  imageUrl?: string | null
   tags: string[]
   mastodonTags: string[]
   brief: string
@@ -97,9 +95,8 @@ async function history(): Promise<Entry[]> {
 async function planChoose(recent: Entry[], dayIndex: number): Promise<Plan | null> {
   const storyId = sql.raw('"adventures"."id"')
   const avgRating = sql<number>`coalesce((select avg(r.rating) from story_reviews r where r.adventure_id = ${storyId} and r.hidden = false), ${NEUTRAL_RATING})`
-  const startImage = sql<string | null>`(select n.image_url from nodes n where n.adventure_id = ${storyId} and n.node_type = 'start' and n.image_url is not null limit 1)`
   const stories = await db
-    .select({ id: adventures.id, title: adventures.title, description: adventures.description, tags: adventures.tags, slug: adventures.storySlug, cover: adventures.coverImageUrl, startImage })
+    .select({ id: adventures.id, title: adventures.title, description: adventures.description, tags: adventures.tags, slug: adventures.storySlug })
     .from(adventures)
     .where(and(
       eq(adventures.isPublic, true),
@@ -148,7 +145,6 @@ async function planChoose(recent: Entry[], dayIndex: number): Promise<Plan | nul
       url: `${SITE_URL}/story/${s.slug}`,
       title: s.title,
       description: s.description.trim() || 'A branching story where your choices decide the ending.',
-      imageUrl: [s.cover, s.startImage].find(u => u && !isUnsplashUrl(u)) ?? null, // platforms copy thumbnails, which Unsplash doesn't allow
       tags,
       mastodonTags: mastodonTags('choose', dayIndex, parseStoryTags(s.tags)),
       brief: `Format: "What would you choose?"
@@ -308,7 +304,7 @@ async function handler(req: Request) {
     return NextResponse.json({ skipped: written.error, kind: plan.kind })
   }
 
-  const base: Omit<SocialPost, 'text'> = { url: plan.url, title: plan.title, description: plan.description, imageUrl: plan.imageUrl, tags: plan.tags, mastodonTags: plan.mastodonTags }
+  const base: Omit<SocialPost, 'text'> = { url: plan.url, title: plan.title, description: plan.description, tags: plan.tags, mastodonTags: plan.mastodonTags }
   const numbered: SocialPost = { ...base, text: withNumberedOptions(written.text, plan.pollOptions) }
   const plain: SocialPost = { ...base, text: written.text }
   // Platforms with a poll for these choices get the plain text; the rest list the choices in the text
@@ -323,7 +319,7 @@ async function handler(req: Request) {
       kind: plan.kind,
       text: written.text,
       title: plan.storyTitle ?? plan.title,
-      bluesky: { ...bskyText(postFor('bluesky')), link: withUtm(plan.url, 'bluesky', campaign), image: plan.imageUrl ?? null },
+      bluesky: { ...bskyText(postFor('bluesky')), link: withUtm(plan.url, 'bluesky', campaign) },
       mastodon: { status: mastodonText(postFor('mastodon'), withUtm(plan.url, 'mastodon', campaign)), poll: poll ?? null },
       threads: { text: threadsText(postFor('threads')), link: withUtm(plan.url, 'threads', campaign), poll: hasPoll('threads') ? plan.pollOptions : null },
       facebook: { message: facebookText(postFor('facebook')), link: withUtm(plan.url, 'facebook', campaign) },

@@ -8,6 +8,7 @@ Skip: dependency bumps, lint fixes, internal refactors, admin-only infrastructur
 
 ## 2026-12-13
 
+- **Story preview images when you share**: Sharing a story link on social media or in a message now shows the story's own preview card, with its title and artwork, instead of no picture.
 - **Unsplash photos in your stories**: Monthly and yearly members can now search millions of free Unsplash photos right in the editor and use them for scenes, storybook pages and covers, with the photographer credited automatically.
 - **Newest stories first on Explore**: The Explore page now lists stories from newest to oldest, so fresh stories are easy to find and older ones no longer jump to the top when they're edited.
 

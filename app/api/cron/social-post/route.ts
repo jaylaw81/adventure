@@ -9,7 +9,6 @@ import {
 } from '@/lib/social'
 import { SOCIAL_PLATFORMS } from '@/lib/socialPlatforms'
 import { withCronLog } from '@/lib/cronJobs'
-import { isUnsplashUrl } from '@/lib/imageCredit'
 import { mastodonTags, parseStoryTags } from '@/lib/mastodonTags'
 import { postKindFor, utcDayIndex } from '@/lib/socialSchedule'
 
@@ -31,19 +30,6 @@ async function postedLog(): Promise<Map<string, Date>> {
   return new Map(rows.map(r => [r.key, new Date((JSON.parse(r.value) as { at: string }).at)]))
 }
 
-/** Unsplash serves originals at full size; ask for a card-sized JPEG so Bluesky accepts the thumbnail. */
-function cardImage(url: string | null): string | null {
-  if (!url) return null
-  try {
-    const u = new URL(url)
-    if (!u.hostname.endsWith('unsplash.com')) return url
-    u.searchParams.set('w', '1200'); u.searchParams.set('q', '75'); u.searchParams.set('fm', 'jpg'); u.searchParams.set('fit', 'crop')
-    return u.toString()
-  } catch {
-    return url
-  }
-}
-
 /**
  * 'new': the post that went live this week (or one a failed run never sent).
  * 'catalog': an older post that has never been shared, newest first.
@@ -52,7 +38,7 @@ function cardImage(url: string | null): string | null {
 async function nextBlogPost(log: Map<string, Date>, platforms: Platform[], mode: 'new' | 'catalog', dayIndex: number): Promise<Item | null> {
   const weekAgo = new Date(Date.now() - 7 * 86_400_000).toISOString().slice(0, 10)
   const posts = await db
-    .select({ slug: blogPosts.slug, title: blogPosts.title, description: blogPosts.description, heroImageUrl: blogPosts.heroImageUrl })
+    .select({ slug: blogPosts.slug, title: blogPosts.title, description: blogPosts.description })
     .from(blogPosts)
     .where(and(isLiveBlogPost(), mode === 'new'
       ? sql`${blogPosts.publishedAt} >= ${weekAgo}`
@@ -72,7 +58,6 @@ async function nextBlogPost(log: Map<string, Date>, platforms: Platform[], mode:
       url: `${SITE_URL}/blog/${p.slug}`,
       title: p.title,
       description: p.description,
-      imageUrl: cardImage(p.heroImageUrl),
       tags: ['WritingCommunity', 'InteractiveFiction'],
       mastodonTags: mastodonTags('blog', dayIndex),
     },
@@ -99,8 +84,6 @@ async function nextStory(log: Map<string, Date>, platforms: Platform[], dayIndex
       title: adventures.title,
       description: adventures.description,
       tags: adventures.tags,
-      cover: adventures.coverImageUrl,
-      startImage,
     })
     .from(adventures)
     .where(and(
@@ -133,7 +116,6 @@ async function nextStory(log: Map<string, Date>, platforms: Platform[], dayIndex
       url: `${SITE_URL}/story/${s.slug}`,
       title: s.title,
       description: blurb,
-      imageUrl: [s.cover, s.startImage].find(u => u && !isUnsplashUrl(u)) ?? null, // platforms copy thumbnails, which Unsplash doesn't allow
       tags: ['InteractiveFiction', 'CYOA'],
       mastodonTags: mastodonTags('story', dayIndex, parseStoryTags(s.tags)),
     },
@@ -177,7 +159,7 @@ async function handler(req: Request) {
       kind: item.kind,
       id: item.id,
       title: item.post.title,
-      bluesky: { ...bskyText(item.post), link: link('bluesky'), image: item.post.imageUrl },
+      bluesky: { ...bskyText(item.post), link: link('bluesky') },
       mastodon: { status: mastodonText(item.post, link('mastodon')) },
       threads: { text: threadsText(item.post), link: link('threads') },
       facebook: { message: facebookText(item.post), link: link('facebook') },

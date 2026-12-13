@@ -203,7 +203,7 @@ export default function CYOAHistoryPage() {
     headline: 'Choose Your Own Adventure — History, Books & Series Guide',
     description: 'The complete history of the Choose Your Own Adventure book series, from its 1969 origin to the Chooseco revival.',
     url: PAGE_URL,
-    image: `${SITE_URL}/opengraph-image`,
+    image: `${SITE_URL}/storyquestor-fb.png`,
     datePublished: '2026-06-14',
     dateModified: '2026-08-22',
     author: { '@type': 'Organization', name: 'StoryQuestor', url: SITE_URL },
