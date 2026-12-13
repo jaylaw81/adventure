@@ -31,6 +31,7 @@ export interface CronRunLog {
 
 const MAX_ERRORS = 5
 const MAX_TEXT = 200
+const MAX_WARNING = 800
 
 /** Collects messages under any `error` key, at any depth (e.g. per-platform social failures). */
 function collectErrors(value: unknown, out: string[], depth = 0) {
@@ -49,7 +50,7 @@ function summarize(body: unknown): CronRunLog['summary'] {
   const out: CronRunLog['summary'] = {}
   if (!body || typeof body !== 'object' || Array.isArray(body)) return out
   for (const [k, v] of Object.entries(body as Record<string, unknown>)) {
-    if (k === 'error') continue
+    if (k === 'error' || k === 'warning') continue
     if (typeof v === 'number' || typeof v === 'boolean' || v === null) out[k] = v
     else if (typeof v === 'string') out[k] = v.slice(0, MAX_TEXT)
     else if (Array.isArray(v)) out[k] = v.length
@@ -108,7 +109,12 @@ export function withCronLog(job: CronJobName, handler: (req: Request) => Promise
     if (typeof topError === 'string') errors.push(topError.slice(0, MAX_TEXT))
     collectErrors(body && typeof body === 'object' ? { ...(body as object), error: undefined } : null, errors)
 
+    // A job that ran but didn't do its work (e.g. a skipped social post) reports why in `warning`
+    const warning = body && typeof body === 'object' ? (body as { warning?: unknown }).warning : undefined
+    if (typeof warning === 'string') errors.push(warning.slice(0, MAX_WARNING))
+
     const summary = summarize(body)
+    if (typeof warning === 'string') delete summary.skipped // the warning already says why
     const failedCount = typeof summary.failed === 'number' ? summary.failed : 0
     const outcome: CronRunLog['outcome'] =
       !res.ok || typeof topError === 'string' ? 'fail' : errors.length > 0 || failedCount > 0 ? 'warn' : 'ok'
