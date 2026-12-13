@@ -10,13 +10,11 @@ import {
 import { SOCIAL_PLATFORMS } from '@/lib/socialPlatforms'
 import { withCronLog } from '@/lib/cronJobs'
 import { mastodonTags, parseStoryTags } from '@/lib/mastodonTags'
+import { postKindFor, utcDayIndex } from '@/lib/socialSchedule'
 
 export const maxDuration = 60
 
 const SITE_URL = 'https://www.storyquestor.com'
-const STORY_DAYS = [1, 3, 4]  // Mon, Wed, Thu (UTC): a featured community story
-const BLOG_DAY = 2            // Tue: announce the blog post that went live (they go live on Tuesdays)
-const CATALOG_DAY = 5         // Fri: share one older blog post from the back catalog
 const MIN_READS = 10          // a little proof that real readers finished the opening
 const REPOST_AFTER_DAYS = 120 // a story can come round again after this long
 const NEUTRAL_RATING = 3.5   // stands in for stories nobody has reviewed yet
@@ -161,13 +159,14 @@ async function handler(req: Request) {
 
   const now = new Date()
   const weekday = now.getUTCDay()
-  const dayIndex = Math.floor(now.getTime() / 86_400_000)
+  const dayIndex = utcDayIndex(now)
   const log = await postedLog()
 
+  const kind = forced ?? postKindFor(now)
   let item: Item | null = null
-  if (forced === 'blog' || (!forced && weekday === BLOG_DAY)) item = await nextBlogPost(log, targets, 'new', dayIndex)
-  else if (forced === 'catalog' || (!forced && weekday === CATALOG_DAY)) item = await nextBlogPost(log, targets, 'catalog', dayIndex)
-  else if (forced === 'story' || (!forced && STORY_DAYS.includes(weekday))) item = await nextStory(log, targets, dayIndex)
+  if (kind === 'blog') item = await nextBlogPost(log, targets, 'new', dayIndex)
+  else if (kind === 'catalog') item = await nextBlogPost(log, targets, 'catalog', dayIndex)
+  else if (kind === 'story') item = await nextStory(log, targets, dayIndex)
   if (!item) return NextResponse.json({ skipped: 'nothing to post today', weekday })
 
   if (dryRun) {

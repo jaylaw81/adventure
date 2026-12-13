@@ -5,7 +5,8 @@ import {
   Heart, Repeat2, MessageCircle, MousePointerClick, UserPlus, ExternalLink,
   AlertTriangle, Users, RefreshCw, Eye,
 } from 'lucide-react'
-import type { SocialOverview, PostFormat, PlatformResult } from '@/lib/socialStats'
+import type { PostFormat, PlatformResult } from '@/lib/socialStats'
+import type { AdminSocial } from '@/app/api/admin/social/route'
 import { PLATFORM_LABEL, type Platform } from '@/lib/socialPlatforms'
 import TestPostPanel from './TestPostPanel'
 
@@ -22,6 +23,8 @@ const FORMAT_CHIP: Record<PostFormat, string> = {
 }
 
 const n1 = (x: number) => (Math.round(x * 10) / 10).toString()
+const dayLabel = (iso: string) => new Date(iso).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })
+const timeLabel = (iso: string) => new Date(iso).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', timeZoneName: 'short' })
 const dateLabel = (iso: string) => new Date(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
 
 function Sparkline({ points }: { points: number[] }) {
@@ -74,7 +77,7 @@ function PlatformCell({ r }: { r?: PlatformResult }) {
 }
 
 export default function AdminSocialPage() {
-  const [data, setData] = useState<SocialOverview | null>(null)
+  const [data, setData] = useState<AdminSocial | null>(null)
   const [error, setError] = useState(false)
   const [loading, setLoading] = useState(true)
 
@@ -108,12 +111,47 @@ export default function AdminSocialPage() {
       {error && <div className="bg-white border border-slate-200 rounded-xl p-8 text-center text-slate-400 text-sm">Failed to load social data.</div>}
       {!error && !data && <div className="p-8 text-center text-slate-400 text-sm">Loading…</div>}
       {!error && <TestPostPanel onPosted={load} />}
+      {data && <Upcoming data={data} />}
       {data && <Overview data={data} />}
     </div>
   )
 }
 
-function Overview({ data }: { data: SocialOverview }) {
+/** Scheduled posts for the next 7 days, in the viewer's own time zone. */
+function Upcoming({ data }: { data: AdminSocial }) {
+  return (
+    <section aria-labelledby="upcoming-heading" className="bg-white border border-slate-200 rounded-xl shadow-sm overflow-hidden mb-6">
+      <div className="px-5 py-3.5 border-b border-slate-200 bg-slate-50 flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
+        <h2 id="upcoming-heading" className="text-sm font-semibold text-slate-700">Upcoming posts</h2>
+        <span className="text-xs text-slate-500">
+          Next 7 days, in your time zone{data.enabled.length > 0 && `. Goes to ${data.enabled.map(p => PLATFORM_LABEL[p]).join(', ')}`}
+        </span>
+      </div>
+      {data.upcoming.length === 0 ? (
+        <p className="px-5 py-8 text-center text-sm text-slate-500">No posts are scheduled.</p>
+      ) : (
+        <ol className="divide-y divide-slate-100">
+          {data.upcoming.map((p, i) => {
+            const day = dayLabel(p.at)
+            const sameDay = i > 0 && dayLabel(data.upcoming[i - 1].at) === day
+            return (
+              <li key={p.at} className="px-5 py-2.5 flex flex-wrap items-baseline gap-x-4 gap-y-1 text-sm">
+                <time dateTime={p.at} className="flex w-52 shrink-0 gap-2 tabular-nums">
+                  <span className={`w-24 ${sameDay ? 'text-slate-400' : 'font-medium text-slate-800'}`}>{day}</span>
+                  <span className="text-slate-600">{timeLabel(p.at)}</span>
+                </time>
+                <span className={`shrink-0 px-2 py-0.5 rounded-full text-xs font-medium ${FORMAT_CHIP[p.format]}`}>{FORMAT_LABEL[p.format]}</span>
+                <span className="min-w-0 text-slate-600">{p.detail}</span>
+              </li>
+            )
+          })}
+        </ol>
+      )}
+    </section>
+  )
+}
+
+function Overview({ data }: { data: AdminSocial }) {
   const [openPoll, setOpenPoll] = useState<string | null>(null)
 
   return (

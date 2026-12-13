@@ -18,6 +18,7 @@ import { snapshotFollowers } from '@/lib/socialStats'
 import { SOCIAL_PLATFORMS } from '@/lib/socialPlatforms'
 import { withCronLog } from '@/lib/cronJobs'
 import { mastodonTags, parseStoryTags } from '@/lib/mastodonTags'
+import { ENGAGE_KINDS as KINDS, engageKindFor, guideFor, promptGenreFor, utcDayIndex, type EngageKind as Kind } from '@/lib/socialSchedule'
 
 export const maxDuration = 120
 
@@ -25,9 +26,6 @@ const SITE_URL = 'https://www.storyquestor.com'
 const GROQ_URL = 'https://api.groq.com/openai/v1/chat/completions'
 // A production Groq model with strict structured outputs; GROQ_MODEL overrides it
 const MODEL = process.env.GROQ_MODEL || 'openai/gpt-oss-120b'
-const KINDS = ['choose', 'prompt', 'tip'] as const
-type Kind = (typeof KINDS)[number]
-
 const MIN_READS = 10
 const MIN_RATING = 3
 const NEUTRAL_RATING = 3.5
@@ -37,16 +35,6 @@ const MAX_TEXT_GRAPHEMES = 220   // leaves room for hashtags inside Bluesky's 30
 const BSKY_POST_GRAPHEMES = 300
 const MASTODON_POLL_OPTION_MAX = 50
 const POLL_HOURS = 24
-
-const GUIDES = [
-  { slug: 'branching-story-structure', title: 'Branching story structure explained', about: 'Diamonds, hubs, gauntlets and time caves: the structural patterns branching stories are built from, and when to use each.' },
-  { slug: 'how-to-create-meaningful-choices', title: 'How to create meaningful choices', about: 'Why some choices feel weighty and others feel fake, and how stakes, character and consequence separate the two.' },
-  { slug: 'how-to-write-branching-stories', title: 'How to write branching stories', about: 'Plan a premise, map the paths, draft one route fully, then branch without losing track of the plot.' },
-  { slug: 'how-to-write-multiple-endings', title: 'How to write multiple endings', about: 'Designing endings that all feel earned, so readers who explore every path are rewarded.' },
-  { slug: 'interactive-fiction-genres', title: 'Interactive fiction genres', about: 'How branching structure interacts with genre conventions, from horror and mystery to romance, fantasy and sci-fi.' },
-]
-
-const PROMPT_GENRES = ['mystery', 'fantasy', 'sci-fi', 'horror', 'historical', 'survival', 'heist', 'fairy tale', 'space exploration', 'detective', 'ghost story', 'time travel']
 
 const SYSTEM = `You write short social media posts for StoryQuestor, a free website where people write and read choose-your-own-adventure stories in the browser.
 
@@ -176,7 +164,7 @@ Invitation: the reader can pick for real and see where it leads by playing the s
 }
 
 function planPrompt(dayIndex: number): Plan {
-  const genre = PROMPT_GENRES[Math.floor(dayIndex / KINDS.length) % PROMPT_GENRES.length]
+  const genre = promptGenreFor(dayIndex)
   return {
     kind: 'prompt',
     url: `${SITE_URL}/create`,
@@ -191,7 +179,7 @@ Invitation: write where each path goes on StoryQuestor, where both branches can 
 }
 
 function planTip(dayIndex: number): Plan {
-  const g = GUIDES[Math.floor(dayIndex / KINDS.length) % GUIDES.length]
+  const g = guideFor(dayIndex)
   return {
     kind: 'tip',
     url: `${SITE_URL}/guide/${g.slug}`,
@@ -303,8 +291,8 @@ async function handler(req: Request) {
     return NextResponse.json({ skipped: 'already posted today' })
   }
 
-  const dayIndex = Math.floor(now.getTime() / 86_400_000)
-  const kind: Kind = forced ?? KINDS[dayIndex % KINDS.length]
+  const dayIndex = utcDayIndex(now)
+  const kind: Kind = forced ?? engageKindFor(dayIndex)
   // A day with no story that has a real two-way opening falls back to a writing prompt
   const plan = (kind === 'choose' ? await planChoose(recent, dayIndex) : null)
     ?? (kind === 'tip' ? planTip(dayIndex) : planPrompt(dayIndex))
