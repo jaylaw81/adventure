@@ -4,12 +4,16 @@ import { desc, sql } from 'drizzle-orm'
 import { authOptions } from '@/lib/auth'
 import { db } from '@/lib/db'
 import { users, adventures } from '@/lib/schema'
+import { ONLINE_MS, touchLastSeen } from '@/lib/presence'
 
 export async function GET() {
   const session = await getServerSession(authOptions)
   if (!session?.user?.isAdmin) {
     return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
   }
+
+  // Admin pages have no site header, so mark the admin as online here
+  if (session.user.email) await touchLastSeen(session.user.email)
 
   const [allUsers, storyCounts] = await Promise.all([
     db
@@ -29,6 +33,7 @@ export async function GET() {
         gracePeriodEndsAt: users.gracePeriodEndsAt,
         stripeCustomerId: users.stripeCustomerId,
         lastLoginAt: users.lastLoginAt,
+        lastSeenAt: users.lastSeenAt,
         signupIp: users.signupIp,
       })
       .from(users)
@@ -48,9 +53,11 @@ export async function GET() {
     if (u.signupIp) ipCounts.set(u.signupIp, (ipCounts.get(u.signupIp) ?? 0) + 1)
   }
 
+  const onlineSince = Date.now() - ONLINE_MS
   return NextResponse.json(
     allUsers.map(u => ({
       ...u,
+      online: !!u.lastSeenAt && u.lastSeenAt.getTime() >= onlineSince,
       storyCount: countMap.get(u.email) ?? 0,
       sharedIpCount: u.signupIp ? ipCounts.get(u.signupIp)! : 0,
     }))

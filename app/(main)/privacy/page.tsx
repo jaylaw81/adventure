@@ -20,7 +20,7 @@ function Section({ title, children }: { title: string; children: React.ReactNode
 }
 
 export default function PrivacyPage() {
-  const updated = 'November 2, 2026'
+  const updated = 'December 14, 2026'
 
   return (
     <>
@@ -52,7 +52,7 @@ export default function PrivacyPage() {
           <p><strong>Profile information</strong> — you may optionally provide a display name. You are required to provide a date of birth so we can apply age-appropriate content filters. We store this in our database but do not share it with third parties.</p>
           <p><strong>Content you create</strong> — story titles, scene text, choices, tags, and audience settings you author on StoryQuestor are stored in our database and, if you choose to make them public, are visible to other users.</p>
           <p><strong>Usage data</strong> — we collect anonymised analytics data (pages visited, actions taken, browser and device type) via Google Analytics 4. This data is aggregated and used to improve the Service.</p>
-          <p><strong>Account activity</strong> — when you&apos;re signed in, we record certain steps against your email address: reaching the free story limit, viewing the pricing or subscribe pages, and starting, completing or abandoning a checkout. This isn&apos;t anonymised, and we use it to understand why people do or don&apos;t subscribe.</p>
+          <p><strong>Account activity</strong> — when you&apos;re signed in, we record certain steps against your email address: reaching the free story limit, viewing the pricing or subscribe pages, and starting, completing or abandoning a checkout. This isn&apos;t anonymised, and we use it to understand why people do or don&apos;t subscribe. We also record when you last signed in and when you were last active on the site, to help us support accounts and avoid sending reminder emails to people who are already using the Service.</p>
           <p><strong>Email activity</strong> — for emails about upgrading, unfinished checkouts, failed payments and cancellations, we record against your email address whether each one was sent and delivered, whether it bounced or was marked as spam, and whether it was opened or a link in it was clicked. Opens are detected with a small invisible image in the email, and clicks by routing links through our email provider.</p>
           <p><strong>Story reading statistics</strong> — we count how many times each scene of a story is viewed and how many readers continue from it. These counts aren&apos;t linked to you, and creators can see the totals for their own stories. Your browser temporarily remembers the last scene you viewed so we can count this.</p>
           <p><strong>Cookies</strong> — we use session cookies to keep you signed in and analytics cookies placed by Google Analytics. No advertising cookies are set by StoryQuestor itself; however, see the Advertising section below.</p>

@@ -30,7 +30,8 @@ export const users = pgTable('users', {
   inactivityReminderSentAt: timestamp('inactivity_reminder_sent_at'),
   upgradeNudgeSentAt: timestamp('upgrade_nudge_sent_at'), // free-limit upgrade email (once)
   checkoutReminderSentAt: timestamp('checkout_reminder_sent_at'), // abandoned-checkout email (at most every 30 days)
-  lastLoginAt: timestamp('last_login_at'),
+  lastLoginAt: timestamp('last_login_at'), // last sign-in; sessions last weeks, so use lastSeenAt for activity
+  lastSeenAt: timestamp('last_seen_at'), // last time they had the site open while signed in (lib/presence.ts)
   languagePreference: text('language_preference').notNull().default('en'), // ISO 639-1 reader language
   acquisitionSource: text('acquisition_source'), // how the user found StoryQuestor
   signupIp: text('signup_ip'), // IP at registration — trial-abuse signal, not a hard gate
@@ -472,7 +473,8 @@ export const emailBlastRecipients = pgTable('email_blast_recipients', {
   email: text('email').notNull(),
   resendId: text('resend_id'),
   // 'sent' = accepted by Resend, awaiting webhook; 'failed' = our API call failed;
-  // 'delivered' | 'bounced' | 'complained' set by webhook
+  // 'delivered' | 'bounced' | 'complained' set by webhook; 'queued' = waiting for tomorrow's quota;
+  // 'skipped' = unsubscribed while queued
   status: text('status').notNull().default('sent'),
   error: text('error'),
   sentAt: timestamp('sent_at').defaultNow().notNull(),

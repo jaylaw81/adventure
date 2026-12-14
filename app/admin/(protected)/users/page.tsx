@@ -26,6 +26,8 @@ interface AdminUser {
   gracePeriodEndsAt: string | null
   stripeCustomerId: string | null
   lastLoginAt: string | null
+  lastSeenAt: string | null
+  online: boolean
   signupIp: string | null
   sharedIpCount: number
 }
@@ -147,6 +149,14 @@ function getBillingInfo(u: AdminUser): BillingInfo {
   }
 }
 
+/** Newest sign of activity. People stay signed in for weeks, so last login alone can look old. */
+function lastActivity(u: AdminUser): string | null {
+  if (!u.lastSeenAt || !u.lastLoginAt) return u.lastSeenAt ?? u.lastLoginAt
+  return u.lastSeenAt > u.lastLoginAt ? u.lastSeenAt : u.lastLoginAt
+}
+
+const REFRESH_MS = 60_000
+
 // ── Filter tabs ───────────────────────────────────────────────────────────
 
 type FilterKey = 'all' | BillingCategory
@@ -169,12 +179,24 @@ export default function AdminUsersPage() {
   const [search, setSearch] = useState('')
   const [filter, setFilter] = useState<FilterKey>('all')
   const [flaggedOnly, setFlaggedOnly] = useState(false)
+  const [onlineOnly, setOnlineOnly] = useState(false)
   const [acting, setActing] = useState<string | null>(null)
 
   useEffect(() => {
-    fetch('/api/admin/users')
+    const load = () => fetch('/api/admin/users')
       .then(r => r.json())
-      .then(data => { setUsers(data); setLoading(false) })
+      .then(data => { if (Array.isArray(data)) setUsers(data) })
+      .catch(() => {})
+      .finally(() => setLoading(false))
+    load()
+    // Keeps online status current while this tab is in view
+    const refresh = () => { if (!document.hidden) load() }
+    const interval = setInterval(refresh, REFRESH_MS)
+    document.addEventListener('visibilitychange', refresh)
+    return () => {
+      clearInterval(interval)
+      document.removeEventListener('visibilitychange', refresh)
+    }
   }, [])
 
   const usersWithBilling = useMemo(
@@ -193,6 +215,7 @@ export default function AdminUsersPage() {
   const filtered = useMemo(() => {
     let list = usersWithBilling
     if (filter !== 'all') list = list.filter(u => u.billing.category === filter)
+    if (onlineOnly) list = list.filter(u => u.online)
     if (flaggedOnly) list = list.filter(u => u.sharedIpCount > 1)
     const q = search.trim().toLowerCase()
     if (q) list = list.filter(u =>
@@ -200,10 +223,11 @@ export default function AdminUsersPage() {
       u.displayName.toLowerCase().includes(q)
     )
     return list
-  }, [usersWithBilling, filter, flaggedOnly, search])
+  }, [usersWithBilling, filter, onlineOnly, flaggedOnly, search])
 
   const stats = useMemo(() => ({
     total: users.length,
+    online: users.filter(u => u.online).length,
     suspended: users.filter(u => u.status === 'suspended').length,
     needsSetup: counts['needs_setup'] ?? 0,
     inTrial: counts['trial'] ?? 0,
@@ -307,6 +331,18 @@ export default function AdminUsersPage() {
           )}
         </div>
         <button
+          onClick={() => setOnlineOnly(v => !v)}
+          aria-pressed={onlineOnly}
+          title="Show only people seen on the site in the last 5 minutes"
+          className={`shrink-0 inline-flex items-center gap-1.5 px-3 py-2.5 rounded-xl text-xs font-medium border transition-colors ${
+            onlineOnly
+              ? 'bg-green-700 border-green-700 text-white'
+              : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-50'
+          }`}
+        >
+          <span className={`w-2 h-2 rounded-full ${onlineOnly ? 'bg-white' : 'bg-green-500'}`} /> Online now ({stats.online})
+        </button>
+        <button
           onClick={() => setFlaggedOnly(v => !v)}
           title="Show only accounts that share a signup IP with another account — a soft trial-abuse signal, not proof (shared wifi/offices produce it too)"
           className={`shrink-0 inline-flex items-center gap-1.5 px-3 py-2.5 rounded-xl text-xs font-medium border transition-colors ${
@@ -362,13 +398,18 @@ export default function AdminUsersPage() {
                   <th className="text-left px-4 py-3 font-semibold">Account</th>
                   <th className="text-left px-4 py-3 font-semibold">Stories</th>
                   <th className="text-left px-4 py-3 font-semibold">Joined</th>
-                  <th className="text-left px-4 py-3 font-semibold">Last login</th>
+                  <th className="text-left px-4 py-3 font-semibold">Last seen</th>
                   <th className="px-4 py-3" />
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
                 {filtered.map(user => {
                   const billing = user.billing
+                  const seenAt = lastActivity(user)
+                  const activityTitle = [
+                    seenAt && `Last seen ${new Date(seenAt).toLocaleString()}`,
+                    user.lastLoginAt && `Last signed in ${new Date(user.lastLoginAt).toLocaleString()}`,
+                  ].filter(Boolean).join('\n')
                   return (
                     <tr key={user.id} className="hover:bg-slate-50 transition-colors">
                       {/* User */}
@@ -424,9 +465,13 @@ export default function AdminUsersPage() {
                         {new Date(user.createdAt).toLocaleDateString()}
                       </td>
                       <td className="px-4 py-4 text-xs whitespace-nowrap">
-                        {user.lastLoginAt ? (
-                          <span className="text-slate-500" title={new Date(user.lastLoginAt).toLocaleString()}>
-                            {formatRelative(user.lastLoginAt)}
+                        {user.online ? (
+                          <span className="inline-flex items-center gap-1.5 font-medium text-green-700" title={activityTitle}>
+                            <span className="w-2 h-2 rounded-full bg-green-500" /> Online
+                          </span>
+                        ) : seenAt ? (
+                          <span className="text-slate-500" title={activityTitle}>
+                            {formatRelative(seenAt)}
                           </span>
                         ) : (
                           <span className="text-slate-300">—</span>

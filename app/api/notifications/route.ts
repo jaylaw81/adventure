@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import { getServerSession } from 'next-auth'
 import { authOptions } from '@/lib/auth'
+import { touchLastSeen } from '@/lib/presence'
 import { getRecentNotifications, getUnreadNotificationCount } from '@/lib/queries'
 
 export async function GET() {
@@ -10,6 +11,7 @@ export async function GET() {
   const [notifications, unreadCount] = await Promise.all([
     getRecentNotifications(session.user.email),
     getUnreadNotificationCount(session.user.email),
+    touchLastSeen(session.user.email),
   ])
 
   return NextResponse.json({ notifications, unreadCount })
