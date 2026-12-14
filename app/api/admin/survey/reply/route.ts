@@ -32,16 +32,21 @@ export async function POST(req: Request) {
     return Response.json({ error: 'This response is anonymous — no email to reply to' }, { status: 400 })
   }
 
-  await sendSurveyReply({
-    to: response.userEmail,
-    subject: subject.trim(),
-    message: message.trim(),
-    originalFeedback: {
-      likes: response.likes,
-      dislikes: response.dislikes,
-      featureRequests: response.featureRequests,
-    },
-  })
+  try {
+    await sendSurveyReply({
+      to: response.userEmail,
+      subject: subject.trim(),
+      message: message.trim(),
+      originalFeedback: {
+        likes: response.likes,
+        dislikes: response.dislikes,
+        featureRequests: response.featureRequests,
+      },
+    })
+  } catch (err) {
+    console.error('Email failed:', err)
+    return Response.json({ error: `The email couldn't be sent: ${err instanceof Error ? err.message : 'unknown error'}` }, { status: 502 })
+  }
 
   const [saved] = await db
     .insert(surveyReplies)

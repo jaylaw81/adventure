@@ -1,8 +1,8 @@
 import { NextResponse } from 'next/server'
-import { and, eq, gt, isNull, lt, ne, or } from 'drizzle-orm'
+import { and, eq, gt, isNull, lt, ne, or, sql } from 'drizzle-orm'
 import { db } from '@/lib/db'
 import { users } from '@/lib/schema'
-import { sendTrialExpiryReminder } from '@/lib/email'
+import { emailGap, isQuotaError, sendTrialExpiryReminder } from '@/lib/email'
 import { withCronLog } from '@/lib/cronJobs'
 
 export const maxDuration = 60
@@ -29,6 +29,8 @@ async function handler(req: Request) {
       eq(users.emailSubscribed, true),
       eq(users.status, 'active'),
       ne(users.tier, 'organization'),
+      eq(users.grandfathered, false),
+      sql`not exists (select 1 from organization_members m where m.user_email = ${users.email})`,
       gt(users.trialEndsAt, now),
       lt(users.trialEndsAt, days3ahead),
       isNull(users.trialReminderSentAt),
@@ -62,9 +64,11 @@ async function handler(req: Request) {
         .set({ trialReminderSentAt: new Date() })
         .where(eq(users.email, u.email))
       sent++
+      await emailGap()
     } catch (err) {
       console.error(`Trial reminder failed for ${u.email}:`, err)
       failed++
+      if (isQuotaError(err)) break
     }
   }
 

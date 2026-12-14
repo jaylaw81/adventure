@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server'
 import { and, eq, isNull, ne, or, lt, sql } from 'drizzle-orm'
 import { db } from '@/lib/db'
 import { users } from '@/lib/schema'
-import { sendUpgradeNudgeEmail, isQuotaError } from '@/lib/email'
+import { emailGap, sendUpgradeNudgeEmail, isQuotaError } from '@/lib/email'
 import { withCronLog } from '@/lib/cronJobs'
 
 export const maxDuration = 60
@@ -64,7 +64,7 @@ async function handler(req: Request) {
       })
       await db.update(users).set({ upgradeNudgeSentAt: new Date() }).where(eq(users.email, u.email))
       sent++
-      await new Promise(r => setTimeout(r, 600)) // stay under Resend's per-second rate limit
+      await emailGap()
     } catch (err) {
       console.error(`Upgrade nudge failed for ${u.email}:`, err)
       failed++

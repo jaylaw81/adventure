@@ -1,3 +1,4 @@
+import { after } from 'next/server'
 import { getServerSession } from 'next-auth'
 import { authOptions } from '@/lib/auth'
 import { db } from '@/lib/db'
@@ -41,11 +42,12 @@ export async function POST(req: Request, { params }: { params: Promise<{ token: 
     const consent = body.consent
     if (consent === false) {
       // Member declined — do NOT insert them. Notify admin.
-      sendConsentDeclined({
+      const memberEmail = session.user.email
+      after(() => sendConsentDeclined({
         to: org.adminEmail,
         orgName: org.name,
-        memberEmail: session.user.email,
-      }).catch(() => {})
+        memberEmail,
+      }).catch(err => console.error('sendConsentDeclined failed:', err)))
       return Response.json({ declined: true })
     }
     // consent === true: insert with consent fields

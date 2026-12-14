@@ -1,8 +1,9 @@
 import { NextResponse } from 'next/server'
-import { and, eq, gte, ne, sql } from 'drizzle-orm'
+import { and, eq, gte, inArray, ne, sql } from 'drizzle-orm'
 import { db } from '@/lib/db'
-import { users, emailBlasts, emailBlastRecipients } from '@/lib/schema'
+import { emailBlasts, emailBlastRecipients } from '@/lib/schema'
 import { sendEmailBlast, isQuotaError } from '@/lib/email'
+import { sendableRecipients } from '@/lib/blastRecipients'
 import { withCronLog } from '@/lib/cronJobs'
 
 export const maxDuration = 300
@@ -27,6 +28,7 @@ async function handler(req: Request) {
       gte(emailBlastRecipients.sentAt, dayStart),
       ne(emailBlastRecipients.status, 'failed'),
       ne(emailBlastRecipients.status, 'queued'),
+      ne(emailBlastRecipients.status, 'skipped'),
     ))
 
   const remaining = Math.max(0, DAILY_LIMIT - sentToday)
@@ -54,7 +56,7 @@ async function handler(req: Request) {
   // Load blast content for each unique blastId
   const blastIds = [...blastGroups.keys()]
   const blastDetails = await db
-    .select({ id: emailBlasts.id, subject: emailBlasts.subject, bodyHtml: emailBlasts.bodyHtml })
+    .select({ id: emailBlasts.id, subject: emailBlasts.subject, bodyHtml: emailBlasts.bodyHtml, audience: emailBlasts.audience, segmentConditions: emailBlasts.segmentConditions })
     .from(emailBlasts)
     .where(sql`${emailBlasts.id} = ANY(ARRAY[${sql.raw(blastIds.map(id => `'${id}'`).join(','))}]::uuid[])`)
 
@@ -63,7 +65,7 @@ async function handler(req: Request) {
   const BATCH_SIZE = 4
   const BATCH_DELAY_MS = 1100
   let quota = remaining
-  const summary: { blastId: string; sent: number; failed: number; stillQueued: number }[] = []
+  const summary: { blastId: string; sent: number; failed: number; stillQueued: number; skipped: number }[] = []
 
   for (const [blastId, recipients] of blastGroups) {
     if (quota <= 0) break
@@ -71,18 +73,15 @@ async function handler(req: Request) {
     const blast = blastMap.get(blastId)
     if (!blast) continue
 
-    const toSend = recipients.slice(0, quota)
-    const stillQueued = recipients.length - toSend.length
-
-    // Look up user details for unsubscribe tokens and display names
-    const emails = toSend.map(r => r.email)
-    const userDetails = await db
-      .select({ email: users.email, displayName: users.displayName, unsubscribeToken: users.unsubscribeToken })
-      .from(users)
-      .where(eq(users.emailSubscribed, true))
-      .then(all => all.filter(u => emails.includes(u.email)))
-
-    const userMap = new Map(userDetails.map(u => [u.email, u]))
+    const userMap = await sendableRecipients(blast, recipients.map(r => r.email))
+    const optedOut = recipients.filter(r => !userMap.has(r.email))
+    if (optedOut.length > 0) {
+      await db.update(emailBlastRecipients).set({ status: 'skipped', error: 'No longer subscribed' })
+        .where(inArray(emailBlastRecipients.id, optedOut.map(r => r.id)))
+    }
+    const sendable = recipients.filter(r => userMap.has(r.email))
+    const toSend = sendable.slice(0, quota)
+    const stillQueued = sendable.length - toSend.length
 
     let successCount = 0
     let failCount = 0
@@ -91,13 +90,13 @@ async function handler(req: Request) {
       const batch = toSend.slice(i, i + BATCH_SIZE)
       const results = await Promise.allSettled(
         batch.map(r => {
-          const u = userMap.get(r.email)
+          const u = userMap.get(r.email)!
           return sendEmailBlast({
             to: r.email,
-            displayName: u?.displayName || null,
+            displayName: u.displayName,
             subject: blast.subject,
             bodyHtml: blast.bodyHtml,
-            unsubscribeToken: u?.unsubscribeToken ?? r.email,
+            unsubscribeToken: u.unsubscribeToken,
           })
         })
       )
@@ -131,7 +130,7 @@ async function handler(req: Request) {
       .where(eq(emailBlasts.id, blastId))
 
     quota -= toSend.length
-    summary.push({ blastId, sent: successCount, failed: failCount, stillQueued })
+    summary.push({ blastId, sent: successCount, failed: failCount, stillQueued, skipped: optedOut.length })
   }
 
   return NextResponse.json({ processed: summary, remainingQuota: quota })

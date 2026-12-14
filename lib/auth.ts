@@ -1,3 +1,4 @@
+import { after } from 'next/server'
 import type { NextAuthOptions } from 'next-auth'
 import GoogleProvider from 'next-auth/providers/google'
 import CredentialsProvider from 'next-auth/providers/credentials'
@@ -103,11 +104,14 @@ export const authOptions: NextAuthOptions = {
             await db.delete(deletedAccounts).where(eq(deletedAccounts.email, user.email))
           }
           if (newUser?.unsubscribeToken) {
-            sendWelcomeEmail({
-              to: user.email,
-              displayName: newUser.displayName || null,
-              unsubscribeToken: newUser.unsubscribeToken,
-            }).catch(console.error)
+            const { displayName, unsubscribeToken } = newUser
+            const to = user.email
+            after(() => sendWelcomeEmail({
+              to,
+              displayName: displayName || null,
+              unsubscribeToken,
+              trialEndsAt,
+            }).catch(err => console.error('sendWelcomeEmail failed:', err)))
           }
           await sendGaGoogleSignup()
         } else {

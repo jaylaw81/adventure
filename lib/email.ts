@@ -11,6 +11,27 @@ const FROM = process.env.EMAIL_FROM ?? 'StoryQuestor <noreply@storyquestor.com>'
 const SITE_URL = process.env.NEXTAUTH_URL ?? 'https://www.storyquestor.com'
 const CANONICAL_URL = 'https://www.storyquestor.com'
 
+const RATE_LIMIT_TRIES = 4
+
+/**
+ * Sends one email and returns its Resend ID. Every email goes through here: Resend reports a rejected
+ * email in `error` instead of throwing, so calling it directly makes a failure look like a success.
+ * Waits and retries when we're sending faster than Resend allows.
+ */
+async function sendEmail(payload: Parameters<typeof resend.emails.send>[0]): Promise<string> {
+  for (let attempt = 1; ; attempt++) {
+    const { data, error } = await resend.emails.send(payload)
+    if (data?.id) return data.id
+    if (error?.name !== 'rate_limit_exceeded' || attempt === RATE_LIMIT_TRIES) {
+      throw new Error(error?.message ?? 'Resend returned no email ID')
+    }
+    await new Promise(done => setTimeout(done, attempt * 1000))
+  }
+}
+
+/** Gap between emails in a batch job, to stay under Resend's per-second limit. */
+export const emailGap = () => new Promise(done => setTimeout(done, 600))
+
 function escapeHtml(str: string): string {
   return str
     .replace(/&/g, '&amp;')
@@ -31,7 +52,7 @@ export async function sendWaitlistAccepted(opts: {
   const greeting = name ? escapeHtml(name) : 'there'
   const expiryDate = expiresAt.toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' })
 
-  await resend.emails.send({
+  await sendEmail({
     from: FROM,
     to,
     replyTo: 'contact@storyquestor.com',
@@ -89,7 +110,7 @@ export async function sendWaitlistDenied(opts: { to: string; name: string | null
   const { to, name } = opts
   const greeting = name ? escapeHtml(name) : 'there'
 
-  await resend.emails.send({
+  await sendEmail({
     from: FROM,
     to,
     replyTo: 'contact@storyquestor.com',
@@ -138,7 +159,7 @@ export async function sendSurveyReply(opts: {
         </tr>`
       : ''
 
-  await resend.emails.send({
+  await sendEmail({
     from: FROM,
     to,
     replyTo: 'contact@storyquestor.com',
@@ -188,7 +209,7 @@ export async function sendSurveyNotification(opts: {
         </tr>`
       : ''
 
-  await resend.emails.send({
+  await sendEmail({
     from: FROM,
     to: 'contact@storyquestor.com',
     subject: `New survey response (${surveyType}) — StoryQuestor`,
@@ -231,7 +252,7 @@ export async function sendAdminMessage(opts: {
   const { to, displayName, subject, message } = opts
   const greeting = displayName ? escapeHtml(displayName) : 'there'
 
-  await resend.emails.send({
+  await sendEmail({
     from: FROM,
     to,
     replyTo: 'contact@storyquestor.com',
@@ -271,7 +292,7 @@ export async function sendEmailBlast(opts: {
   const greeting = displayName ? escapeHtml(displayName) : 'there'
   const unsubscribeUrl = `${CANONICAL_URL}/unsubscribe?token=${encodeURIComponent(unsubscribeToken)}`
 
-  const { data, error } = await resend.emails.send({
+  return sendEmail({
     from: FROM,
     to,
     replyTo: 'contact@storyquestor.com',
@@ -305,8 +326,6 @@ export async function sendEmailBlast(opts: {
       </html>
     `,
   })
-  if (error || !data?.id) throw new Error(error?.message ?? 'Resend returned no email ID')
-  return data.id
 }
 
 export async function sendWaitlistNotification(opts: {
@@ -325,7 +344,7 @@ export async function sendWaitlistNotification(opts: {
         </tr>`
       : ''
 
-  await resend.emails.send({
+  await sendEmail({
     from: FROM,
     to: ['contact@storyquestor.com', 'jaylaw81@gmail.com'],
     subject: 'New organization waitlist signup — StoryQuestor',
@@ -367,7 +386,7 @@ export async function sendConsentDeclined(opts: {
   memberEmail: string
 }) {
   const { to, orgName, memberEmail } = opts
-  await resend.emails.send({
+  await sendEmail({
     from: FROM,
     to,
     replyTo: 'contact@storyquestor.com',
@@ -473,7 +492,7 @@ export async function sendWelcomeEmail(opts: {
   to: string
   displayName: string | null
   unsubscribeToken: string
-  trialEndsAt?: Date // legacy — only set for users who still have a grandfathered trial
+  trialEndsAt: Date | null // null when trials are switched off in Admin → Pricing
 }) {
   const { to, displayName, unsubscribeToken, trialEndsAt } = opts
   const greeting = displayName ? escapeHtml(displayName) : 'there'
@@ -484,21 +503,23 @@ export async function sendWelcomeEmail(opts: {
 
   const trialBox = trialEndsAt
     ? `<div style="margin:24px 0;padding:18px 22px;background:#fffbeb;border-radius:12px;border:1px solid #fde68a;">
-        <p style="font-size:13px;font-weight:700;color:#92400e;margin:0 0 4px;">Your 7-day free trial</p>
+        <p style="font-size:13px;font-weight:700;color:#92400e;margin:0 0 4px;">Your free trial has started</p>
         <p style="font-size:13px;color:#78350f;margin:0;">
           Create and publish as many stories as you like. Your trial ends on
           <strong>${trialEndsAt.toLocaleDateString('en-US', { month: 'long', day: 'numeric' })}</strong>.
+          After that your first story stays free to edit, and plans start at ${minPriceText}.
         </p>
       </div>`
     : `<div style="margin:24px 0;padding:18px 22px;background:#f5f3ff;border-radius:12px;border:1px solid #ddd6fe;">
-        <p style="font-size:13px;font-weight:700;color:#5b21b6;margin:0 0 4px;">Subscribe to start creating</p>
+        <p style="font-size:13px;font-weight:700;color:#5b21b6;margin:0 0 4px;">Your first story is free</p>
         <p style="font-size:13px;color:#4c1d95;margin:0;">
-          Plans start at <strong>${minPriceText}</strong>. Cancel anytime. Know someone who'd love it?
+          No card needed. When you want more stories, plans start at <strong>${minPriceText}</strong>.
+          Cancel anytime. Know someone who'd love it?
           Invite them and earn a free week when they subscribe.
         </p>
       </div>`
 
-  await resend.emails.send({
+  await sendEmail({
     from: FROM,
     to,
     replyTo: 'contact@storyquestor.com',
@@ -526,16 +547,16 @@ export async function sendWelcomeEmail(opts: {
 
           <p style="font-size:14px;font-weight:700;color:#1e0a3c;margin-bottom:8px;">Here's what you can do:</p>
           <ul style="font-size:14px;line-height:1.9;color:#374151;padding-left:20px;margin:0 0 24px;">
-            <li>Build stories with a visual node canvas or a linear block editor</li>
+            <li>Build stories with ${trialEndsAt ? 'a visual node canvas or a linear block editor' : 'a simple block editor'}</li>
             <li>Add scenes, branching choices, images, and ambient sound</li>
             <li>Share a link so anyone can read your story for free</li>
             <li>Publish to the public explore page to reach new readers</li>
           </ul>
 
-          <a href="${CANONICAL_URL}/subscribe"
+          <a href="${CANONICAL_URL}/create"
             style="display:inline-block;padding:13px 30px;background:linear-gradient(135deg,#f59e0b,#f97316);
                    color:#1a1a1a;font-weight:700;font-size:15px;border-radius:10px;text-decoration:none;">
-            Get Started
+            Start your first story
           </a>
 
           ${isEducationEmail(to) ? await educationSection() : ''}
@@ -565,10 +586,8 @@ export async function sendFriendInviteEmail(opts: {
   const { to, inviterName, token } = opts
   const inviteUrl = `${CANONICAL_URL}/invite/${encodeURIComponent(token)}`
   const safeInviter = escapeHtml(inviterName)
-  const invitePricing = await getPricingConfig()
-  const inviteMinPrice = getMinPriceCopy(invitePricing)
 
-  await resend.emails.send({
+  await sendEmail({
     from: FROM,
     to,
     replyTo: 'contact@storyquestor.com',
@@ -591,7 +610,7 @@ export async function sendFriendInviteEmail(opts: {
             <p style="font-size:13px;font-weight:700;color:#5b21b6;margin:0 0 8px;">You're invited</p>
             <p style="font-size:13px;color:#4c1d95;margin:0;">
               Build visual node-based stories, add branching choices, images, and ambient sound —
-              then share them with the world. Plans start at just ${inviteMinPrice}/week.
+              then share them with the world. Your first story is free.
             </p>
           </div>
 
@@ -616,14 +635,14 @@ export async function sendFriendInviteEmail(opts: {
 export async function sendFollowRequestEmail(opts: {
   to: string
   followerName: string
-  followerUsername: string
+  followerUsername: string | null
 }) {
   const { to, followerName, followerUsername } = opts
   const settingsUrl = `${CANONICAL_URL}/profile`
   const safeName = escapeHtml(followerName)
-  const safeUsername = escapeHtml(followerUsername)
+  const handle = followerUsername ? ` (@${escapeHtml(followerUsername)})` : ''
 
-  await resend.emails.send({
+  await sendEmail({
     from: FROM,
     to,
     replyTo: 'contact@storyquestor.com',
@@ -638,7 +657,7 @@ export async function sendFollowRequestEmail(opts: {
           <hr style="border:none;border-top:1px solid #e5e7eb;margin:20px 0;" />
 
           <p style="font-size:15px;line-height:1.7;color:#1e0a3c;">
-            <strong>${safeName}</strong> (@${safeUsername}) requested to follow your profile on StoryQuestor.
+            <strong>${safeName}</strong>${handle} requested to follow your profile on StoryQuestor.
             Your profile is private, so they'll need your approval before they can see your public stories.
           </p>
 
@@ -674,7 +693,7 @@ export async function sendTrialExpiryReminder(opts: {
   const trialDate = trialEndsAt.toLocaleDateString('en-US', { month: 'long', day: 'numeric' })
   const unsubscribeUrl = `${CANONICAL_URL}/unsubscribe?token=${encodeURIComponent(unsubscribeToken)}`
 
-  await resend.emails.send({
+  await sendEmail({
     from: FROM,
     to,
     replyTo: 'contact@storyquestor.com',
@@ -694,8 +713,7 @@ export async function sendTrialExpiryReminder(opts: {
 
           <p style="font-size:15px;line-height:1.7;color:#1e0a3c;">Hi ${greeting},</p>
           <p style="font-size:15px;line-height:1.7;color:#1e0a3c;">
-            Your free trial expires on <strong>${trialDate}</strong> — that's
-            ${daysLeft === 1 ? '<strong>tomorrow</strong>' : `<strong>${daysLeft} days away</strong>`}.
+            Your free trial expires on <strong>${trialDate}</strong>, ${daysLeft === 1 ? 'less than a day from now' : `about ${daysLeft} days from now`}.
             After that you'll move to the free plan.
           </p>
 
@@ -742,7 +760,7 @@ export async function sendReEngagementEmail(opts: {
   const storyWord = storyCount === 1 ? 'story' : 'stories'
   const unsubscribeUrl = `${CANONICAL_URL}/unsubscribe?token=${encodeURIComponent(unsubscribeToken)}`
 
-  await resend.emails.send({
+  await sendEmail({
     from: FROM,
     to,
     replyTo: 'contact@storyquestor.com',
@@ -801,13 +819,13 @@ export async function sendInactivityReminderEmail(opts: {
   to: string
   displayName: string | null
   unsubscribeToken: string
-  daysSinceActive: number
+  daysSinceSignup: number
 }) {
-  const { to, displayName, unsubscribeToken, daysSinceActive } = opts
+  const { to, displayName, unsubscribeToken, daysSinceSignup } = opts
   const greeting = displayName ? escapeHtml(displayName) : 'there'
   const unsubscribeUrl = `${CANONICAL_URL}/unsubscribe?token=${encodeURIComponent(unsubscribeToken)}`
 
-  await resend.emails.send({
+  await sendEmail({
     from: FROM,
     to,
     replyTo: 'contact@storyquestor.com',
@@ -827,7 +845,7 @@ export async function sendInactivityReminderEmail(opts: {
 
           <p style="font-size:15px;line-height:1.7;color:#1e0a3c;">Hi ${greeting},</p>
           <p style="font-size:15px;line-height:1.7;color:#1e0a3c;">
-            You signed up for StoryQuestor ${daysSinceActive} days ago — and we'd love to see what you create.
+            You signed up for StoryQuestor ${daysSinceSignup} days ago — and we'd love to see what you create.
           </p>
           <p style="font-size:15px;line-height:1.7;color:#1e0a3c;">
             StoryQuestor lets you build branching interactive stories on a visual canvas.
@@ -915,14 +933,11 @@ type TrackedEmailType = 'upgrade_nudge' | 'checkout_reminder' | 'payment_failed'
 
 /** Sends a lifecycle email and records it, so Resend webhooks can report opens, clicks and bounces against it. */
 async function sendTracked(emailType: TrackedEmailType, payload: Parameters<typeof resend.emails.send>[0]) {
-  const { data, error } = await resend.emails.send(payload)
-  if (error) throw new Error(error.message)
-  if (data?.id) {
-    const recipient = Array.isArray(payload.to) ? payload.to[0] : payload.to
-    await db.insert(emailEvents)
-      .values({ resendId: data.id, emailType, recipient, event: 'sent' })
-      .catch(err => console.error('Email event failed:', emailType, err))
-  }
+  const resendId = await sendEmail(payload)
+  const recipient = Array.isArray(payload.to) ? payload.to[0] : payload.to
+  await db.insert(emailEvents)
+    .values({ resendId, emailType, recipient, event: 'sent' })
+    .catch(err => console.error('Email event failed:', emailType, err))
 }
 
 /** Sent once to free users who've written their one free story. */
@@ -1166,7 +1181,7 @@ export async function sendCancellationEmail(opts: {
 }
 
 export function isQuotaError(reason: unknown): boolean {
-  return String(reason).toLowerCase().includes('daily email sending quota')
+  return /(daily|monthly) email sending quota/i.test(String(reason))
 }
 
 export async function sendPasswordResetEmail(email: string, token: string) {
@@ -1174,7 +1189,7 @@ export async function sendPasswordResetEmail(email: string, token: string) {
   const resetUrl = `${SITE_URL}/reset-password?token=${token}`
   const safeEmail = escapeHtml(email)
 
-  await resend.emails.send({
+  await sendEmail({
     from: FROM,
     to: email,
     subject: 'Reset your StoryQuestor password',
@@ -1220,19 +1235,20 @@ export async function sendPriceReductionOffer(opts: {
   displayName: string | null
   currentAmountCents: number
   offeredAmountCents: number
+  interval: string
   acceptUrl: string
   unsubscribeToken: string
 }) {
-  const { to, displayName, currentAmountCents, offeredAmountCents, acceptUrl, unsubscribeToken } = opts
+  const { to, displayName, currentAmountCents, offeredAmountCents, interval, acceptUrl, unsubscribeToken } = opts
   const safeName = escapeHtml(displayName || 'there')
   const currentPrice = formatCents(currentAmountCents)
   const newPrice = formatCents(offeredAmountCents)
   const unsubUrl = `${CANONICAL_URL}/unsubscribe?token=${unsubscribeToken}`
 
-  await resend.emails.send({
+  await sendEmail({
     from: FROM,
     to,
-    subject: `Great news — you qualify for our lower ${newPrice}/week subscription rate`,
+    subject: `Great news — you qualify for our lower ${newPrice}/${interval} subscription rate`,
     headers: {
       'List-Unsubscribe': `<${unsubUrl}>`,
       'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click',
@@ -1273,7 +1289,7 @@ export async function sendPriceReductionOffer(opts: {
                             letter-spacing: 0.08em; margin: 0 0 6px;">Current plan</p>
                   <p style="font-size: 28px; font-weight: 800; color: #64748b;
                             margin: 0; letter-spacing: -0.02em;">${currentPrice}</p>
-                  <p style="font-size: 12px; color: #94a3b8; margin: 2px 0 0;">/week</p>
+                  <p style="font-size: 12px; color: #94a3b8; margin: 2px 0 0;">/${interval}</p>
                 </div>
                 <div style="font-size: 20px; color: #a3aec0; padding: 0 16px;">→</div>
                 <div style="text-align: center; flex: 1;
@@ -1283,7 +1299,7 @@ export async function sendPriceReductionOffer(opts: {
                             letter-spacing: 0.08em; margin: 0 0 6px;">New offer</p>
                   <p style="font-size: 28px; font-weight: 800; color: #92400e;
                             margin: 0; letter-spacing: -0.02em;">${newPrice}</p>
-                  <p style="font-size: 12px; color: #b45309; margin: 2px 0 0;">/week</p>
+                  <p style="font-size: 12px; color: #b45309; margin: 2px 0 0;">/${interval}</p>
                 </div>
               </div>
 
@@ -1299,7 +1315,7 @@ export async function sendPriceReductionOffer(opts: {
                          background: linear-gradient(135deg, #f59e0b, #f97316);
                          color: #1c1917; font-weight: 800; font-size: 15px;
                          border-radius: 12px; text-decoration: none; letter-spacing: -0.01em;">
-                  Accept lower price: ${newPrice}/week →
+                  Accept lower price: ${newPrice}/${interval} →
                 </a>
               </div>
 

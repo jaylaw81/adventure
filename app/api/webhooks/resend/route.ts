@@ -1,8 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { Webhook } from 'svix'
-import { eq, sql } from 'drizzle-orm'
+import { eq, inArray, sql } from 'drizzle-orm'
 import { db } from '@/lib/db'
-import { emailBlastRecipients } from '@/lib/schema'
+import { emailBlastRecipients, users } from '@/lib/schema'
 
 const TRACKED_EVENTS: Record<string, string> = {
   'email.delivered': 'delivered',
@@ -39,7 +39,7 @@ export async function POST(req: NextRequest) {
     }
   }
 
-  let payload: { type: string; data: { email_id: string } }
+  let payload: { type: string; data: { email_id: string; to?: string[]; bounce?: { type?: string } } }
   try {
     payload = JSON.parse(body)
   } catch {
@@ -66,6 +66,13 @@ export async function POST(req: NextRequest) {
       .update(emailBlastRecipients)
       .set({ status: 'complained' })
       .where(eq(emailBlastRecipients.resendId, data.email_id))
+  }
+
+  // A spam complaint or a dead address ends all optional email, whichever email caused it.
+  // Needed ones, like password resets, don't check this setting.
+  if (type === 'email.complained' || (type === 'email.bounced' && data.bounce?.type === 'Permanent')) {
+    const to = (data.to ?? []).map(e => e.toLowerCase())
+    if (to.length > 0) await db.update(users).set({ emailSubscribed: false }).where(inArray(users.email, to))
   }
 
   // Lifecycle emails: copy the type and recipient from the row written when the email was sent.

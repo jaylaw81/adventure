@@ -1,10 +1,11 @@
 import { NextResponse } from 'next/server'
 import { getServerSession } from 'next-auth'
-import { and, eq, gte, ne, sql } from 'drizzle-orm'
+import { and, eq, gte, inArray, ne, sql } from 'drizzle-orm'
 import { authOptions } from '@/lib/auth'
 import { db } from '@/lib/db'
-import { users, emailBlasts, emailBlastRecipients } from '@/lib/schema'
+import { emailBlasts, emailBlastRecipients } from '@/lib/schema'
 import { sendEmailBlast, isQuotaError } from '@/lib/email'
+import { sendableRecipients } from '@/lib/blastRecipients'
 
 export async function POST(
   _req: Request,
@@ -23,10 +24,24 @@ export async function POST(
   const [original] = await db.select().from(emailBlasts).where(eq(emailBlasts.id, blastId))
   if (!original) return NextResponse.json({ error: 'Blast not found' }, { status: 404 })
 
-  const queued = await db
+  const allQueued = await db
     .select({ id: emailBlastRecipients.id, email: emailBlastRecipients.email })
     .from(emailBlastRecipients)
     .where(and(eq(emailBlastRecipients.blastId, blastId), eq(emailBlastRecipients.status, 'queued')))
+
+  // Leave out anyone who unsubscribed while waiting in the queue
+  let userMap: Awaited<ReturnType<typeof sendableRecipients>>
+  try {
+    userMap = await sendableRecipients(original, allQueued.map(r => r.email))
+  } catch {
+    return NextResponse.json({ error: 'Failed to fetch Resend audience contacts' }, { status: 502 })
+  }
+  const optedOut = allQueued.filter(r => !userMap.has(r.email))
+  if (optedOut.length > 0) {
+    await db.update(emailBlastRecipients).set({ status: 'skipped', error: 'No longer subscribed' })
+      .where(inArray(emailBlastRecipients.id, optedOut.map(r => r.id)))
+  }
+  const queued = allQueued.filter(r => userMap.has(r.email))
 
   if (queued.length === 0) {
     return NextResponse.json({ error: 'No queued recipients for this blast' }, { status: 400 })
@@ -45,6 +60,7 @@ export async function POST(
         gte(emailBlastRecipients.sentAt, dayStart),
         ne(emailBlastRecipients.status, 'failed'),
         ne(emailBlastRecipients.status, 'queued'),
+        ne(emailBlastRecipients.status, 'skipped'),
       ))
     const remaining = Math.max(0, DAILY_LIMIT - sentToday)
     if (remaining === 0) {
@@ -56,16 +72,6 @@ export async function POST(
   const toSend = queued.slice(0, canSend)
   const stillQueued = queued.slice(canSend)
 
-  // For DB users, look up display names and unsubscribe tokens
-  const emails = toSend.map(r => r.email)
-  const userDetails = await db
-    .select({ email: users.email, displayName: users.displayName, unsubscribeToken: users.unsubscribeToken })
-    .from(users)
-    .where(eq(users.emailSubscribed, true))
-    .then(all => all.filter(u => emails.includes(u.email)))
-
-  const userMap = new Map(userDetails.map(u => [u.email, u]))
-
   const BATCH_SIZE = 4
   const BATCH_DELAY_MS = 1100
   let successCount = 0
@@ -75,13 +81,13 @@ export async function POST(
     const batch = toSend.slice(i, i + BATCH_SIZE)
     const results = await Promise.allSettled(
       batch.map(r => {
-        const u = userMap.get(r.email)
+        const u = userMap.get(r.email)!
         return sendEmailBlast({
           to: r.email,
-          displayName: u?.displayName || null,
+          displayName: u.displayName,
           subject: original.subject,
           bodyHtml: original.bodyHtml,
-          unsubscribeToken: u?.unsubscribeToken ?? r.email,
+          unsubscribeToken: u.unsubscribeToken,
         })
       })
     )

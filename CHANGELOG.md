@@ -6,6 +6,10 @@ Skip: dependency bumps, lint fixes, internal refactors, admin-only infrastructur
 
 ---
 
+## 2026-12-14
+
+- **Fewer, more useful emails**: Reminder emails now stop after three, skip people who are already active, and match whether you've started a story. The welcome email explains your free trial and links straight to your first story, and unsubscribing takes effect even for emails already waiting to go out.
+
 ## 2026-12-13
 
 - **Story preview images when you share**: Sharing a story link on social media or in a message now shows the story's own preview card, with its title and artwork, instead of no picture.

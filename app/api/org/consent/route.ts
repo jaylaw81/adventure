@@ -1,3 +1,4 @@
+import { after } from 'next/server'
 import { getServerSession } from 'next-auth'
 import { authOptions } from '@/lib/auth'
 import { db } from '@/lib/db'
@@ -84,11 +85,12 @@ export async function POST(req: Request) {
         eq(organizationMembers.organizationId, row.organizationId),
         eq(organizationMembers.userEmail, session.user.email),
       ))
-    sendConsentDeclined({
+    const memberEmail = session.user.email
+    after(() => sendConsentDeclined({
       to: row.adminEmail,
       orgName: row.orgName,
-      memberEmail: session.user.email,
-    }).catch(() => {})
+      memberEmail,
+    }).catch(err => console.error('sendConsentDeclined failed:', err)))
   }
 
   return Response.json({ ok: true })

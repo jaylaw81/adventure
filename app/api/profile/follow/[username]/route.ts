@@ -1,6 +1,6 @@
-import { NextResponse } from 'next/server'
+import { after, NextResponse } from 'next/server'
 import { getServerSession } from 'next-auth'
-import { eq, and } from 'drizzle-orm'
+import { eq, and, gte } from 'drizzle-orm'
 import { authOptions } from '@/lib/auth'
 import { db } from '@/lib/db'
 import { users, follows, notifications } from '@/lib/schema'
@@ -71,18 +71,28 @@ export async function POST(_req: Request, { params }: { params: Promise<{ userna
       },
     })
 
+  // One email per person per week, so following and unfollowing can't flood someone's inbox
+  const [recentRequest] = status === 'pending'
+    ? await db.select({ id: notifications.id }).from(notifications).where(and(
+        eq(notifications.userEmail, target.email),
+        eq(notifications.actorEmail, session.user.email!),
+        eq(notifications.type, 'follow_request'),
+        gte(notifications.createdAt, new Date(Date.now() - 7 * 86_400_000)),
+      )).limit(1)
+    : []
+
   await db.insert(notifications).values({
     userEmail: target.email,
     actorEmail: session.user.email!,
     type: status === 'pending' ? 'follow_request' : 'new_follower',
   })
 
-  if (status === 'pending') {
-    sendFollowRequestEmail({
+  if (status === 'pending' && !recentRequest) {
+    after(() => sendFollowRequestEmail({
       to: target.email,
-      followerName: session.user.name ?? session.user.email!,
-      followerUsername: session.user.username ?? '',
-    }).catch(() => {})
+      followerName: session.user.name || session.user.username || 'Someone', // never their email address
+      followerUsername: session.user.username ?? null,
+    }).catch(err => console.error('sendFollowRequestEmail failed:', err)))
   }
 
   const finalStatus = await getFollowStatus(session.user.email!, target.email)

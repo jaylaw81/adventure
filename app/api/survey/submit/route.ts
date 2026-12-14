@@ -1,3 +1,4 @@
+import { after } from 'next/server'
 import { getServerSession } from 'next-auth'
 import { authOptions } from '@/lib/auth'
 import { db } from '@/lib/db'
@@ -51,13 +52,13 @@ export async function POST(req: Request) {
   })
 
   // Fire-and-forget — don't block the response on email delivery
-  sendSurveyNotification({
+  after(() => sendSurveyNotification({
     userEmail: session?.user?.email ?? null,
     surveyType: resolvedType,
     likes: sanitizedLikes,
     dislikes: sanitizedDislikes,
     featureRequests: sanitizedFeatureRequests,
-  }).catch(() => {})
+  }).catch(err => console.error('sendSurveyNotification failed:', err)))
 
   return Response.json({ ok: true })
 }

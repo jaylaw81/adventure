@@ -1,3 +1,4 @@
+import { after } from 'next/server'
 import { db } from '@/lib/db'
 import { organizationWaitlist } from '@/lib/schema'
 import { eq } from 'drizzle-orm'
@@ -50,12 +51,12 @@ export async function POST(req: Request) {
       school: cleanSchool,
       role: cleanRole,
     })
-    sendWaitlistNotification({
+    after(() => sendWaitlistNotification({
       email: cleanEmail,
       name: cleanName,
       school: cleanSchool,
       role: cleanRole,
-    }).catch(console.error)
+    }).catch(err => console.error('sendWaitlistNotification failed:', err)))
   }
 
   return Response.json({ ok: true })

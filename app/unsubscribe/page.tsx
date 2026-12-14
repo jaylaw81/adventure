@@ -1,6 +1,4 @@
-import { eq } from 'drizzle-orm'
-import { db } from '@/lib/db'
-import { users } from '@/lib/schema'
+import { unsubscribe } from '@/lib/unsubscribe'
 import Link from 'next/link'
 import { CheckCircle2, XCircle } from 'lucide-react'
 import GaFireOnMount from '@/components/analytics/GaFireOnMount'
@@ -16,23 +14,20 @@ export default async function UnsubscribePage({ searchParams }: Props) {
     return <Message icon="error" title="Invalid link" body="This unsubscribe link is missing a token. If you received this link in an email, please try clicking it again." />
   }
 
-  const [user] = await db
-    .select({ email: users.email, emailSubscribed: users.emailSubscribed })
-    .from(users)
-    .where(eq(users.unsubscribeToken, token))
+  // Mail apps' one-click unsubscribe sends a POST to this same URL, which renders this page too
+  const result = await unsubscribe(token)
 
-  if (!user) {
-    return <Message icon="error" title="Link not recognised" body="We couldn't find an account matching this unsubscribe link. You may have already unsubscribed or the link may be invalid." />
+  if (result === 'unknown') {
+    return <Message icon="error" title="Link not recognised" body="We couldn't find an account matching this unsubscribe link. Reply to the email and we'll remove you ourselves." />
   }
 
-  if (!user.emailSubscribed) {
-    return <Message icon="success" title="Already unsubscribed" body="You've already opted out of StoryQuestor update emails. You won't receive any more messages from us." />
+  if (result === 'failed') {
+    return <Message icon="error" title="That didn't work" body="We couldn't unsubscribe you just now. Please try the link again in a few minutes, or reply to the email and we'll do it for you." />
   }
 
-  await db
-    .update(users)
-    .set({ emailSubscribed: false })
-    .where(eq(users.unsubscribeToken, token))
+  if (result === 'already') {
+    return <Message icon="success" title="Already unsubscribed" body="You've already opted out of StoryQuestor update emails. You won't receive any more of them." />
+  }
 
   return (
     <>

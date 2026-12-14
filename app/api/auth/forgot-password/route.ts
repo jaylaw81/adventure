@@ -58,7 +58,14 @@ export async function POST(req: Request) {
 
         // IMPORTANT: store and send using user.email from the DB — never the raw user input
         await db.insert(passwordResetTokens).values({ token, email: user.email, expiresAt })
-        await sendPasswordResetEmail(user.email, token)
+        try {
+          await sendPasswordResetEmail(user.email, token)
+        } catch (err) {
+          // Drop the token so the 5-minute limit doesn't block another try. The reply stays the same,
+          // because an error here would reveal that the account exists.
+          console.error('Password reset email failed:', err)
+          await db.delete(passwordResetTokens).where(eq(passwordResetTokens.token, token))
+        }
       }
     }
 

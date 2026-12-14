@@ -49,12 +49,17 @@ export async function POST(req: Request, { params }: Params) {
     .from(users)
     .where(eq(users.email, feedback.userEmail))
 
-  await sendAdminMessage({
-    to: feedback.userEmail,
-    displayName: user?.displayName || null,
-    subject: subject.trim(),
-    message: message.trim(),
-  })
+  try {
+    await sendAdminMessage({
+      to: feedback.userEmail,
+      displayName: user?.displayName || null,
+      subject: subject.trim(),
+      message: message.trim(),
+    })
+  } catch (err) {
+    console.error('Email failed:', err)
+    return NextResponse.json({ error: `The email couldn't be sent: ${err instanceof Error ? err.message : 'unknown error'}` }, { status: 502 })
+  }
 
   const [saved] = await db
     .insert(feedbackReplies)

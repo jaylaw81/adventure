@@ -26,12 +26,17 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
 
   if (!user) return NextResponse.json({ error: 'Not found' }, { status: 404 })
 
-  await sendAdminMessage({
-    to: user.email,
-    displayName: user.displayName || null,
-    subject: subject.trim(),
-    message: message.trim(),
-  })
+  try {
+    await sendAdminMessage({
+      to: user.email,
+      displayName: user.displayName || null,
+      subject: subject.trim(),
+      message: message.trim(),
+    })
+  } catch (err) {
+    console.error('Email failed:', err)
+    return NextResponse.json({ error: `The email couldn't be sent: ${err instanceof Error ? err.message : 'unknown error'}` }, { status: 502 })
+  }
 
   const [saved] = await db
     .insert(adminMessages)

@@ -37,12 +37,17 @@ export async function POST(_req: Request, { params }: { params: Promise<{ id: st
     .set({ status: 'accepted', inviteToken, inviteExpiresAt, inviteSentAt: new Date() })
     .where(eq(organizationWaitlist.id, id))
 
-  await sendWaitlistAccepted({
-    to: entry.email,
-    name: entry.name,
-    inviteToken,
-    expiresAt: inviteExpiresAt,
-  })
+  try {
+    await sendWaitlistAccepted({
+      to: entry.email,
+      name: entry.name,
+      inviteToken,
+      expiresAt: inviteExpiresAt,
+    })
+  } catch (err) {
+    console.error('Email failed:', err)
+    return Response.json({ error: `The change was saved, but the email couldn't be sent: ${err instanceof Error ? err.message : 'unknown error'}` }, { status: 502 })
+  }
 
   return Response.json({ ok: true })
 }

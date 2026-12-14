@@ -44,7 +44,7 @@ export async function POST(req: Request) {
         .from(users)
         .where(eq(users.email, email))
 
-      if (!user || user.subscriptionStatus !== 'active') {
+      if (!user || user.subscriptionStatus !== 'active' || !user.emailSubscribed || !user.unsubscribeToken) {
         skipped++
         continue
       }
@@ -91,8 +91,9 @@ export async function POST(req: Request) {
         displayName: user.displayName || null,
         currentAmountCents: user.subscriptionAmountCents ?? 0,
         offeredAmountCents,
+        interval: userInterval,
         acceptUrl: `${SITE_URL}/pricing-offer/${token}`,
-        unsubscribeToken: user.unsubscribeToken ?? '',
+        unsubscribeToken: user.unsubscribeToken,
       })
 
       sent++

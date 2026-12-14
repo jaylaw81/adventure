@@ -5,6 +5,7 @@ import { authOptions } from '@/lib/auth'
 import { db } from '@/lib/db'
 import { users, adventures, emailBlasts, emailBlastRecipients } from '@/lib/schema'
 import { sendEmailBlast, isQuotaError } from '@/lib/email'
+import { audienceRecipients, type BlastRecipient } from '@/lib/blastRecipients'
 import { buildSegmentWhere, type SegmentCondition } from '@/lib/segmentQuery'
 
 const INACTIVE_DAYS = 30
@@ -85,6 +86,7 @@ export async function GET() {
         gte(emailBlastRecipients.sentAt, dayStart),
         ne(emailBlastRecipients.status, 'failed'),
         ne(emailBlastRecipients.status, 'queued'),
+        ne(emailBlastRecipients.status, 'skipped'),
       )),
   ])
 
@@ -136,16 +138,10 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'resendAudienceId is required' }, { status: 400 })
     }
 
-    let resendContacts: { email: string; first_name: string | null; unsubscribed: boolean }[] = []
+    let resendContacts: BlastRecipient[] = []
     try {
-      const res = await fetch(`https://api.resend.com/audiences/${resendAudienceId}/contacts`, {
-        headers: { Authorization: `Bearer ${process.env.RESEND_API_KEY}` },
-        cache: 'no-store',
-      })
-      if (!res.ok) throw new Error(`Resend API ${res.status}`)
-      const body = await res.json()
-      resendContacts = (body.data ?? []).filter((c: { unsubscribed: boolean }) => !c.unsubscribed)
-    } catch (err) {
+      resendContacts = await audienceRecipients(resendAudienceId)
+    } catch {
       return NextResponse.json({ error: 'Failed to fetch Resend audience contacts' }, { status: 502 })
     }
 
@@ -172,10 +168,10 @@ export async function POST(req: NextRequest) {
         batch.map(c =>
           sendEmailBlast({
             to: c.email,
-            displayName: c.first_name || null,
+            displayName: c.displayName,
             subject,
             bodyHtml,
-            unsubscribeToken: c.email,
+            unsubscribeToken: c.unsubscribeToken,
           })
         )
       )
@@ -244,6 +240,7 @@ export async function POST(req: NextRequest) {
         gte(emailBlastRecipients.sentAt, dayStart),
         ne(emailBlastRecipients.status, 'failed'),
         ne(emailBlastRecipients.status, 'queued'),
+        ne(emailBlastRecipients.status, 'skipped'),
       ))
     const remaining = Math.max(0, DAILY_LIMIT - sentToday)
     sendNow = recipients.slice(0, remaining)

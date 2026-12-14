@@ -1,4 +1,4 @@
-import { NextResponse } from 'next/server'
+import { after, NextResponse } from 'next/server'
 import bcrypt from 'bcryptjs'
 import { eq } from 'drizzle-orm'
 import { db } from '@/lib/db'
@@ -100,11 +100,13 @@ export async function POST(req: Request) {
     }
 
     if (newUser?.unsubscribeToken) {
-      sendWelcomeEmail({
+      const { displayName: name, unsubscribeToken } = newUser
+      after(() => sendWelcomeEmail({
         to: normalizedEmail,
-        displayName: newUser.displayName || null,
-        unsubscribeToken: newUser.unsubscribeToken,
-      }).catch(console.error)
+        displayName: name || null,
+        unsubscribeToken,
+        trialEndsAt,
+      }).catch(err => console.error('sendWelcomeEmail failed:', err)))
     }
 
     return NextResponse.json({ ok: true, previousAccount: !!deletedRecord })

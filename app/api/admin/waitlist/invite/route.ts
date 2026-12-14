@@ -64,12 +64,17 @@ export async function POST(req: Request) {
     entryId = newEntry.id
   }
 
-  await sendWaitlistAccepted({
-    to: normalizedEmail,
-    name: trimmedName,
-    inviteToken,
-    expiresAt: inviteExpiresAt,
-  })
+  try {
+    await sendWaitlistAccepted({
+      to: normalizedEmail,
+      name: trimmedName,
+      inviteToken,
+      expiresAt: inviteExpiresAt,
+    })
+  } catch (err) {
+    console.error('Email failed:', err)
+    return Response.json({ error: `The change was saved, but the email couldn't be sent: ${err instanceof Error ? err.message : 'unknown error'}` }, { status: 502 })
+  }
 
   return Response.json({
     ok: true,

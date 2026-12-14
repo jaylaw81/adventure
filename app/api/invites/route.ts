@@ -1,4 +1,4 @@
-import { NextResponse } from 'next/server'
+import { after, NextResponse } from 'next/server'
 import { getServerSession } from 'next-auth'
 import { eq, count } from 'drizzle-orm'
 import { authOptions } from '@/lib/auth'
@@ -97,11 +97,11 @@ export async function POST(req: Request) {
       token,
     }).returning()
 
-    sendFriendInviteEmail({
+    after(() => sendFriendInviteEmail({
       to: normalizedInvitee,
       inviterName,
       token,
-    }).catch(console.error)
+    }).catch(err => console.error('sendFriendInviteEmail failed:', err)))
 
     return NextResponse.json({ ok: true, invite })
   } catch {

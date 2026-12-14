@@ -4,7 +4,7 @@ import { db } from '@/lib/db'
 import { users } from '@/lib/schema'
 import { stripe } from '@/lib/stripe'
 import { getPricingConfig } from '@/lib/pricing'
-import { sendWeeklyToMonthlyEmail, isQuotaError } from '@/lib/email'
+import { emailGap, sendWeeklyToMonthlyEmail, isQuotaError } from '@/lib/email'
 import { withCronLog } from '@/lib/cronJobs'
 
 export const maxDuration = 60
@@ -69,7 +69,7 @@ async function handler(req: Request) {
         unsubscribeToken: u.unsubscribeToken,
       })
       sent++
-      await new Promise(r => setTimeout(r, 600)) // stay under Resend's per-second rate limit
+      await emailGap()
     } catch (err) {
       console.error(`Weekly-to-monthly email failed for ${u.email}:`, err)
       failed++
