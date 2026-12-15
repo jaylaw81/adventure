@@ -57,6 +57,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     window.dataLayer=window.dataLayer||[];
     function gtag(){dataLayer.push(arguments);}
     window.gtag=gtag;
+    if(/(?:^|; )sq_no_track=1(?:;|$)/.test(document.cookie)){window['ga-disable-${process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID ?? ''}']=true;}
     gtag('consent','default',{
       analytics_storage:a?'granted':'denied',
       ad_storage:d?'granted':'denied',

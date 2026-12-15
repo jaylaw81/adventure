@@ -3,6 +3,7 @@ type GaParam = string | number | boolean | Record<string, string | number>[]
 export function track(event: string, params?: Record<string, GaParam>) {
   if (typeof window === 'undefined' || !window.gtag) return
   if (window.location.pathname.startsWith('/admin')) return
+  if (/(?:^|; )sq_no_track=1(?:;|$)/.test(document.cookie)) return
   window.gtag('event', event, params)
 }
 

@@ -1,7 +1,10 @@
 'use client'
 
 import Script from 'next/script'
+import { useEffect } from 'react'
 import { usePathname } from 'next/navigation'
+import { useSession } from 'next-auth/react'
+import { isAnalyticsOptedOut, optOutOfAnalytics } from '@/lib/analyticsOptOut'
 import { useConsent } from './ConsentProvider'
 
 const GA_ID = process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID
@@ -10,8 +13,15 @@ const ADSENSE_ID = 'ca-pub-9068413627358148'
 export default function ConsentScripts() {
   const pathname = usePathname()
   const { consent, ready } = useConsent()
+  const { data: session, status } = useSession()
+  const isAdmin = session?.user?.isAdmin === true
 
-  if (!ready || pathname?.startsWith('/admin')) return null
+  // The admin's own visits shouldn't count in analytics, on any page, now or after signing out
+  useEffect(() => { if (isAdmin) optOutOfAnalytics() }, [isAdmin])
+
+  // Wait for the session so the admin's first page view isn't sent before we know who it is
+  if (!ready || status === 'loading' || pathname?.startsWith('/admin')) return null
+  const noAnalytics = isAdmin || isAnalyticsOptedOut()
 
   const analyticsGranted = consent?.analytics === true
   const advertisingGranted = consent?.advertising === true
@@ -19,7 +29,7 @@ export default function ConsentScripts() {
   return (
     <>
       {/* Google Analytics — only when analytics consent given */}
-      {analyticsGranted && GA_ID && process.env.NODE_ENV !== 'development' && (
+      {analyticsGranted && !noAnalytics && GA_ID && process.env.NODE_ENV !== 'development' && (
         <>
           <Script
             src={`https://www.googletagmanager.com/gtag/js?id=${GA_ID}`}
