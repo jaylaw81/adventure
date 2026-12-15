@@ -2,7 +2,7 @@
 
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { LogOut, Scroll, ChevronDown, Menu, X, School, Volume2, VolumeX } from 'lucide-react'
+import { LogOut, Scroll, ChevronDown, Menu, X, School, Volume2, VolumeX, ShieldCheck } from 'lucide-react'
 import { useSession, signOut } from 'next-auth/react'
 import Image from 'next/image'
 import { useState, useRef, useEffect } from 'react'
@@ -260,6 +260,17 @@ export default function Header() {
                       <span className="w-4 h-4 text-center text-xs">📚</span>
                       My Stories
                     </Link>
+                    {/* Only the site admin (ADMIN_EMAIL) gets isAdmin; /admin checks it again server-side */}
+                    {session.user.isAdmin && (
+                      <Link
+                        href="/admin"
+                        onClick={() => setMenuOpen(false)}
+                        className="flex items-center gap-2.5 px-4 py-2.5 text-sm text-amber-300 hover:bg-white/5 hover:text-amber-200 transition-colors"
+                      >
+                        <ShieldCheck size={14} className="shrink-0" />
+                        Admin
+                      </Link>
+                    )}
                     <a
                       href="https://discord.gg/SkP85wW3"
                       target="_blank"
@@ -416,6 +427,13 @@ export default function Header() {
                   className="px-3 py-2.5 rounded-lg text-sm text-white/70 hover:bg-white/5 hover:text-white transition-colors">
                   Profile Settings
                 </Link>
+                {session.user.isAdmin && (
+                  <Link href="/admin" onClick={() => setMobileOpen(false)}
+                    className="flex items-center gap-2 px-3 py-2.5 rounded-lg text-sm text-amber-300 hover:bg-white/5 hover:text-amber-200 transition-colors">
+                    <ShieldCheck size={14} className="shrink-0" />
+                    Admin
+                  </Link>
+                )}
                 <a
                   href="https://discord.gg/SkP85wW3"
                   target="_blank"
