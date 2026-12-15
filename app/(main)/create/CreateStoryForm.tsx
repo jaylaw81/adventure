@@ -7,6 +7,7 @@ import { ArrowLeft, ArrowRight, BookOpen, LayoutTemplate, AlignLeft, BookMarked,
 import { analytics } from '@/lib/analytics'
 import PageBanner from '@/components/shared/PageBanner'
 import OnboardingProgress from '@/components/shared/OnboardingProgress'
+import { AUDIENCE_OPTIONS, type Audience } from '@/lib/audiences'
 
 type StoryType = 'path' | 'world' | 'storybook'
 type EditorMode = 'node' | 'block'
@@ -97,6 +98,7 @@ export default function CreateStoryForm({ isFreeTier = false, canUseStorybook = 
   const [chapterCount, setChapterCount] = useState(2)
   const [title, setTitle] = useState('')
   const [description, setDescription] = useState('')
+  const [audience, setAudience] = useState<Audience | null>(null) // null: skipped, so it stays All Ages
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
 
@@ -126,6 +128,7 @@ export default function CreateStoryForm({ isFreeTier = false, canUseStorybook = 
         description: description.trim(),
         editorMode: storyType === 'world' ? 'node' : (editorMode ?? 'node'),
         storyType: storyType ?? 'path',
+        ...(audience ? { audience } : {}),
       }
       if (mode === 'template' && templateSize) {
         body.template = templateSize
@@ -618,6 +621,37 @@ export default function CreateStoryForm({ isFreeTier = false, canUseStorybook = 
                   style={{ color: '#1e0a3c' }}
                 />
               </div>
+              <fieldset>
+                <legend className="text-sm font-medium mb-1" style={{ color: '#1e0a3c' }}>
+                  Who is it for? <span className="font-normal text-gray-400">(optional)</span>
+                </legend>
+                <p id="audience-hint" className="text-xs text-gray-500 mb-2.5">
+                  Not sure yet? Skip this. Your story is listed as All Ages until you pick one in Story settings.
+                </p>
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2" aria-describedby="audience-hint">
+                  {AUDIENCE_OPTIONS.map(opt => {
+                    const selected = audience === opt.value
+                    return (
+                      <button
+                        key={opt.value}
+                        type="button"
+                        aria-pressed={selected}
+                        // Clicking the chosen one again clears it, back to "skipped"
+                        onClick={() => setAudience(selected ? null : opt.value)}
+                        className={`text-left rounded-xl border px-3 py-2.5 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-violet-400 ${
+                          selected ? 'border-violet-500 bg-violet-50' : 'border-violet-100 hover:border-violet-300'
+                        }`}
+                      >
+                        <span className="flex items-center justify-between gap-2 text-sm font-semibold" style={{ color: '#1e0a3c' }}>
+                          {opt.label}
+                          {selected && <Check size={14} className="text-violet-600 shrink-0" />}
+                        </span>
+                        <span className="block text-xs text-gray-500 mt-0.5 leading-snug">{opt.description}</span>
+                      </button>
+                    )
+                  })}
+                </div>
+              </fieldset>
               {error && <p className="text-red-500 text-sm">{error}</p>}
               <button
                 onClick={handleCreate}

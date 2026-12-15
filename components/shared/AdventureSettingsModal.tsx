@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import { AUDIENCE_OPTIONS } from '@/lib/audiences'
 import { useSession } from 'next-auth/react'
 import { X, GitBranch, Layers, Swords, MapPin, Globe, Link2, Copy, Check as CheckIcon, RefreshCw, BookImage, Sparkles, Download } from 'lucide-react'
 import type { AdventureWithCounts } from '@/lib/queries'
@@ -21,11 +22,6 @@ interface Props {
   onSave: (updated: Partial<AdventureWithCounts>) => void
 }
 
-const AUDIENCE_OPTIONS = [
-  { value: 'all', label: 'All Ages', description: 'Family-friendly, suitable for everyone' },
-  { value: 'teens', label: 'Teens', description: 'Appropriate for teenagers, no adult content' },
-  { value: 'adults', label: 'Adults Only', description: 'Mature themes, adults only' },
-]
 
 export default function AdventureSettingsModal({ adventure, onClose, onSave }: Props) {
   const { data: session } = useSession()

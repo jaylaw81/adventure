@@ -6,6 +6,10 @@ Skip: dependency bumps, lint fixes, internal refactors, admin-only infrastructur
 
 ---
 
+## 2026-12-15
+
+- **Pick an age group when you create a story**: The Name your story step now asks who the story is for (All Ages, Teens or Adults Only). It's optional, and you can change it later in Story settings.
+
 ## 2026-12-14
 
 - **Fewer, more useful emails**: Reminder emails now stop after three, skip people who are already active, and match whether you've started a story. The welcome email explains your free trial and links straight to your first story, and unsubscribing takes effect even for emails already waiting to go out.

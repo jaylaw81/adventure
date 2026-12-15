@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server'
 import { db } from '@/lib/db'
+import { isAudience } from '@/lib/audiences'
 import { adventures } from '@/lib/schema'
 import { getAdventureWithData } from '@/lib/queries'
 import { requireOwner } from '@/lib/requireOwner'
@@ -31,7 +32,10 @@ export async function PUT(req: Request, { params }: { params: Promise<{ id: stri
     const updateData: Partial<typeof adventures.$inferInsert> = { updatedAt: new Date() }
     if (title !== undefined) updateData.title = title
     if (description !== undefined) updateData.description = description
-    if (audience !== undefined) updateData.audience = audience
+    if (audience !== undefined) {
+      if (!isAudience(audience)) return NextResponse.json({ error: 'Unknown audience' }, { status: 400 })
+      updateData.audience = audience
+    }
     if (tags !== undefined) updateData.tags = JSON.stringify(tags)
     if (editorMode !== undefined) updateData.editorMode = editorMode
     if (storyType !== undefined) updateData.storyType = storyType

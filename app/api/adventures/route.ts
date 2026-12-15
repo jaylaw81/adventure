@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server'
 import { getServerSession } from 'next-auth'
+import { isAudience } from '@/lib/audiences'
 import { isNull, eq, sql } from 'drizzle-orm'
 import { authOptions } from '@/lib/auth'
 import { db } from '@/lib/db'
@@ -190,16 +191,18 @@ export async function POST(req: Request) {
     }
 
     const body = await req.json()
-    const { title, description, template, chapterCount = 0, editorMode = 'node', storyType } = body as {
+    const { title, description, template, chapterCount = 0, editorMode = 'node', storyType, audience } = body as {
       title: string
       description?: string
       template?: 'small' | 'medium' | 'large'
       chapterCount?: number
       editorMode?: 'node' | 'block'
       storyType?: 'path' | 'world' | 'storybook'
+      audience?: string // optional: skipped on the create screen means the default, All Ages
     }
 
     if (!title) return NextResponse.json({ error: 'Title required' }, { status: 400 })
+    if (audience !== undefined && !isAudience(audience)) return NextResponse.json({ error: 'Unknown audience' }, { status: 400 })
 
     // Free tier enforcement: block builder only, no world builder
     if (isFree) {
@@ -242,6 +245,7 @@ export async function POST(req: Request) {
         userEmail: session.user.email,
         editorMode: effectiveEditorMode,
         storyType: storyType ?? null,
+        ...(audience ? { audience } : {}),
         createdFrom: effectiveTemplate ? 'template' : 'blank',
         status: 'draft',
         isPublic: false,
