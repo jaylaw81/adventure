@@ -11,11 +11,19 @@ import { fetchOrgMe } from '@/lib/orgMeClient'
 import { isPremiumInterval } from '@/lib/plans'
 
 export default function Dashboard() {
-  const { data: session } = useSession()
+  const { data: session, status: sessionStatus } = useSession()
   const [adventures, setAdventures] = useState<AdventureWithCounts[]>([])
   const [loading, setLoading] = useState(true)
   const [canMakePublic, setCanMakePublic] = useState(true)
-  const [canMakePrivate, setCanMakePrivate] = useState(true)
+  // Private stories need a paid plan (not just a trial). Worked out from the session on every
+  // render: reading it once on mount saw a still-loading session and locked out subscribers.
+  // While it loads, allow it; the server checks again and the card shows the subscribe panel on 402.
+  const canMakePrivate =
+    sessionStatus === 'loading' ||
+    session?.user?.subscriptionStatus === 'active' ||
+    session?.user?.tier === 'organization' ||
+    !!session?.user?.grandfathered ||
+    !!session?.user?.isAdmin
   const [imagesGenerating, setImagesGenerating] = useState(false)
   const [imagesGenerated, setImagesGenerated] = useState(0)
   const [showPrivateNudge, setShowPrivateNudge] = useState(false)
@@ -36,13 +44,6 @@ export default function Dashboard() {
       setAdventures(data)
       const canPublish = !(orgData?.orgPrivacyLevel && orgData.orgPrivacyLevel !== 'public')
       if (!canPublish) setCanMakePublic(false)
-      // Private stories require an active subscription (not just a trial)
-      const subStatus = session?.user?.subscriptionStatus
-      const isActiveSubscriber =
-        subStatus === 'active' ||
-        session?.user?.tier === 'organization' ||
-        !!session?.user?.isAdmin
-      setCanMakePrivate(isActiveSubscriber)
       setLoading(false)
 
       if (canPublish && Array.isArray(data)) {
