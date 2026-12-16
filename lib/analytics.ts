@@ -68,6 +68,9 @@ export const analytics = {
     track('image_removed', { adventure_id: adventureId, node_id: nodeId }),
 
   // --- Sharing ---
+  publishedStoryShared: (adventureId: string, method: string) =>
+    track('published_story_shared', { adventure_id: adventureId, method }),
+
   shareEnabled: (adventureId: string) =>
     track('share_enabled', { adventure_id: adventureId }),
 

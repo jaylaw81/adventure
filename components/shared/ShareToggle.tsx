@@ -5,6 +5,7 @@ import { Copy, Check, Lock, AlertTriangle, XCircle, ArrowRight } from 'lucide-re
 import Link from 'next/link'
 import { analytics } from '@/lib/analytics'
 import type { ValidationIssue } from '@/app/api/adventures/[id]/validate/route'
+import PublishCelebration, { type PublishedStory } from './PublishCelebration'
 
 interface Props {
   adventureId: string
@@ -36,6 +37,7 @@ export default function ShareToggle({
   const [canPublishAnyway, setCanPublishAnyway] = useState(false)
   const [showPanel, setShowPanel] = useState(false)
   const [showSubscribePanel, setShowSubscribePanel] = useState(false)
+  const [celebrate, setCelebrate] = useState<PublishedStory | null>(null)
 
   const shareUrl = shareToken
     ? `${window.location.origin}/s/${shareToken}`
@@ -44,7 +46,9 @@ export default function ShareToggle({
   const doPublish = async () => {
     const res = await fetch(`/api/adventures/${adventureId}/share`, { method: 'POST' })
     const data = await res.json()
+    if (!res.ok) return
     setIsPublic(true)
+    setCelebrate({ id: adventureId, title: data.title, storySlug: data.storySlug, shareToken: data.shareToken })
     setShareToken(data.shareToken)
     setShowPanel(false)
     setValidationIssues([])
@@ -124,6 +128,7 @@ export default function ShareToggle({
 
   return (
     <div className="flex flex-col gap-2.5">
+      {celebrate && <PublishCelebration story={celebrate} onClose={() => setCelebrate(null)} />}
       {/* Toggle row */}
       <div className="flex items-center justify-between">
         <span className="text-xs font-medium text-gray-600 flex items-center gap-1">

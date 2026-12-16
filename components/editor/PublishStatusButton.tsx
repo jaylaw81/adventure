@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import { Globe, Loader2, FileEdit } from 'lucide-react'
+import PublishCelebration, { type PublishedStory } from '@/components/shared/PublishCelebration'
 
 interface Props {
   adventureId: string
@@ -14,6 +15,7 @@ export default function PublishStatusButton({ adventureId, initialStatus, initia
   const [isPublic, setIsPublic] = useState(initialIsPublic)
   const [loading, setLoading]   = useState<'publish' | 'draft' | null>(null)
   const [error, setError]       = useState('')
+  const [celebrate, setCelebrate] = useState<PublishedStory | null>(null)
 
   const isDraft = status === 'draft'
 
@@ -29,6 +31,7 @@ export default function PublishStatusButton({ adventureId, initialStatus, initia
       }
       setStatus('active')
       setIsPublic(true)
+      setCelebrate({ id: adventureId, title: data.title, storySlug: data.storySlug, shareToken: data.shareToken })
     } finally {
       setLoading(null)
     }
@@ -71,6 +74,7 @@ export default function PublishStatusButton({ adventureId, initialStatus, initia
 
   return (
     <div className="flex items-center gap-1.5">
+      {celebrate && <PublishCelebration story={celebrate} onClose={() => setCelebrate(null)} />}
       {error && (
         <span className="text-xs text-red-500 max-w-[160px] truncate" title={error}>{error}</span>
       )}

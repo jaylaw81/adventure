@@ -6,6 +6,10 @@ Skip: dependency bumps, lint fixes, internal refactors, admin-only infrastructur
 
 ---
 
+## 2026-12-16
+
+- **Publish celebration**: When you make a story public, a celebration shows the share card readers will see, with one-tap sharing to Facebook, X, Bluesky and Threads and a link you can copy.
+
 ## 2026-12-15
 
 - **Pick an age group when you create a story**: The Name your story step now asks who the story is for (All Ages, Teens or Adults Only). It's optional, and you can change it later in Story settings.

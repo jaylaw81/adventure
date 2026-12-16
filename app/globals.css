@@ -310,3 +310,44 @@ body {
   [style*="profile-card-in"] { animation: none !important; opacity: 1 !important; transform: none !important; }
 }
 /* ── end profile pages delight ── */
+
+/* ── Publish celebration (components/shared/PublishCelebration.tsx) ── */
+@keyframes pub-panel-in {
+  from { opacity: 0; transform: translateY(18px) scale(0.97); }
+  to   { opacity: 1; transform: none; }
+}
+@keyframes pub-card-in {
+  0%   { opacity: 0; transform: translateY(26px) rotate(-3deg) scale(0.9); filter: blur(6px); }
+  60%  { opacity: 1; filter: blur(0); }
+  100% { opacity: 1; transform: none; }
+}
+@keyframes pub-spark {
+  0%   { opacity: 0; transform: translate(-50%, -50%) scale(0.4); }
+  20%  { opacity: 1; }
+  100% { opacity: 0; transform: translate(calc(-50% + var(--sx)), calc(-50% + var(--sy))) scale(1) rotate(160deg); }
+}
+@keyframes pub-copy-in {
+  from { opacity: 0; transform: translateY(8px); }
+  to   { opacity: 1; transform: none; }
+}
+@keyframes pub-shimmer {
+  from { transform: translateX(-100%); }
+  to   { transform: translateX(100%); }
+}
+.publish-celebration[open] .pub-panel { animation: pub-panel-in 420ms cubic-bezier(0.16, 1, 0.3, 1) both; }
+.publish-celebration[open] .pub-card  { animation: pub-card-in 900ms cubic-bezier(0.16, 1, 0.3, 1) 80ms both; }
+.publish-celebration[open] .pub-copy  { animation: pub-copy-in 500ms cubic-bezier(0.16, 1, 0.3, 1) 320ms both; }
+.publish-celebration .pub-spark { opacity: 0; left: 0; top: 0; }
+.publish-celebration[open] .pub-spark { animation: pub-spark 1100ms cubic-bezier(0.16, 1, 0.3, 1) both; }
+.publish-celebration[open]::backdrop { animation: pub-copy-in 300ms ease-out both; }
+.pub-shimmer {
+  background: linear-gradient(90deg, transparent, rgba(167, 139, 250, 0.12), transparent);
+  animation: pub-shimmer 1.4s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .publish-celebration[open] .pub-panel,
+  .publish-celebration[open] .pub-card,
+  .publish-celebration[open] .pub-copy { animation: pub-copy-in 200ms ease-out both; }
+  .publish-celebration[open] .pub-spark,
+  .pub-shimmer { animation: none; }
+}
