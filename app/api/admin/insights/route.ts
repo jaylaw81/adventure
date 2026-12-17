@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server'
 import { getServerSession } from 'next-auth'
-import { and, desc, eq, exists, gt, lt, ne, notExists, or, isNull, sql } from 'drizzle-orm'
+import { and, desc, eq, exists, gt, inArray, lt, ne, notExists, or, isNull, sql } from 'drizzle-orm'
 import { authOptions } from '@/lib/auth'
 import { db } from '@/lib/db'
 import { users, adventures, nodes, choices, storyReferrers } from '@/lib/schema'
@@ -91,7 +91,7 @@ export async function GET() {
     db.select({ count: sql<number>`count(*)::int` })
       .from(adventures)
       .where(and(
-        eq(adventures.status, 'active'),
+        inArray(adventures.status, ['active', 'draft']), // drafts too, matching the segment the card emails
         lt(adventures.updatedAt, days7),
         exists(db.select({ x: nodes.adventureId }).from(nodes).where(eq(nodes.adventureId, adventures.id))),
         notExists(db.select({ x: nodes.adventureId }).from(nodes).where(
@@ -103,7 +103,7 @@ export async function GET() {
     db.select({ count: sql<number>`count(*)::int` })
       .from(adventures)
       .where(and(
-        eq(adventures.status, 'active'),
+        inArray(adventures.status, ['active', 'draft']),
         exists(db.select({ x: nodes.adventureId }).from(nodes).where(eq(nodes.adventureId, adventures.id))),
         notExists(db.select({ x: choices.adventureId }).from(choices).where(eq(choices.adventureId, adventures.id))),
       )),

@@ -11,6 +11,7 @@ import {
   Search, MousePointerClick, Eye,
 } from 'lucide-react'
 import GrowthInsights from '@/components/admin/GrowthInsights'
+import { presetHref } from '@/lib/segmentPresets'
 
 interface TrialUser {
   email: string
@@ -287,7 +288,7 @@ export default function AdminInsightsPage() {
               unit="users"
               description="These users have active stories and their trial ends within 7 days — prime conversion window."
               cta="Send conversion email"
-              ctaHref="/admin/messages"
+              ctaHref={presetHref('trials_expiring')}
             />
           )}
 
@@ -300,7 +301,7 @@ export default function AdminInsightsPage() {
               unit="creators"
               description="Users who have created stories but none are public. Encourage them to share their work."
               cta="Send publishing prompt"
-              ctaHref="/admin/messages"
+              ctaHref={presetHref('never_published')}
             />
           )}
 
@@ -313,7 +314,7 @@ export default function AdminInsightsPage() {
               unit="users"
               description="Joined in the last 14 days but haven't created a story yet. An onboarding nudge could activate them."
               cta="Send onboarding email"
-              ctaHref="/admin/messages"
+              ctaHref={presetHref('new_no_story')}
             />
           )}
 
@@ -326,7 +327,7 @@ export default function AdminInsightsPage() {
               unit="users"
               description="Users with stories who have never set up billing. They're invested — a nudge may convert them."
               cta="Email this audience"
-              ctaHref="/admin/messages"
+              ctaHref={presetHref('engaged_unsubscribed')}
             />
           )}
 
@@ -338,8 +339,8 @@ export default function AdminInsightsPage() {
               count={db.abandonedStories}
               unit="stories"
               description="Stories with scenes but no ending, untouched for 7+ days. May indicate editor friction."
-              cta="View users"
-              ctaHref="/admin/users"
+              cta="Email these writers"
+              ctaHref={presetHref('unfinished_stories')}
             />
           )}
 
@@ -351,8 +352,8 @@ export default function AdminInsightsPage() {
               count={db.storiesWithNoChoices}
               unit="stories"
               description="Stories with scenes but no branching choices. Could be intentional or creators stuck on the choice mechanic."
-              cta="View stories"
-              ctaHref="/admin"
+              cta="Email these writers"
+              ctaHref={presetHref('linear_stories')}
             />
           )}
         </div>

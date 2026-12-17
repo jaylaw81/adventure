@@ -342,7 +342,7 @@ function attribute(posts: SocialPostRow[], events: EventRow[]) {
 // ── Page data ──────────────────────────────────────────────────────────────
 
 export async function getSocialOverview() {
-  const [posts, followers, history, events, totals] = await Promise.all([
+  const [posts, followers, history, events, totals, dailyEvents] = await Promise.all([
     loggedPosts(),
     currentFollowers(),
     followerHistory(),
@@ -355,6 +355,14 @@ export async function getSocialOverview() {
       from social_events group by platform, type
     `).then(r => r.rows as { platform: string; type: string; all_time: number; last_30d: number }[])
       .catch(() => null), // null = the social_events table isn't there yet
+    // Visits and signups per UTC day, all time, for the trend chart
+    db.execute(sql`
+      select to_char(created_at at time zone 'UTC', 'YYYY-MM-DD') as date, platform,
+        count(*) filter (where type = 'visit')::int as visits,
+        count(*) filter (where type = 'signup')::int as signups
+      from social_events group by 1, 2
+    `).then(r => r.rows as { date: string; platform: string; visits: number; signups: number }[])
+      .catch(() => [] as { date: string; platform: string; visits: number; signups: number }[]),
   ])
 
   const withUrl = (p: Platform) => posts.map(x => x.platforms[p]?.url).filter((u): u is string => !!u)
@@ -418,6 +426,7 @@ export async function getSocialOverview() {
       }
     }),
     followerHistory: history.slice(-90),
+    trend: buildTrend(enabled, history, posts, dailyEvents),
     byFormat,
     posts: posts.slice(0, 100),
     perPostLimit: PER_POST_LIMIT,
@@ -425,6 +434,32 @@ export async function getSocialOverview() {
 }
 
 export type SocialOverview = Awaited<ReturnType<typeof getSocialOverview>>
+
+/** One row per UTC day and platform. followers is that day's snapshot (null when none was taken). */
+export type TrendRow = { date: string; platform: Platform; followers: number | null; posts: number; visits: number; signups: number }
+
+function buildTrend(
+  enabled: Platform[],
+  history: FollowerPoint[],
+  posts: SocialPostRow[],
+  daily: { date: string; platform: string; visits: number; signups: number }[],
+): TrendRow[] {
+  const rows = new Map<string, TrendRow>()
+  const row = (date: string, platform: Platform) => {
+    const k = `${date}|${platform}`
+    let r = rows.get(k)
+    if (!r) { r = { date, platform, followers: null, posts: 0, visits: 0, signups: 0 }; rows.set(k, r) }
+    return r
+  }
+  for (const h of history) for (const p of enabled) if (h[p] !== null) row(h.date, p).followers = h[p]
+  for (const post of posts) for (const p of enabled) if (post.platforms[p]?.url) row(post.at.slice(0, 10), p).posts++
+  for (const d of daily) {
+    if (!enabled.includes(d.platform as Platform)) continue
+    const r = row(d.date, d.platform as Platform)
+    r.visits += d.visits; r.signups += d.signups
+  }
+  return [...rows.values()].sort((a, b) => a.date.localeCompare(b.date))
+}
 
 function isConfigured(p: Platform): boolean {
   switch (p) {

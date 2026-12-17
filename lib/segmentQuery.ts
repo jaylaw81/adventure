@@ -1,8 +1,8 @@
 // Server-only — imports db. Do not import this in client components.
 // For client-safe types/labels use lib/segmentTypes.ts instead.
-import { and, eq, exists, gt, isNotNull, isNull, lt, ne, notExists, or, sql } from 'drizzle-orm'
+import { and, eq, exists, gt, inArray, isNotNull, isNull, lt, ne, notExists, or, sql } from 'drizzle-orm'
 import { db } from './db'
-import { users, adventures, choices } from './schema'
+import { users, adventures, choices, nodes } from './schema'
 import type { SegmentCondition, BillingStatus } from './segmentTypes'
 
 export type { SegmentCondition, BillingStatus }
@@ -10,9 +10,11 @@ export { FIELD_LABELS, BILLING_STATUS_LABELS } from './segmentTypes'
 
 // ── Correlated sub-selects ────────────────────────────────────────────────────
 
+// A writer's stories: published ('active') and drafts. Not suspended ones.
+const ownStory = () => and(eq(adventures.userEmail, users.email), inArray(adventures.status, ['active', 'draft']))
+
 const subAny = () =>
-  db.select({ x: adventures.userEmail }).from(adventures)
-    .where(and(eq(adventures.userEmail, users.email), eq(adventures.status, 'active')))
+  db.select({ x: adventures.userEmail }).from(adventures).where(ownStory())
 
 const subPublic = () =>
   db.select({ x: adventures.userEmail }).from(adventures)
@@ -26,8 +28,7 @@ const subUpdatedAfter = (cutoff: Date) =>
 const subLinear = () =>
   db.select({ x: adventures.userEmail }).from(adventures)
     .where(and(
-      eq(adventures.userEmail, users.email),
-      eq(adventures.status, 'active'),
+      ownStory(),
       notExists(
         db.select({ y: choices.adventureId }).from(choices)
           .where(eq(choices.adventureId, adventures.id))
@@ -37,10 +38,16 @@ const subLinear = () =>
 // Stories not touched since a cutoff date (draft or published)
 const subAbandonedBefore = (cutoff: Date) =>
   db.select({ x: adventures.userEmail }).from(adventures)
+    .where(and(ownStory(), lt(adventures.updatedAt, cutoff)))
+
+// Stories with scenes but no ending, not touched since a cutoff date
+const subUnfinishedBefore = (cutoff: Date) =>
+  db.select({ x: adventures.userEmail }).from(adventures)
     .where(and(
-      eq(adventures.userEmail, users.email),
-      eq(adventures.status, 'active'),
-      lt(adventures.updatedAt, cutoff)
+      ownStory(),
+      lt(adventures.updatedAt, cutoff),
+      exists(db.select({ y: nodes.adventureId }).from(nodes).where(eq(nodes.adventureId, adventures.id))),
+      notExists(db.select({ y: nodes.adventureId }).from(nodes).where(and(eq(nodes.adventureId, adventures.id), eq(nodes.nodeType, 'ending')))),
     ))
 
 // ── Billing clause ────────────────────────────────────────────────────────────
@@ -99,8 +106,12 @@ function conditionClause(c: SegmentCondition, now: Date) {
       const cutoff = new Date(now.getTime() - c.value * 86_400_000)
       return exists(subAbandonedBefore(cutoff))
     }
+    case 'has_unfinished_story_days': {
+      const cutoff = new Date(now.getTime() - c.value * 86_400_000)
+      return exists(subUnfinishedBefore(cutoff))
+    }
     case 'story_count_min':
-      return sql`(select count(*) from ${adventures} where ${adventures.userEmail} = ${users.email} and ${adventures.status} = 'active') >= ${c.value}`
+      return sql`(select count(*) from ${adventures} where ${adventures.userEmail} = ${users.email} and ${adventures.status} in ('active', 'draft')) >= ${c.value}`
     case 'account_status':
       return eq(users.status, c.value)
     case 'joined_last_days': {

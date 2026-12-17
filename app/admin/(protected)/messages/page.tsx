@@ -1,6 +1,8 @@
 'use client'
 
 import { useEffect, useState, useCallback } from 'react'
+import { useSearchParams } from 'next/navigation'
+import { segmentPreset } from '@/lib/segmentPresets'
 import { useEditor, EditorContent } from '@tiptap/react'
 import StarterKit from '@tiptap/starter-kit'
 import Underline from '@tiptap/extension-underline'
@@ -58,6 +60,7 @@ function conditionLabel(c: SegmentCondition): string {
     case 'story_count_min':         return `Stories ≥ ${c.value}`
     case 'has_linear_stories':      return c.value ? 'Has linear story' : 'No linear stories'
     case 'has_abandoned_story_days':return `Story idle ${c.value}+ days`
+    case 'has_unfinished_story_days': return `Unfinished story idle ${c.value}+ days`
     case 'account_status':          return `Account: ${c.value}`
     case 'joined_last_days':        return `Joined < ${c.value}d ago`
     case 'joined_more_than_days':   return `Joined > ${c.value}d ago`
@@ -96,14 +99,17 @@ function ToolbarButton({
 }
 
 export default function MessagesPage() {
+  // Opened from an Insights action card: start with that card's audience as a custom segment
+  const preset = segmentPreset(useSearchParams().get('segment'))
+  const [presetNotice, setPresetNotice] = useState(preset?.label ?? null)
   const [subject, setSubject] = useState('')
   const [blasts, setBlasts] = useState<Blast[]>([])
   const [loadingBlasts, setLoadingBlasts] = useState(true)
   const [stats, setStats] = useState<{ subscribed: number; unsubscribed: number; org: number; inactive: number; needsBilling: number; sentToday: number; dailyLimit: number } | null>(null)
   const [resumingBlast, setResumingBlast] = useState<string | null>(null)
   const [changelog, setChangelog] = useState<ChangelogEntry[]>([])
-  const [audience, setAudience] = useState<'all' | 'organization' | 'inactive' | 'needs_billing' | 'custom' | 'resend_audience'>('all')
-  const [segmentConditions, setSegmentConditions] = useState<SegmentCondition[]>([])
+  const [audience, setAudience] = useState<'all' | 'organization' | 'inactive' | 'needs_billing' | 'custom' | 'resend_audience'>(preset ? 'custom' : 'all')
+  const [segmentConditions, setSegmentConditions] = useState<SegmentCondition[]>(preset ? [...preset.conditions] : [])
   const [segmentCount, setSegmentCount] = useState<number | null>(null)
   const [resendAudiences, setResendAudiences] = useState<{ id: string; name: string }[]>([])
   const [resendAudienceId, setResendAudienceId] = useState<string>('')
@@ -180,6 +186,10 @@ export default function MessagesPage() {
       setSendResult({ type: 'error', msg: 'Please select a Resend audience.' })
       return
     }
+    if (audience === 'custom' && segmentConditions.length === 0) {
+      setSendResult({ type: 'error', msg: 'Add at least one condition to the custom segment.' })
+      return
+    }
     setSending(true)
     setSendResult(null)
     try {
@@ -212,7 +222,7 @@ export default function MessagesPage() {
     } finally {
       setSending(false)
     }
-  }, [editor, subject, audience, loadMessages])
+  }, [editor, subject, audience, segmentConditions, resendAudienceId, resendAudiences, loadMessages])
 
   const handleResume = useCallback(async (blastId: string) => {
     setResumingBlast(blastId)
@@ -446,6 +456,15 @@ export default function MessagesPage() {
               {/* Audience */}
               <div className="px-4 py-3 border-b border-slate-200">
                 <p className="text-xs font-semibold text-slate-500 uppercase tracking-wide mb-2">Audience</p>
+                {presetNotice && audience === 'custom' && (
+                  <div className="mb-2.5 flex items-start gap-2 rounded-lg border border-violet-200 bg-violet-50 px-3 py-2 text-xs text-violet-900">
+                    <SlidersHorizontal size={13} className="mt-px shrink-0 text-violet-500" />
+                    <p className="flex-1">
+                      Set up from Insights: <span className="font-semibold">{presetNotice}</span>. The custom segment below matches that card; change it if you need to.
+                    </p>
+                    <button type="button" onClick={() => setPresetNotice(null)} className="text-violet-500 hover:text-violet-800" aria-label="Dismiss">✕</button>
+                  </div>
+                )}
                 <div className="flex flex-col sm:flex-row gap-2">
                   <div className="grid grid-cols-2 gap-2 w-full">
                   {([

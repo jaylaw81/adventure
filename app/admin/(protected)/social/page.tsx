@@ -9,11 +9,9 @@ import type { PostFormat, PlatformResult } from '@/lib/socialStats'
 import type { AdminSocial } from '@/app/api/admin/social/route'
 import { PLATFORM_LABEL, type Platform } from '@/lib/socialPlatforms'
 import TestPostPanel from './TestPostPanel'
+import SocialTrendChart, { PLATFORM_COLOR } from '@/components/admin/SocialTrendChart'
 import { SHARE_METHOD_LABEL } from '@/lib/shareMethods'
 
-const PLATFORM_DOT: Record<Platform, string> = {
-  bluesky: 'bg-sky-500', mastodon: 'bg-indigo-500', threads: 'bg-slate-900', facebook: 'bg-blue-600',
-}
 
 const FORMAT_LABEL: Record<PostFormat, string> = {
   story: 'Featured story', blog: 'Blog post', choose: 'What would you choose?', prompt: 'Writing prompt', tip: 'Craft tip',
@@ -163,6 +161,8 @@ function Overview({ data }: { data: AdminSocial }) {
         </div>
       )}
 
+      {data.platforms.length > 0 && <SocialTrendChart rows={data.trend} platforms={data.enabled} />}
+
       {/* Platform summaries */}
       <div className="grid md:grid-cols-2 gap-4 mb-6">
         {data.platforms.map(p => {
@@ -170,7 +170,7 @@ function Overview({ data }: { data: AdminSocial }) {
           return (
             <div key={p.platform} className="bg-white border border-slate-200 rounded-xl p-5 shadow-sm">
               <div className="flex items-center gap-2 mb-4">
-                <span className={`w-2.5 h-2.5 rounded-full ${PLATFORM_DOT[p.platform as Platform]}`} />
+                <span className="w-2.5 h-2.5 rounded-full" style={{ background: PLATFORM_COLOR[p.platform as Platform] }} />
                 <h2 className="text-sm font-semibold text-slate-700">{PLATFORM_LABEL[p.platform as Platform]}</h2>
               </div>
               <div className="flex items-end justify-between gap-4 mb-4">
@@ -303,7 +303,7 @@ function Overview({ data }: { data: AdminSocial }) {
                             {data.enabled.map(pl => (
                               <div key={pl} className="flex items-start gap-2">
                                 <span className="inline-flex items-center gap-1.5 w-20 shrink-0 text-xs text-slate-500">
-                                  <span className={`w-1.5 h-1.5 rounded-full ${PLATFORM_DOT[pl]}`} />{PLATFORM_LABEL[pl]}
+                                  <span className="w-1.5 h-1.5 rounded-full" style={{ background: PLATFORM_COLOR[pl] }} />{PLATFORM_LABEL[pl]}
                                 </span>
                                 <PlatformCell r={p.platforms[pl]} />
                               </div>

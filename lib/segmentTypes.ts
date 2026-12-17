@@ -9,6 +9,7 @@ export type SegmentCondition =
   | { field: 'story_count_min';         value: number }
   | { field: 'has_linear_stories';      value: boolean }
   | { field: 'has_abandoned_story_days'; value: number }
+  | { field: 'has_unfinished_story_days'; value: number }
   | { field: 'account_status';          value: 'active' | 'suspended' }
   | { field: 'joined_last_days';        value: number }
   | { field: 'joined_more_than_days';   value: number }
@@ -23,6 +24,7 @@ export const FIELD_LABELS: Record<SegmentCondition['field'], string> = {
   story_count_min:          'Story count ≥',
   has_linear_stories:       'Has linear stories (no choices)',
   has_abandoned_story_days: 'Has story not updated in N days',
+  has_unfinished_story_days: 'Has unfinished story (no ending) idle N days',
   account_status:           'Account status',
   joined_last_days:         'Joined in last N days',
   joined_more_than_days:    'Joined more than N days ago',

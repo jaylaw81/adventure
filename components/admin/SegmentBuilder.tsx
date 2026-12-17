@@ -42,6 +42,7 @@ const FIELD_TYPES: Record<SegmentCondition['field'], FieldType> = {
   story_count_min:          'number',
   has_linear_stories:       'boolean',
   has_abandoned_story_days: 'number',
+  has_unfinished_story_days: 'number',
   account_status:           'account_status',
   joined_last_days:         'number',
   joined_more_than_days:    'number',
@@ -67,6 +68,7 @@ function conditionLabel(c: SegmentCondition): string {
     case 'story_count_min':         return `Story count ≥ ${c.value}`
     case 'has_linear_stories':      return c.value ? 'Has a linear story (no choices)' : 'No linear stories'
     case 'has_abandoned_story_days':return `Has story not updated in ${c.value}+ days`
+    case 'has_unfinished_story_days': return `Has an unfinished story idle ${c.value}+ days`
     case 'account_status':          return `Account is ${c.value}`
     case 'joined_last_days':        return `Joined in the last ${c.value} days`
     case 'joined_more_than_days':   return `Joined more than ${c.value} days ago`
@@ -178,7 +180,7 @@ function ConditionRow({
             type="number"
             min={1}
             value={condition.value as number}
-            onChange={e => onChange({ field: condition.field as 'story_count_min' | 'has_abandoned_story_days' | 'joined_last_days' | 'joined_more_than_days' | 'trial_ends_within_days' | 'inactive_days', value: Math.max(1, parseInt(e.target.value) || 1) })}
+            onChange={e => onChange({ field: condition.field as 'story_count_min' | 'has_abandoned_story_days' | 'has_unfinished_story_days' | 'joined_last_days' | 'joined_more_than_days' | 'trial_ends_within_days' | 'inactive_days', value: Math.max(1, parseInt(e.target.value) || 1) })}
             className="w-20 text-xs border border-slate-200 rounded-lg px-2.5 py-2 bg-white focus:outline-none focus:ring-2 focus:ring-slate-400 text-center"
           />
         )}

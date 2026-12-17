@@ -129,6 +129,10 @@ export async function POST(req: NextRequest) {
   if (!subject?.trim() || !bodyHtml?.trim()) {
     return NextResponse.json({ error: 'Subject and body are required' }, { status: 400 })
   }
+  // An empty custom segment must never fall through to "everyone"
+  if (audience === 'custom' && !conditions?.length) {
+    return NextResponse.json({ error: 'Add at least one condition to the custom segment.' }, { status: 400 })
+  }
 
   const cols = { email: users.email, displayName: users.displayName, unsubscribeToken: users.unsubscribeToken }
 
