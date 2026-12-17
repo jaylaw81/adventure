@@ -328,6 +328,10 @@ export async function GET() {
       privateStoryCount: storyCounts?.privateCount ?? 0,
       recentPublicStories: recentPublic,
       facebookEngagement,
+      writerShares30d: await db.execute(sql`
+        select count(*) filter (where type = 'click')::int as clicks, count(*) filter (where type = 'visit')::int as visits
+        from share_events where created_at >= now() - interval '30 days'`)
+        .then(r => r.rows[0] as { clicks: number; visits: number }).catch(() => null),
       editorMode: {
         node:  editorModeCounts?.nodeCount  ?? 0,
         block: editorModeCounts?.blockCount ?? 0,

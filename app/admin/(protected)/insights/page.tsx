@@ -50,6 +50,7 @@ interface InsightsData {
     privateStoryCount: number
     recentPublicStories: RecentStory[]
     facebookEngagement: Record<string, FbEngagement>
+    writerShares30d: { clicks: number; visits: number } | null
     avgStoriesPerActiveUser: number
     topByReads: TopStory[]
     topBySocial: TopStory[]
@@ -511,7 +512,7 @@ export default function AdminInsightsPage() {
       {/* ── Sharing & social ────────────────────────────────────────────────── */}
       <section>
         <h2 className="text-xs font-semibold text-slate-500 uppercase tracking-wide mb-3">Sharing & social</h2>
-        <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4 mb-4">
+        <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-4">
 
           {/* Share link copies */}
           <div className="bg-white border border-slate-200 rounded-xl p-4 shadow-sm">
@@ -549,6 +550,18 @@ export default function AdminInsightsPage() {
             </p>
             <p className="text-xs text-slate-400 mt-0.5">Facebook shares (recent stories)</p>
           </div>
+
+          {/* Writer shares from the publish popup (details in Admin > Social) */}
+          <Link href="/admin/social#writer-shares" className="group bg-white border border-slate-200 rounded-xl p-4 shadow-sm hover:border-violet-300 transition-colors">
+            <div className="flex items-center justify-center w-8 h-8 bg-amber-100 rounded-lg mb-2">
+              <Share2 size={15} className="text-amber-700" />
+            </div>
+            <p className="text-2xl font-bold text-slate-900">{(db.writerShares30d?.clicks ?? 0).toLocaleString()}</p>
+            <p className="text-xs text-slate-400 mt-0.5">
+              Writer shares (30d){db.writerShares30d ? `, ${db.writerShares30d.visits.toLocaleString()} visits` : ''}
+            </p>
+            <p className="text-xs text-violet-600 mt-1 group-hover:underline">See them in Social →</p>
+          </Link>
 
         </div>
 

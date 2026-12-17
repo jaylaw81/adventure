@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { Check, Copy, ExternalLink, Share2, X } from 'lucide-react'
 import { analytics } from '@/lib/analytics'
+import { taggedShareUrl, type ShareMethod } from '@/lib/shareMethods'
 
 export interface PublishedStory {
   id: string
@@ -20,7 +21,7 @@ export function publicStoryUrl(story: PublishedStory): string {
   return `${origin}/play/${story.id}`
 }
 
-type Network = 'facebook' | 'x' | 'bluesky' | 'threads'
+type Network = Extract<ShareMethod, 'facebook' | 'x' | 'bluesky' | 'threads'>
 
 const NETWORKS: { key: Network; label: string; href: (url: string, text: string) => string; icon: React.ReactNode }[] = [
   {
@@ -89,22 +90,29 @@ export default function PublishCelebration({ story, onClose }: { story: Publishe
     return () => { opener?.focus?.() }
   }, [])
 
-  function track(how: string) {
-    analytics.publishedStoryShared(story.id, how)
+  // Counted in our own table (Admin > Social) as well as GA, which only sees people who accepted cookies
+  function track(method: ShareMethod) {
+    analytics.publishedStoryShared(story.id, method)
+    fetch('/api/track/share', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ type: 'click', method, adventureId: story.id }),
+      keepalive: true,
+    }).catch(() => {})
   }
 
   async function copy() {
     try {
-      await navigator.clipboard.writeText(url)
+      await navigator.clipboard.writeText(taggedShareUrl(url, 'link'))
       setCopied(true)
-      track('copy_link')
+      track('link')
       setTimeout(() => setCopied(false), 2000)
     } catch { /* clipboard blocked: the link is still visible to select */ }
   }
 
   async function nativeShare() {
     try {
-      await navigator.share({ title: story.title, text: shareText, url })
+      await navigator.share({ title: story.title, text: shareText, url: taggedShareUrl(url, 'native') })
       track('native')
     } catch { /* cancelled */ }
   }
@@ -182,7 +190,7 @@ export default function PublishCelebration({ story, onClose }: { story: Publishe
             {NETWORKS.map(n => (
               <a
                 key={n.key}
-                href={n.href(url, shareText)}
+                href={n.href(taggedShareUrl(url, n.key), shareText)}
                 target="_blank"
                 rel="noopener noreferrer"
                 onClick={() => track(n.key)}

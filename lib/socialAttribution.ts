@@ -29,6 +29,9 @@ export function cleanPath(v: unknown): string | null {
  * Never throws: analytics must not break sign-up.
  */
 export async function recordSocialSignup(): Promise<void> {
+  // Writer shares from the publish popup have their own cookie and table
+  const { recordShareSignup } = await import('@/lib/shareTracking')
+  await recordShareSignup()
   try {
     const raw = (await cookies()).get(SOCIAL_COOKIE)?.value
     if (!raw) return

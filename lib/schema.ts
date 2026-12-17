@@ -703,6 +703,21 @@ export const socialEvents = pgTable('social_events', {
   index('social_events_platform_path_idx').on(t.platform, t.path),
 ])
 
+// Writer shares from the publish popup (components/shared/PublishCelebration.tsx): a click on a
+// share button, then visits and signups from those links (utm_medium=share). Anonymous: no email,
+// IP or visitor ID, only the method, the story and the landing page.
+export const shareEvents = pgTable('share_events', {
+  id: uuid('id').primaryKey().$defaultFn(() => crypto.randomUUID()),
+  type: text('type').notNull(), // 'click' | 'visit' | 'signup'
+  method: text('method').notNull(), // see SHARE_METHODS in lib/shareMethods.ts
+  adventureId: uuid('adventure_id').references(() => adventures.id, { onDelete: 'set null' }),
+  path: text('path'), // landing page path for visits and signups, without the query string
+  createdAt: timestamp('created_at').defaultNow().notNull(),
+}, (t) => [
+  index('share_events_type_created_idx').on(t.type, t.createdAt),
+  index('share_events_adventure_idx').on(t.adventureId),
+])
+
 // Anonymous per-scene counters, so no reader is identified and no cookie consent is involved.
 export const storySceneStats = pgTable('story_scene_stats', {
   nodeId: uuid('node_id').primaryKey().references(() => nodes.id, { onDelete: 'cascade' }),

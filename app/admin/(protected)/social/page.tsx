@@ -9,6 +9,7 @@ import type { PostFormat, PlatformResult } from '@/lib/socialStats'
 import type { AdminSocial } from '@/app/api/admin/social/route'
 import { PLATFORM_LABEL, type Platform } from '@/lib/socialPlatforms'
 import TestPostPanel from './TestPostPanel'
+import { SHARE_METHOD_LABEL } from '@/lib/shareMethods'
 
 const PLATFORM_DOT: Record<Platform, string> = {
   bluesky: 'bg-sky-500', mastodon: 'bg-indigo-500', threads: 'bg-slate-900', facebook: 'bg-blue-600',
@@ -253,6 +254,8 @@ function Overview({ data }: { data: AdminSocial }) {
         </div>
       )}
 
+      {data.writerShares && <WriterSharesPanel shares={data.writerShares} />}
+
       {/* Post history */}
       <div className="bg-white border border-slate-200 rounded-xl shadow-sm overflow-hidden">
         <div className="px-5 py-3.5 border-b border-slate-200 bg-slate-50 flex items-center justify-between gap-3">
@@ -343,5 +346,89 @@ function Overview({ data }: { data: AdminSocial }) {
         </p>
       </div>
     </>
+  )
+}
+
+/** Shares writers made from the publish popup, kept apart from our own automated posts above. */
+function WriterSharesPanel({ shares }: { shares: NonNullable<AdminSocial['writerShares']> }) {
+  const { last30d, allTime } = shares
+  const rate = (a: number, b: number) => (b > 0 ? `${Math.round((a / b) * 100)}%` : '—')
+  const used = shares.byMethod.filter(m => m.clicks + m.visits + m.signups > 0)
+  return (
+    <section id="writer-shares" aria-labelledby="writer-shares-heading" className="bg-white border border-slate-200 rounded-xl shadow-sm overflow-hidden mb-6 scroll-mt-6">
+      <div className="px-5 py-3.5 border-b border-slate-200 bg-slate-50 flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
+        <h2 id="writer-shares-heading" className="text-sm font-semibold text-slate-700">Shared by writers</h2>
+        <span className="text-xs text-slate-500">From the popup after publishing. Last 30 days</span>
+      </div>
+
+      <dl className="grid grid-cols-2 sm:grid-cols-4 divide-x divide-slate-100 border-b border-slate-100">
+        {[
+          { label: 'Share clicks', value: last30d.clicks, note: `${last30d.storiesShared} ${last30d.storiesShared === 1 ? 'story' : 'stories'}` },
+          { label: 'Visits from shares', value: last30d.visits, note: last30d.clicks > 0 ? `${(last30d.visits / last30d.clicks).toFixed(1)} per click` : '—' },
+          { label: 'Signups from shares', value: last30d.signups, note: `${rate(last30d.signups, last30d.visits)} of visits` },
+          { label: 'All-time clicks', value: allTime.clicks, note: `${allTime.visits} visits, ${allTime.signups} signups` },
+        ].map(s => (
+          <div key={s.label} className="px-5 py-4">
+            <dt className="text-xs text-slate-500">{s.label}</dt>
+            <dd className="text-2xl font-bold text-slate-900 tabular-nums mt-0.5">{s.value.toLocaleString()}</dd>
+            <dd className="text-[11px] text-slate-400 mt-0.5">{s.note}</dd>
+          </div>
+        ))}
+      </dl>
+
+      {used.length === 0 ? (
+        <p className="px-5 py-8 text-center text-sm text-slate-500">No writer shares in the last 30 days yet.</p>
+      ) : (
+        <div className="grid lg:grid-cols-2 items-start divide-y lg:divide-y-0 lg:divide-x divide-slate-100">
+          <div><table className="w-full text-sm">
+            <caption className="sr-only">Writer shares by method</caption>
+            <thead>
+              <tr className="text-xs text-slate-500 border-b border-slate-100">
+                <th className="text-left px-5 py-2.5 font-semibold">Shared to</th>
+                <th className="text-right px-3 py-2.5 font-semibold">Clicks</th>
+                <th className="text-right px-3 py-2.5 font-semibold">Visits</th>
+                <th className="text-right px-5 py-2.5 font-semibold">Signups</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-50">
+              {used.map(m => (
+                <tr key={m.method}>
+                  <td className="px-5 py-2 text-slate-700">{SHARE_METHOD_LABEL[m.method]}</td>
+                  <td className="px-3 py-2 text-right tabular-nums text-slate-600">{m.clicks}</td>
+                  <td className="px-3 py-2 text-right tabular-nums text-slate-600">{m.visits}</td>
+                  <td className="px-5 py-2 text-right tabular-nums text-slate-600">{m.signups}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table></div>
+          <div><table className="w-full text-sm">
+            <caption className="sr-only">Most shared stories</caption>
+            <thead>
+              <tr className="text-xs text-slate-500 border-b border-slate-100">
+                <th className="text-left px-5 py-2.5 font-semibold">Story</th>
+                <th className="text-right px-3 py-2.5 font-semibold">Clicks</th>
+                <th className="text-right px-3 py-2.5 font-semibold">Visits</th>
+                <th className="text-right px-5 py-2.5 font-semibold">Signups</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-50">
+              {shares.topStories.map(s => (
+                <tr key={s.id}>
+                  <td className="px-5 py-2 max-w-0 w-full">
+                    <a href={s.slug ? `/story/${s.slug}` : `/play/${s.id}`} target="_blank" rel="noopener noreferrer" className="block truncate text-slate-700 hover:text-violet-700 hover:underline">{s.title}</a>
+                  </td>
+                  <td className="px-3 py-2 text-right tabular-nums text-slate-600">{s.clicks}</td>
+                  <td className="px-3 py-2 text-right tabular-nums text-slate-600">{s.visits}</td>
+                  <td className="px-5 py-2 text-right tabular-nums text-slate-600">{s.signups}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table></div>
+        </div>
+      )}
+      <p className="px-5 py-2.5 border-t border-slate-100 text-[11px] text-slate-400">
+        A click means the writer opened the share window; the networks don&apos;t tell us whether they posted. Visits and signups come from the tagged links (utm_medium=share).
+      </p>
+    </section>
   )
 }

@@ -3,6 +3,7 @@
 import { useEffect } from 'react'
 import { useConsent } from './gdpr/ConsentProvider'
 import { SOCIAL_PLATFORMS } from '@/lib/socialPlatforms'
+import { isShareMethod, SHARE_MEDIUM, SHARE_COOKIE } from '@/lib/shareMethods'
 
 const PLATFORMS: readonly string[] = SOCIAL_PLATFORMS
 const COOKIE = 'sq_social'
@@ -20,6 +21,26 @@ export default function SocialAttribution() {
     if (!ready) return
     const params = new URLSearchParams(window.location.search)
     const platform = params.get('utm_source') ?? ''
+
+    // A link a writer shared from the publish popup (utm_medium=share), counted apart from our own posts
+    if (params.get('utm_medium') === SHARE_MEDIUM && isShareMethod(platform)) {
+      const path = window.location.pathname
+      const seenKey = `sq_share_seen:${platform}:${path}`
+      try {
+        if (sessionStorage.getItem(seenKey)) return
+        sessionStorage.setItem(seenKey, '1')
+      } catch { /* private mode: count it anyway */ }
+      fetch('/api/track/share', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ type: 'visit', method: platform, path }),
+        keepalive: true,
+      }).catch(() => {})
+      if (consent?.analytics !== false) {
+        document.cookie = `${SHARE_COOKIE}=${encodeURIComponent(`${platform}|${path}`)}; Max-Age=${MAX_AGE}; Path=/; SameSite=Lax; Secure`
+      }
+      return
+    }
     if (params.get('utm_medium') !== 'social' || !PLATFORMS.includes(platform)) return
 
     const campaign = (params.get('utm_campaign') ?? '').slice(0, 40)
