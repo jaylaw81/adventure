@@ -316,7 +316,7 @@ export default function SocialTrendChart({ rows, platforms }: { rows: TrendRow[]
         )}
         {metric === 'followers' && firstFollowerDay && (
           <p className="text-[11px] text-slate-400 mt-2">
-            Follower counts come from a daily snapshot that began on {fDay.format(parse(firstFollowerDay))}. A month or year shows its last snapshot. Visits, signups and posts are totals.
+            Follower counts come from a daily snapshot that began on {fDay.format(parse(firstFollowerDay))}; today shows the live count. A month or year shows its last count. Visits, signups and posts are totals.
           </p>
         )}
       </div>

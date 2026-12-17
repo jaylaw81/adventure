@@ -342,19 +342,12 @@ function attribute(posts: SocialPostRow[], events: EventRow[]) {
 // ── Page data ──────────────────────────────────────────────────────────────
 
 export async function getSocialOverview() {
-  const [posts, followers, history, events, totals, dailyEvents] = await Promise.all([
+  const [posts, followers, history, events, dailyEvents] = await Promise.all([
     loggedPosts(),
     currentFollowers(),
     followerHistory(),
     db.execute(sql`select type, platform, campaign, path, created_at from social_events where created_at >= now() - interval '180 days'`)
       .then(r => r.rows as EventRow[]).catch(() => [] as EventRow[]),
-    db.execute(sql`
-      select platform, type,
-        count(*)::int as all_time,
-        count(*) filter (where created_at >= now() - interval '30 days')::int as last_30d
-      from social_events group by platform, type
-    `).then(r => r.rows as { platform: string; type: string; all_time: number; last_30d: number }[])
-      .catch(() => null), // null = the social_events table isn't there yet
     // Visits and signups per UTC day, all time, for the trend chart
     db.execute(sql`
       select to_char(created_at at time zone 'UTC', 'YYYY-MM-DD') as date, platform,
@@ -362,7 +355,7 @@ export async function getSocialOverview() {
         count(*) filter (where type = 'signup')::int as signups
       from social_events group by 1, 2
     `).then(r => r.rows as { date: string; platform: string; visits: number; signups: number }[])
-      .catch(() => [] as { date: string; platform: string; visits: number; signups: number }[]),
+      .catch(() => null), // null = the social_events table isn't there yet
   ])
 
   const withUrl = (p: Platform) => posts.map(x => x.platforms[p]?.url).filter((u): u is string => !!u)
@@ -399,34 +392,13 @@ export async function getSocialOverview() {
     return { format, posts: rows.length, platforms: Object.fromEntries(PLATFORMS.map(p => [p, per(p)])) as Record<Platform, ReturnType<typeof per>> }
   }).filter(f => f.posts > 0)
 
-  const total = (platform: Platform, type: string, field: 'all_time' | 'last_30d') =>
-    totals?.find(t => t.platform === platform && t.type === type)?.[field] ?? 0
-  const monthAgo = new Date(Date.now() - 30 * 86_400_000).toISOString()
-
   // Only platforms that are set up or have posted
   const enabled = PLATFORMS.filter(p => posts.some(x => x.platforms[p]) || isConfigured(p))
 
   return {
-    trackingReady: totals !== null,
+    trackingReady: dailyEvents !== null,
     enabled,
-    platforms: enabled.map(platform => {
-      const hist = history.map(h => ({ date: h.date, count: h[platform] })).filter(h => h.count !== null) as { date: string; count: number }[]
-      const now = followers[platform]
-      const past = hist.find(h => h.date >= monthAgo.slice(0, 10))
-      return {
-        platform,
-        followers: now,
-        followerChange30d: now !== null && past ? now - past.count : null,
-        postsLast30d: posts.filter(p => p.at >= monthAgo && p.platforms[platform]?.url).length,
-        failuresLast30d: posts.filter(p => p.at >= monthAgo && p.platforms[platform]?.error).length,
-        visits30d: total(platform, 'visit', 'last_30d'),
-        visitsAllTime: total(platform, 'visit', 'all_time'),
-        signups30d: total(platform, 'signup', 'last_30d'),
-        signupsAllTime: total(platform, 'signup', 'all_time'),
-      }
-    }),
-    followerHistory: history.slice(-90),
-    trend: buildTrend(enabled, history, posts, dailyEvents),
+    trend: buildTrend(enabled, history, followers, posts, dailyEvents ?? []),
     byFormat,
     posts: posts.slice(0, 100),
     perPostLimit: PER_POST_LIMIT,
@@ -441,6 +413,7 @@ export type TrendRow = { date: string; platform: Platform; followers: number | n
 function buildTrend(
   enabled: Platform[],
   history: FollowerPoint[],
+  live: FollowerCounts,
   posts: SocialPostRow[],
   daily: { date: string; platform: string; visits: number; signups: number }[],
 ): TrendRow[] {
@@ -452,6 +425,9 @@ function buildTrend(
     return r
   }
   for (const h of history) for (const p of enabled) if (h[p] !== null) row(h.date, p).followers = h[p]
+  // Today's point uses the live count (refreshed every 10 minutes) rather than this morning's snapshot
+  const today = new Date().toISOString().slice(0, 10)
+  for (const p of enabled) if (live[p] !== null) row(today, p).followers = live[p]
   for (const post of posts) for (const p of enabled) if (post.platforms[p]?.url) row(post.at.slice(0, 10), p).posts++
   for (const d of daily) {
     if (!enabled.includes(d.platform as Platform)) continue

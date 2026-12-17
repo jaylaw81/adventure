@@ -7,7 +7,7 @@ import {
 } from 'lucide-react'
 import type { PostFormat, PlatformResult } from '@/lib/socialStats'
 import type { AdminSocial } from '@/app/api/admin/social/route'
-import { PLATFORM_LABEL, type Platform } from '@/lib/socialPlatforms'
+import { PLATFORM_LABEL } from '@/lib/socialPlatforms'
 import TestPostPanel from './TestPostPanel'
 import SocialTrendChart, { PLATFORM_COLOR } from '@/components/admin/SocialTrendChart'
 import { SHARE_METHOD_LABEL } from '@/lib/shareMethods'
@@ -25,17 +25,6 @@ const n1 = (x: number) => (Math.round(x * 10) / 10).toString()
 const dayLabel = (iso: string) => new Date(iso).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })
 const timeLabel = (iso: string) => new Date(iso).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', timeZoneName: 'short' })
 const dateLabel = (iso: string) => new Date(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
-
-function Sparkline({ points }: { points: number[] }) {
-  if (points.length < 2) return null
-  const min = Math.min(...points), max = Math.max(...points), span = max - min || 1
-  const d = points.map((p, i) => `${(i / (points.length - 1)) * 100},${28 - ((p - min) / span) * 24}`).join(' ')
-  return (
-    <svg viewBox="0 0 100 30" className="w-24 h-7" preserveAspectRatio="none" aria-hidden>
-      <polyline points={d} fill="none" stroke="currentColor" strokeWidth="2" vectorEffect="non-scaling-stroke" />
-    </svg>
-  )
-}
 
 function Metric({ icon, value, label }: { icon: React.ReactNode; value: number | string; label: string }) {
   return (
@@ -161,50 +150,7 @@ function Overview({ data }: { data: AdminSocial }) {
         </div>
       )}
 
-      {data.platforms.length > 0 && <SocialTrendChart rows={data.trend} platforms={data.enabled} />}
-
-      {/* Platform summaries */}
-      <div className="grid md:grid-cols-2 gap-4 mb-6">
-        {data.platforms.map(p => {
-          const hist = data.followerHistory.map(h => h[p.platform as Platform]).filter((x): x is number => x !== null)
-          return (
-            <div key={p.platform} className="bg-white border border-slate-200 rounded-xl p-5 shadow-sm">
-              <div className="flex items-center gap-2 mb-4">
-                <span className="w-2.5 h-2.5 rounded-full" style={{ background: PLATFORM_COLOR[p.platform as Platform] }} />
-                <h2 className="text-sm font-semibold text-slate-700">{PLATFORM_LABEL[p.platform as Platform]}</h2>
-              </div>
-              <div className="flex items-end justify-between gap-4 mb-4">
-                <div>
-                  <p className="text-xs text-slate-500 font-medium uppercase tracking-wide">Followers</p>
-                  <p className="text-3xl font-bold text-slate-900 tabular-nums">{p.followers ?? '—'}</p>
-                  <p className="text-xs text-slate-400 mt-0.5">
-                    {p.followerChange30d === null
-                      ? 'growth shows after a few daily snapshots'
-                      : `${p.followerChange30d >= 0 ? '+' : ''}${p.followerChange30d} in the last 30 days`}
-                  </p>
-                </div>
-                <span className="text-slate-400"><Sparkline points={hist} /></span>
-              </div>
-              <dl className="grid grid-cols-4 gap-2 pt-4 border-t border-slate-100 text-center">
-                {[
-                  ['Posts', p.postsLast30d],
-                  ['Failed', p.failuresLast30d],
-                  ['Visits', p.visits30d],
-                  ['Signups', p.signups30d],
-                ].map(([label, value]) => (
-                  <div key={label}>
-                    <dd className={`text-lg font-semibold tabular-nums ${label === 'Failed' && Number(value) > 0 ? 'text-red-600' : 'text-slate-900'}`}>{value}</dd>
-                    <dt className="text-[11px] text-slate-500">{label}</dt>
-                  </div>
-                ))}
-              </dl>
-              <p className="text-[11px] text-slate-400 mt-3">
-                Last 30 days. All time: {p.visitsAllTime} {p.visitsAllTime === 1 ? 'visit' : 'visits'}, {p.signupsAllTime} {p.signupsAllTime === 1 ? 'signup' : 'signups'}.
-              </p>
-            </div>
-          )
-        })}
-      </div>
+      {data.enabled.length > 0 && <SocialTrendChart rows={data.trend} platforms={data.enabled} />}
 
       {/* Format performance */}
       {data.byFormat.length > 0 && (
