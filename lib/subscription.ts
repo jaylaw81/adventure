@@ -4,7 +4,7 @@ import { users, organizations, organizationMembers, adventures } from '@/lib/sch
 import { isPremiumInterval } from '@/lib/plans'
 import { orgHasAccess } from '@/lib/orgBilling'
 
-const ADMIN_EMAIL = process.env.ADMIN_EMAIL ?? 'jaylaw81@gmail.com'
+export const ADMIN_EMAIL = process.env.ADMIN_EMAIL ?? 'jaylaw81@gmail.com'
 
 /** True if the user is an org admin or member of an org that still grants access (see orgHasAccess). */
 export async function isOrgUser(email: string): Promise<boolean> {

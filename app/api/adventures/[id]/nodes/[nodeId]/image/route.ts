@@ -6,6 +6,7 @@ import { requireOwner } from '@/lib/requireOwner'
 import { generateSceneImage, generateStorybookPageImage, isContentPolicyError, CONTENT_POLICY_MESSAGE } from '@/lib/generateImage'
 import { imageStyleFor } from '@/lib/imageStyles'
 import { canGenerateImages } from '@/lib/subscription'
+import { imageAllowance, imageLimitMessage, recordImageGenerated } from '@/lib/imageLimit'
 import { readPhotoToken, reportUnsplashUse } from '@/lib/unsplash'
 import { validateImageDataUrl } from '@/lib/imageValidation'
 import { uploadDataUrlToBlob, deleteBlobImage } from '@/lib/blobStorage'
@@ -42,10 +43,14 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
       await reportUnsplashUse(photo)
       imageUrl = photo.url
       imageCredit = JSON.stringify(photo.credit)
-    } else if (owned.adventure.storyType === 'storybook') {
-      imageUrl = await generateStorybookPageImage(node.title, node.content, owned.adventure.audience ?? 'all', style)
     } else {
-      imageUrl = await generateSceneImage(node.title, node.content, owned.adventure.audience ?? 'all', undefined, style)
+      const allowance = await imageAllowance(owned.email)
+      if (allowance.left < 1) return NextResponse.json({ error: imageLimitMessage(allowance.resetsAt), code: 'daily_image_limit' }, { status: 429 })
+      const storybook = owned.adventure.storyType === 'storybook'
+      imageUrl = storybook
+        ? await generateStorybookPageImage(node.title, node.content, owned.adventure.audience ?? 'all', style)
+        : await generateSceneImage(node.title, node.content, owned.adventure.audience ?? 'all', undefined, style)
+      await recordImageGenerated(owned.email, storybook ? 'storybook_page' : 'scene')
     }
 
     await deleteBlobImage(node.imageUrl)

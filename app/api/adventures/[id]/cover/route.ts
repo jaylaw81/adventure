@@ -6,6 +6,7 @@ import { requireOwner } from '@/lib/requireOwner'
 import { generateStorybookCoverImage, isContentPolicyError, CONTENT_POLICY_MESSAGE } from '@/lib/generateImage'
 import { imageStyleFor } from '@/lib/imageStyles'
 import { canGenerateImages } from '@/lib/subscription'
+import { imageAllowance, imageLimitMessage, recordImageGenerated } from '@/lib/imageLimit'
 import { readPhotoToken, reportUnsplashUse } from '@/lib/unsplash'
 import { validateImageDataUrl } from '@/lib/imageValidation'
 import { uploadDataUrlToBlob, deleteBlobImage } from '@/lib/blobStorage'
@@ -38,12 +39,15 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
       coverImageUrl = photo.url
       coverImageCredit = JSON.stringify(photo.credit)
     } else {
+      const allowance = await imageAllowance(owned.email)
+      if (allowance.left < 1) return NextResponse.json({ error: imageLimitMessage(allowance.resetsAt), code: 'daily_image_limit' }, { status: 429 })
       coverImageUrl = await generateStorybookCoverImage(
         owned.adventure.title,
         owned.adventure.description ?? '',
         owned.adventure.audience ?? 'all',
         imageStyleFor(body.style, owned.adventure.imageStyle)
       )
+      await recordImageGenerated(owned.email, 'cover')
     }
 
     await deleteBlobImage(owned.adventure.coverImageUrl)

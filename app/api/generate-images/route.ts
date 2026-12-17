@@ -7,6 +7,7 @@ import { adventures, nodes } from '@/lib/schema'
 import type { Adventure } from '@/lib/schema'
 import { generateSceneImage, isContentPolicyError } from '@/lib/generateImage'
 import { canGenerateImages } from '@/lib/subscription'
+import { imageAllowance, recordImageGenerated } from '@/lib/imageLimit'
 
 export const maxDuration = 60
 
@@ -40,13 +41,18 @@ export async function POST() {
 
     const adventureMap = new Map(userAdventures.map(a => [a.id, a]))
 
+    // The automatic fill-in shares the daily allowance; scenes past it wait for a later visit
+    const { left } = await imageAllowance(session.user.email)
+    if (left < 1) return NextResponse.json({ processed: 0, limited: true })
+
     // Process sequentially to avoid overwhelming the HF API
     let processed = 0
-    for (const node of pending) {
+    for (const node of pending.slice(0, left)) {
       try {
         const adventure = adventureMap.get(node.adventureId)
         const imageUrl = await generateSceneImage(node.title, node.content, adventure?.audience ?? 'all', undefined, adventure?.imageStyle)
         await db.update(nodes).set({ imageUrl, imageCredit: null }).where(eq(nodes.id, node.id))
+        await recordImageGenerated(session.user.email, 'scene')
         processed++
       } catch (e) {
         if (isContentPolicyError(e)) console.warn(`Image skipped for node ${node.id}: flagged by the provider's content filter`)

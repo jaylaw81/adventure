@@ -4,6 +4,7 @@ import { db } from '@/lib/db'
 import { worldCharacters } from '@/lib/schema'
 import { requireOwner } from '@/lib/requireOwner'
 import { canGenerateImages } from '@/lib/subscription'
+import { imageAllowance, imageLimitMessage, recordImageGenerated } from '@/lib/imageLimit'
 import { generateCharacterAvatar, isContentPolicyError, CONTENT_POLICY_MESSAGE } from '@/lib/generateImage'
 import { imageStyleFor } from '@/lib/imageStyles'
 import { deleteBlobImage } from '@/lib/blobStorage'
@@ -28,6 +29,9 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
 
     if (!char) return NextResponse.json({ error: 'Character not found' }, { status: 404 })
 
+    const allowance = await imageAllowance(owned.email)
+    if (allowance.left < 1) return NextResponse.json({ error: imageLimitMessage(allowance.resetsAt), code: 'daily_image_limit' }, { status: 429 })
+
     const body = await req.json().catch(() => ({})) as { style?: string | null }
     const avatarUrl = await generateCharacterAvatar(
       char.name,
@@ -36,6 +40,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
       owned.adventure.audience ?? 'all',
       imageStyleFor(body.style, owned.adventure.imageStyle)
     )
+    await recordImageGenerated(owned.email, 'avatar')
 
     await deleteBlobImage(char.avatarUrl)
 
