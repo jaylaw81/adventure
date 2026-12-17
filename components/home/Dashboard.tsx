@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react'
 import Link from 'next/link'
-import { Plus, BookOpen, Sparkles, Globe } from 'lucide-react'
+import { Plus, BookOpen, Sparkles, Globe, Clock } from 'lucide-react'
 import { useSession } from 'next-auth/react'
 import AdventureCard from '@/components/shared/AdventureCard'
 import PageBanner from '@/components/shared/PageBanner'
@@ -27,6 +27,7 @@ export default function Dashboard() {
     !!session?.user?.isAdmin
   const [imagesGenerating, setImagesGenerating] = useState(false)
   const [imagesGenerated, setImagesGenerated] = useState(0)
+  const [imagesLimited, setImagesLimited] = useState(false)
   const [showPrivateNudge, setShowPrivateNudge] = useState(false)
   // The first-story checklist already covers publishing, so the private-story nudge waits while it shows
   const [checklistShown, setChecklistShown] = useState(false)
@@ -72,7 +73,10 @@ export default function Dashboard() {
     setImagesGenerating(true)
     fetch('/api/generate-images', { method: 'POST' })
       .then(r => r.json())
-      .then(data => { if (data?.processed > 0) setImagesGenerated(data.processed) })
+      .then(data => {
+        if (data?.processed > 0) setImagesGenerated(data.processed)
+        if (data?.limited) setImagesLimited(true)
+      })
       .catch(() => {})
       .finally(() => setImagesGenerating(false))
   }, [])
@@ -148,6 +152,13 @@ export default function Dashboard() {
             <Sparkles size={14} className="text-violet-500 shrink-0" />
             Images generated for {imagesGenerated} scene{imagesGenerated !== 1 ? 's' : ''}. Open a story to see them.
             <button onClick={() => setImagesGenerated(0)} className="ml-auto text-violet-600 hover:text-violet-800 text-xs">✕</button>
+          </div>
+        )}
+        {imagesLimited && (
+          <div role="status" className="mb-5 flex items-center gap-2 rounded-xl border border-amber-200 bg-amber-50 px-4 py-2.5 text-sm text-amber-900">
+            <Clock size={14} className="text-amber-600 shrink-0" aria-hidden />
+            You&rsquo;ve used today&rsquo;s AI images, so some scenes don&rsquo;t have pictures yet. They&rsquo;ll be added on a later visit once more are available.
+            <button onClick={() => setImagesLimited(false)} aria-label="Dismiss" className="ml-auto text-amber-700 hover:text-amber-900 text-xs">✕</button>
           </div>
         )}
         {imagesGenerating && !imagesGenerated && (

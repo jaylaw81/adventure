@@ -10,6 +10,7 @@ import { STORY_TAGS } from '@/lib/tags'
 import { LANGUAGES } from '@/lib/languages'
 import { titleToSlug } from '@/lib/slugUtils'
 import PhotoSourcePicker from '@/components/editor/PhotoSourcePicker'
+import { ImageAllowanceNote, isAtImageLimit, refreshImageAllowance, useImageAllowance } from '@/components/editor/ImageAllowance'
 import ImageStyleSelect from '@/components/editor/ImageStyleSelect'
 import type { UnsplashPhoto } from '@/lib/unsplash'
 import { isPremiumInterval } from '@/lib/plans'
@@ -27,6 +28,9 @@ export default function AdventureSettingsModal({ adventure, onClose, onSave }: P
   const { data: session } = useSession()
   const isOrgTier = session?.user?.tier === 'organization'
   const canUseMedia = isOrgTier || isPremiumInterval(session?.user?.subscriptionInterval) || session?.user?.isAdmin || session?.user?.grandfathered
+  // Only storybooks have AI cover art, so other stories don't need the allowance
+  const allowance = useImageAllowance(!!canUseMedia && adventure.storyType === 'storybook')
+  const aiBlocked = isAtImageLimit(allowance)
 
   const [title, setTitle] = useState(adventure.title)
   const [description, setDescription] = useState(adventure.description ?? '')
@@ -90,6 +94,7 @@ export default function AdventureSettingsModal({ adventure, onClose, onSave }: P
   }
 
   async function handleGenerateCover(isRegen: boolean) {
+    if (aiBlocked) return
     setGeneratingCover(true)
     setCoverError(null)
     if (isRegen) setCoverRegenCount(c => c + 1)
@@ -103,12 +108,14 @@ export default function AdventureSettingsModal({ adventure, onClose, onSave }: P
         applyCover(await res.json() as CoverUpdate)
       } else {
         const data = await res.json().catch(() => ({})) as { error?: string }
-        setCoverError(data.error ?? 'Cover generation failed. Try again.')
+        // At the daily limit the allowance notice explains it; a red error would read as a fault
+        if (res.status !== 429) setCoverError(data.error ?? 'Cover generation failed. Try again.')
       }
     } catch {
       setCoverError('Cover generation failed. Try again.')
     } finally {
       setGeneratingCover(false)
+      void refreshImageAllowance()
     }
   }
 
@@ -352,6 +359,7 @@ export default function AdventureSettingsModal({ adventure, onClose, onSave }: P
                   generating={generatingCover}
                   canGenerate
                   regenCount={coverRegenCount}
+                  aiBlocked={aiBlocked}
                   onGenerate={handleGenerateCover}
                   onImageReady={handleCoverReady}
                   onPhotoSelect={handleCoverPhoto}
@@ -359,6 +367,7 @@ export default function AdventureSettingsModal({ adventure, onClose, onSave }: P
                 />
               </div>
             )}
+            {canUseMedia && <ImageAllowanceNote allowance={allowance} />}
             {coverError && (
               <p role="alert" className="text-xs text-red-600">{coverError}</p>
             )}

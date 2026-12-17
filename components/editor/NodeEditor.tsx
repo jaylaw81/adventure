@@ -8,6 +8,7 @@ import { analytics } from '@/lib/analytics'
 import type { AnalyzeResult } from '@/app/api/adventures/[id]/nodes/[nodeId]/analyze/route'
 import SoundPicker from './SoundPicker'
 import PhotoSourcePicker from './PhotoSourcePicker'
+import { ImageAllowanceNote, isAtImageLimit, refreshImageAllowance, useImageAllowance } from './ImageAllowance'
 import ImageStyleSelect from '@/components/editor/ImageStyleSelect'
 import UnsplashPicker from '@/components/editor/UnsplashPicker'
 import PhotoCredit from '@/components/shared/PhotoCredit'
@@ -38,6 +39,8 @@ export default function NodeEditor({ node, adventureId, chapters, nodes, onClose
   const { data: session } = useSession()
   const isOrgTier = session?.user?.tier === 'organization'
   const canUseMedia = isOrgTier || isPremiumInterval(session?.user?.subscriptionInterval) || session?.user?.isAdmin || session?.user?.grandfathered
+  const allowance = useImageAllowance(!!canUseMedia)
+  const aiBlocked = isAtImageLimit(allowance)
 
   const [title, setTitle] = useState('')
   const [content, setContent] = useState('')
@@ -144,7 +147,7 @@ export default function NodeEditor({ node, adventureId, chapters, nodes, onClose
   }, [externalSaveRef])
 
   const handleGenerateImage = async (isRegen = false) => {
-    if (!node) return
+    if (!node || aiBlocked) return
     const nextCount = isRegen ? regenCount + 1 : regenCount
     if (isRegen) setRegenCount(nextCount)
     setGeneratingImage(true)
@@ -157,7 +160,8 @@ export default function NodeEditor({ node, adventureId, chapters, nodes, onClose
       })
       if (!res.ok) {
         const data = await res.json().catch(() => ({})) as { error?: string }
-        setImageError(data.error ?? 'Image generation failed. Try again.')
+        // At the daily limit the allowance notice explains it; a red error would read as a fault
+        if (res.status !== 429) setImageError(data.error ?? 'Image generation failed. Try again.')
         return
       }
       const updated: Node = await res.json()
@@ -169,6 +173,7 @@ export default function NodeEditor({ node, adventureId, chapters, nodes, onClose
       setImageError('Image generation failed. Try again.')
     } finally {
       setGeneratingImage(false)
+      void refreshImageAllowance()
     }
   }
 
@@ -352,6 +357,7 @@ export default function NodeEditor({ node, adventureId, chapters, nodes, onClose
               canGenerate={!!content.trim()}
               regenCount={regenCount}
               generateDisabledHint="Add page content first to generate an image"
+              aiBlocked={aiBlocked}
               onGenerate={isRegen => handleGenerateImage(isRegen)}
               onImageReady={dataUrl => handleSetImage(dataUrl)}
               onPhotoSelect={handlePhotoSelect}
@@ -368,8 +374,8 @@ export default function NodeEditor({ node, adventureId, chapters, nodes, onClose
               <div className="absolute top-1.5 right-1.5 flex gap-1">
                 <button
                   onClick={() => handleGenerateImage(true)}
-                  disabled={generatingImage || regenCount >= 2}
-                  title={regenCount >= 2 ? 'Regeneration limit reached (2/2)' : `Regenerate (${regenCount}/2 used)`}
+                  disabled={generatingImage || regenCount >= 2 || aiBlocked}
+                  title={aiBlocked ? 'Daily AI image limit reached' : regenCount >= 2 ? 'Regeneration limit reached (2/2)' : `Regenerate (${regenCount}/2 used)`}
                   className="p-1.5 bg-[#0d0c1a]/70 hover:bg-[#0d0c1a]/90 text-white rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   <RefreshCw size={12} className={generatingImage ? 'animate-spin' : ''} />
@@ -386,13 +392,14 @@ export default function NodeEditor({ node, adventureId, chapters, nodes, onClose
           ) : (
             <button
               onClick={() => handleGenerateImage()}
-              disabled={generatingImage || !content.trim()}
+              disabled={generatingImage || !content.trim() || aiBlocked}
               className="w-full flex items-center justify-center gap-2 py-3 border-2 border-dashed border-gray-200 rounded-lg text-sm text-gray-500 hover:border-amber-400 hover:text-amber-600 hover:bg-amber-50 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
             >
               <Sparkles size={15} />
               {generatingImage ? 'Generating…' : 'Generate Image with AI'}
             </button>
           )}
+          {canUseMedia && <ImageAllowanceNote allowance={allowance} />}
           {canUseMedia && !isStorybook && imageUrl && <PhotoCredit credit={node.imageCredit} className="mt-1 text-[11px] text-gray-500" />}
           {canUseMedia && !isStorybook && (
             <div className="mt-2">
@@ -469,7 +476,7 @@ export default function NodeEditor({ node, adventureId, chapters, nodes, onClose
                 setStatus('completed')
                 save({ status: 'completed' })
                 analytics.sceneStatusChanged(adventureId, node!.id, 'completed')
-                if (canUseMedia && !imageUrl && content.trim()) handleGenerateImage()
+                if (canUseMedia && !imageUrl && content.trim() && !aiBlocked) handleGenerateImage()
               }}
               className={`flex-1 py-2 rounded-lg text-xs font-medium border-2 transition-colors ${
                 status === 'completed'

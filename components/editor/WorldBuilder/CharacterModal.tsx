@@ -6,6 +6,7 @@ import { X, Plus, Trash2, Check, Info, Skull, Sparkles, Loader2 } from 'lucide-r
 import type { WBCharacter, CharacterAttribute } from '@/lib/worldBuilder'
 import { isPremiumInterval } from '@/lib/plans'
 import ImageStyleSelect from '@/components/editor/ImageStyleSelect'
+import { ImageAllowanceNote, isAtImageLimit, refreshImageAllowance, useImageAllowance } from '@/components/editor/ImageAllowance'
 
 function genId() {
   return Math.random().toString(36).slice(2, 10)
@@ -114,6 +115,8 @@ export default function CharacterModal({ char, adventureId, imageStyle, onImageS
   const { data: session } = useSession()
   const canGenerateAvatars = (session?.user as { tier?: string; subscriptionInterval?: string } | undefined)?.tier === 'organization'
     || isPremiumInterval((session?.user as { subscriptionInterval?: string } | undefined)?.subscriptionInterval)
+  const allowance = useImageAllowance(!!canGenerateAvatars)
+  const aiBlocked = isAtImageLimit(allowance)
 
   const [characterType, setCharacterType] = useState<'hero' | 'foe'>(char?.characterType ?? 'hero')
   const [name, setName] = useState(char?.name ?? '')
@@ -148,7 +151,7 @@ export default function CharacterModal({ char, adventureId, imageStyle, onImageS
   }
 
   const handleGenerateAvatar = async () => {
-    if (!char || generating) return
+    if (!char || generating || aiBlocked) return
     setGenerating(true)
     setGenerateError(null)
     const res = await fetch(`/api/adventures/${adventureId}/characters/${char.id}/avatar`, {
@@ -162,9 +165,11 @@ export default function CharacterModal({ char, adventureId, imageStyle, onImageS
       onSave(updated)
     } else {
       const data = await res.json().catch(() => ({})) as { error?: string }
-      setGenerateError(data.error ?? 'Generation failed. Try again.')
+      // At the daily limit the allowance notice explains it; a red error would read as a fault
+      if (res.status !== 429) setGenerateError(data.error ?? 'Generation failed. Try again.')
     }
     setGenerating(false)
+    void refreshImageAllowance()
   }
 
   const handleRemoveAvatar = async () => {
@@ -293,7 +298,7 @@ export default function CharacterModal({ char, adventureId, imageStyle, onImageS
               <div className="flex items-center gap-2">
                 <button
                   onClick={handleGenerateAvatar}
-                  disabled={generating}
+                  disabled={generating || aiBlocked}
                   className={`inline-flex items-center gap-1.5 text-[11px] font-medium px-2.5 py-1 rounded-md transition-colors disabled:opacity-60 disabled:cursor-not-allowed ${
                     isFoe
                       ? 'bg-red-900/40 hover:bg-red-900/60 text-red-300/80 border border-red-700/30'
@@ -309,6 +314,7 @@ export default function CharacterModal({ char, adventureId, imageStyle, onImageS
                   <span className="text-[11px] text-red-400">{generateError}</span>
                 )}
               </div>
+              <ImageAllowanceNote allowance={allowance} photosHint={false} tone="dark" />
               </>
             )}
           </div>

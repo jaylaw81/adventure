@@ -5,6 +5,7 @@ import { X, Sparkles, RefreshCw, ImageOff, BookOpen, Flag } from 'lucide-react'
 import type { Node } from '@/lib/schema'
 import SoundPicker from '@/components/editor/SoundPicker'
 import PhotoSourcePicker from '@/components/editor/PhotoSourcePicker'
+import { ImageAllowanceNote, isAtImageLimit, refreshImageAllowance, useImageAllowance } from '@/components/editor/ImageAllowance'
 import ImageStyleSelect from '@/components/editor/ImageStyleSelect'
 import UnsplashPicker from '@/components/editor/UnsplashPicker'
 import PhotoCredit from '@/components/shared/PhotoCredit'
@@ -42,6 +43,8 @@ export default function BlockSidebar({ block, adventureId, storyType, imageStyle
   const [imageError, setImageError] = useState<string | null>(null)
   const [regenCount, setRegenCount] = useState(0)
   const isStorybook = storyType === 'storybook'
+  const allowance = useImageAllowance()
+  const aiBlocked = isAtImageLimit(allowance)
 
   useEffect(() => {
     setImageUrl(block.imageUrl ?? null)
@@ -54,6 +57,7 @@ export default function BlockSidebar({ block, adventureId, storyType, imageStyle
   }, [block.id])
 
   async function handleGenerateImage(isRegen = false) {
+    if (aiBlocked) return
     const next = isRegen ? regenCount + 1 : regenCount
     if (isRegen) setRegenCount(next)
     setGeneratingImage(true)
@@ -70,12 +74,14 @@ export default function BlockSidebar({ block, adventureId, storyType, imageStyle
         onBlockUpdate({ id: block.id, imageUrl: updated.imageUrl ?? null, imageCredit: updated.imageCredit ?? null })
       } else {
         const data = await res.json().catch(() => ({})) as { error?: string }
-        setImageError(data.error ?? 'Image generation failed. Try again.')
+        // At the daily limit the allowance notice explains it; a red error would read as a fault
+        if (res.status !== 429) setImageError(data.error ?? 'Image generation failed. Try again.')
       }
     } catch {
       setImageError('Image generation failed. Try again.')
     } finally {
       setGeneratingImage(false)
+      void refreshImageAllowance()
     }
   }
 
@@ -249,6 +255,7 @@ export default function BlockSidebar({ block, adventureId, storyType, imageStyle
               canGenerate={hasContent}
               regenCount={regenCount}
               generateDisabledHint="Add page text first to generate an image"
+              aiBlocked={aiBlocked}
               onGenerate={isRegen => handleGenerateImage(isRegen)}
               onImageReady={handleSetImage}
               onPhotoSelect={handlePhotoSelect}
@@ -261,8 +268,8 @@ export default function BlockSidebar({ block, adventureId, storyType, imageStyle
               <div className="absolute top-1.5 right-1.5 flex gap-1">
                 <button
                   onClick={() => handleGenerateImage(true)}
-                  disabled={generatingImage || regenCount >= 2}
-                  title={regenCount >= 2 ? 'Regeneration limit reached (2/2)' : `Regenerate (${regenCount}/2 used)`}
+                  disabled={generatingImage || regenCount >= 2 || aiBlocked}
+                  title={aiBlocked ? 'Daily AI image limit reached' : regenCount >= 2 ? 'Regeneration limit reached (2/2)' : `Regenerate (${regenCount}/2 used)`}
                   className="p-1.5 bg-[#0d0c1a]/70 hover:bg-[#0d0c1a]/90 text-white rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   <RefreshCw size={12} className={generatingImage ? 'animate-spin' : ''} />
@@ -279,13 +286,14 @@ export default function BlockSidebar({ block, adventureId, storyType, imageStyle
           ) : (
             <button
               onClick={() => handleGenerateImage()}
-              disabled={generatingImage || !hasContent}
+              disabled={generatingImage || !hasContent || aiBlocked}
               className="w-full flex items-center justify-center gap-2 py-3 border-2 border-dashed border-gray-200 rounded-lg text-sm text-gray-500 hover:border-amber-400 hover:text-amber-600 hover:bg-amber-50 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
             >
               <Sparkles size={15} className={generatingImage ? 'animate-pulse' : ''} />
               {generatingImage ? 'Generating…' : 'Generate Image with AI'}
             </button>
           )}
+          <ImageAllowanceNote allowance={allowance} />
           {!isStorybook && imageUrl && <PhotoCredit credit={block.imageCredit} className="mt-1 text-[11px] text-gray-500" />}
           {!isStorybook && (
             <div className="mt-2">

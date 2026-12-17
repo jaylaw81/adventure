@@ -60,7 +60,8 @@ export async function POST() {
       }
     }
 
-    return NextResponse.json({ processed })
+    // limited: some scenes are still waiting because the day's images ran out
+    return NextResponse.json({ processed, limited: pending.length > left })
   } catch (e) {
     return NextResponse.json({ error: 'Batch generation failed' }, { status: 500 })
   }

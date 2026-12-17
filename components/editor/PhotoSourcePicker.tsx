@@ -18,6 +18,8 @@ interface Props {
   regenCount: number
   regenLimit?: number
   generateDisabledHint?: string
+  /** The day's AI images are used up; the parent shows why */
+  aiBlocked?: boolean
   onGenerate: (isRegen: boolean) => void
   onImageReady: (dataUrl: string) => void
   onPhotoSelect: (photo: UnsplashPhoto) => void
@@ -34,6 +36,7 @@ export default function PhotoSourcePicker({
   regenCount,
   regenLimit = 2,
   generateDisabledHint,
+  aiBlocked = false,
   onGenerate,
   onImageReady,
   onPhotoSelect,
@@ -105,8 +108,8 @@ export default function PhotoSourcePicker({
         <div className="flex flex-col gap-1.5">
           <button
             onClick={() => { onGenerate(isRegen); setChanging(false) }}
-            disabled={generating || !canGenerate || regenLimitReached}
-            title={regenLimitReached ? `Regeneration limit reached (${regenLimit}/${regenLimit})` : undefined}
+            disabled={generating || !canGenerate || regenLimitReached || aiBlocked}
+            title={aiBlocked ? 'Daily AI image limit reached' : regenLimitReached ? `Regeneration limit reached (${regenLimit}/${regenLimit})` : undefined}
             className="w-full flex items-center justify-center gap-2 py-2.5 border-2 border-dashed border-gray-200 rounded-lg text-sm text-gray-500 hover:border-amber-400 hover:text-amber-600 hover:bg-amber-50 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
           >
             <Sparkles size={14} className={generating ? 'animate-pulse' : ''} />

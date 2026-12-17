@@ -8,6 +8,7 @@ Skip: dependency bumps, lint fixes, internal refactors, admin-only infrastructur
 
 ## 2026-12-17
 
+- **Clearer image limit notice**: When you've used the day's 50 AI images, the Generate button pauses and a notice says when more will be available, instead of a red error. A count of images left appears once 10 or fewer remain, and the dashboard says when some scenes will get their pictures on a later visit.
 - **Plans step during signup**: After setting up their profile, new members see the plans once before their first story, with a clear "Start writing free" option; their free trial is already active either way.
 - **Daily AI image limit**: Each account can generate up to 50 AI images (scene pictures, storybook pages, covers and character portraits) in any 24 hours; past that, the editor says how long until more are available. Unsplash photos and drawings aren't counted.
 - **Finish your first story checklist**: Until you publish, your dashboard shows what's left in your latest story (an opening scene, a choice, an ending and, for templates, replacing the prompts), with a button to jump back into writing and a one-click Publish.
