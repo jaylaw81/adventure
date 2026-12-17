@@ -320,10 +320,10 @@ function ProfileContent() {
       await update({ displayName: displayName.trim(), birthDate })
       setSaveMsg('Saved!')
       setTimeout(() => setSaveMsg(''), 3000)
-      // If this was the required setup flow, hard-navigate to the first-story step so the
+      // If this was the required setup flow, hard-navigate to the plans step (which leads on to the first story) so the
       // freshly-set JWT cookie is sent in the next request and the middleware
       // sees the updated birthDate (SPA push can race with cookie propagation).
-      if (isRequired) window.location.replace('/create?onboarding=1')
+      if (isRequired) window.location.replace('/subscribe?onboarding=1&from=onboarding')
     } catch {
       setSaveMsg('Failed to save')
     } finally {

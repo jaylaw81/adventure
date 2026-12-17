@@ -25,8 +25,9 @@ export default async function SubscribePage({ searchParams }: Props) {
   const orgUser = await isOrgUser(session.user.email)
   if (orgUser) redirect('/profile')
 
-  // Onboarding now goes to the first story, not pricing. Old links still land in the right place.
-  if (params.onboarding === '1') redirect('/create?onboarding=1')
+  // New signups see the plans once, between profile setup and their first story. Every way out of the
+  // page leads on to /create, so it never blocks writing.
+  const onboarding = params.onboarding === '1'
   const intervalParam = params.interval ?? ''
 
   const [[user], pricing] = await Promise.all([
@@ -43,11 +44,11 @@ export default async function SubscribePage({ searchParams }: Props) {
   ])
 
   if (user?.subscriptionStatus === 'active' || user?.subscriptionStatus === 'trialing') {
-    redirect('/profile')
+    redirect(onboarding ? '/create?onboarding=1' : '/profile')
   }
 
   // Record what sent the user here (editor lockout, trial banner, email…) so the funnel can be read by source
-  const source = (params.from ?? '').replace(/[^a-z0-9_-]/gi, '').slice(0, 40)
+  const source = (params.from ?? (onboarding ? 'onboarding' : '')).replace(/[^a-z0-9_-]/gi, '').slice(0, 40)
   await logFunnelEvent('subscribe_viewed', session.user.email, [source || 'direct', intervalParam].filter(Boolean).join(':'))
 
   const hasActiveTrial = !!(user?.trialEndsAt && new Date(user.trialEndsAt) > new Date())
@@ -60,6 +61,7 @@ export default async function SubscribePage({ searchParams }: Props) {
       hasActiveTrial={hasActiveTrial}
       pricing={pricing}
       initialInterval={intervalParam || undefined}
+      onboarding={onboarding}
     />
   )
 }

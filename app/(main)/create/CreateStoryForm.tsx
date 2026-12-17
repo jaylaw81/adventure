@@ -175,7 +175,7 @@ export default function CreateStoryForm({ isFreeTier = false, canUseStorybook = 
       <div className="max-w-2xl mx-auto px-6 py-10">
         {onboarding && (
           <div className="mb-10">
-            <OnboardingProgress step={3} theme="light" />
+            <OnboardingProgress step={4} theme="light" />
           </div>
         )}
         <StepDots current={step} editorMode={editorMode} storyType={storyType} />

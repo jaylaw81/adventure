@@ -96,6 +96,9 @@ export default function SubscribeForm({
     ? deadlineDate.toLocaleDateString('en-US', { month: 'long', day: 'numeric' })
     : null
 
+  // During signup every free option leads on to the first story; elsewhere it goes home
+  const freeHref = onboarding ? '/create?onboarding=1' : '/'
+
   const displayName =
     (session?.user as Record<string, string> | undefined)?.displayName ||
     session?.user?.name ||
@@ -252,11 +255,11 @@ export default function SubscribeForm({
                 {' '}Subscribe any time to keep going after your trial.
               </p>
               <Link
-                href="/"
+                href={freeHref}
                 className="shrink-0 px-3 py-1.5 rounded-lg text-xs font-bold text-teal-900 transition-opacity hover:opacity-90"
                 style={{ background: 'linear-gradient(135deg, #2dd4bf, #14b8a6)' }}
               >
-                Start now
+                Start writing free
               </Link>
             </div>
           </div>
@@ -302,10 +305,10 @@ export default function SubscribeForm({
               Build your first story with the Block Builder and share it with the world.
             </p>
             <Link
-              href="/"
+              href={freeHref}
               className="block w-full py-2.5 rounded-lg text-xs font-semibold text-white/55 border border-white/20 hover:text-white/75 hover:border-white/30 hover:bg-white/5 transition-all text-center"
             >
-              Continue for free
+              {onboarding ? 'Start writing free' : 'Continue for free'}
             </Link>
           </div>
 
@@ -526,6 +529,21 @@ export default function SubscribeForm({
             )
           })}
         </div>
+
+        {onboarding && (
+          // Choosing a plan is optional during signup: make the way on to the first story impossible to miss
+          <div className="mb-8 text-center">
+            <Link
+              href={freeHref}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-white/20 px-5 py-3 text-sm font-semibold text-white transition-colors hover:border-white/40 hover:bg-white/5"
+            >
+              Not now, start writing free <ArrowRight size={15} aria-hidden />
+            </Link>
+            {hasActiveTrial && (
+              <p className="mt-2 text-xs text-white/40">Your free trial is already active. You can choose a plan any time from your profile.</p>
+            )}
+          </div>
+        )}
 
         {/* Trust footer */}
         <div className="flex flex-col items-center gap-2 text-center">

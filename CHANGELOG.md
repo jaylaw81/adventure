@@ -8,6 +8,7 @@ Skip: dependency bumps, lint fixes, internal refactors, admin-only infrastructur
 
 ## 2026-12-17
 
+- **Plans step during signup**: After setting up their profile, new members see the plans once before their first story, with a clear "Start writing free" option; their free trial is already active either way.
 - **Daily AI image limit**: Each account can generate up to 50 AI images (scene pictures, storybook pages, covers and character portraits) in any 24 hours; past that, the editor says how long until more are available. Unsplash photos and drawings aren't counted.
 - **Finish your first story checklist**: Until you publish, your dashboard shows what's left in your latest story (an opening scene, a choice, an ending and, for templates, replacing the prompts), with a button to jump back into writing and a one-click Publish.
 - **Start over while reading**: Every scene after the first now has a "Start over" link next to Back, so readers can restart a story without reaching an ending.

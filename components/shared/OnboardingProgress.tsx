@@ -2,10 +2,10 @@
 
 import { Check } from 'lucide-react'
 
-const STEPS = ['Account', 'Profile', 'First story']
+const STEPS = ['Account', 'Profile', 'Plans', 'First story']
 
 interface Props {
-  step: 1 | 2 | 3
+  step: 1 | 2 | 3 | 4
   theme?: 'light' | 'dark'
 }
 
@@ -13,7 +13,7 @@ export default function OnboardingProgress({ step, theme = 'light' }: Props) {
   const dark = theme === 'dark'
 
   return (
-    <div className="flex items-start w-full max-w-xs mx-auto select-none">
+    <div className="flex items-start w-full max-w-sm mx-auto select-none">
       {STEPS.map((label, i) => {
         const n = i + 1
         const done = n < step
