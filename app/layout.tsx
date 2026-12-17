@@ -42,6 +42,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html lang="en" style={{ colorScheme: 'light' }}>
       <head>
         <meta property="fb:app_id" content="859715873260802" />
+        {/* Verifies storyquestor.com on the Mastodon profile (green check next to the profile link) */}
+        <link rel="me" href="https://mastodon.social/@storyquestor" />
         {/* DNS prefetch for third-party origins loaded after consent */}
         <link rel="dns-prefetch" href="https://pagead2.googlesyndication.com" />
         <link rel="dns-prefetch" href="https://www.googletagmanager.com" />
