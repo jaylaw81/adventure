@@ -5,7 +5,7 @@ import { authOptions } from '@/lib/auth'
 import { db } from '@/lib/db'
 import { users, adventures, emailBlasts, emailBlastRecipients } from '@/lib/schema'
 import { sendEmailBlast, isQuotaError } from '@/lib/email'
-import { audienceRecipients, withoutUndeliverable, type BlastRecipient } from '@/lib/blastRecipients'
+import { audienceRecipients, withoutExcluded, type BlastRecipient } from '@/lib/blastRecipients'
 import { buildSegmentWhere, type SegmentCondition } from '@/lib/segmentQuery'
 
 const INACTIVE_DAYS = 30
@@ -211,7 +211,7 @@ export async function POST(req: NextRequest) {
     })
   }
 
-  const recipients = await withoutUndeliverable(await (() => {
+  const recipients = await withoutExcluded(await (() => {
     if (audience === 'organization') {
       return db.select(cols).from(users).where(and(eq(users.emailSubscribed, true), eq(users.tier, 'organization')))
     }

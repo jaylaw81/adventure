@@ -27,13 +27,44 @@ export async function undeliverable(emails: string[]): Promise<Set<string>> {
   return new Set(res.rows.map(r => r.email))
 }
 
-/** Drops recipients whose address has bounced or complained before. */
-export async function withoutUndeliverable<T extends { email: string }>(recipients: T[]): Promise<T[]> {
-  const bad = await undeliverable(recipients.map(r => r.email))
-  return bad.size ? recipients.filter(r => !bad.has(r.email.toLowerCase())) : recipients
+// A blast landing a day after an automatic email (trial reminder, upgrade nudge…) reads as two emails in a row
+const AUTO_EMAIL_GAP_DAYS = 3
+
+/**
+ * Addresses that got an automatic email in the last few days, lowercased. Lifecycle emails logged per
+ * send live in email_events; the older ones only keep their last send time on the user.
+ */
+export async function recentlyAutoEmailed(emails: string[]): Promise<Set<string>> {
+  if (emails.length === 0) return new Set()
+  const list = sql.join(emails.map(e => sql`${e.toLowerCase()}`), sql`, `)
+  // The database's own clock: these columns have no time zone, so a JS Date would be read as local time
+  const since = sql`now() - make_interval(days => ${AUTO_EMAIL_GAP_DAYS})`
+  const res = await db.execute<{ email: string }>(sql`
+    select lower(recipient) as email from email_events
+      where event = 'sent' and created_at > ${since} and lower(recipient) in (${list})
+    union
+    select lower(email) from users
+      where lower(email) in (${list}) and greatest(
+        welcome_email_sent_at, trial_reminder_sent_at, re_engagement_sent_at,
+        inactivity_reminder_sent_at, upgrade_nudge_sent_at, checkout_reminder_sent_at
+      ) > ${since}
+  `)
+  return new Set(res.rows.map(r => r.email))
 }
 
-/** People in a Resend audience who can be emailed: still subscribed there, not opted out in their account, and never bounced. */
+/** Everyone a blast must skip: dead or complaining addresses, and anyone just emailed automatically. */
+export async function blastExclusions(emails: string[]): Promise<Set<string>> {
+  const [bad, recent] = await Promise.all([undeliverable(emails), recentlyAutoEmailed(emails)])
+  return new Set([...bad, ...recent])
+}
+
+/** Drops recipients a blast must skip (see blastExclusions). */
+export async function withoutExcluded<T extends { email: string }>(recipients: T[]): Promise<T[]> {
+  const skip = await blastExclusions(recipients.map(r => r.email))
+  return skip.size ? recipients.filter(r => !skip.has(r.email.toLowerCase())) : recipients
+}
+
+/** People in a Resend audience who can be emailed: still subscribed there, not opted out in their account, and not excluded (see blastExclusions). */
 export async function audienceRecipients(audienceId: string): Promise<BlastRecipient[]> {
   const res = await fetch(`https://api.resend.com/audiences/${audienceId}/contacts`, {
     headers: { Authorization: `Bearer ${process.env.RESEND_API_KEY}` },
@@ -47,7 +78,7 @@ export async function audienceRecipients(audienceId: string): Promise<BlastRecip
   const accounts = await db.select({ email: users.email, emailSubscribed: users.emailSubscribed })
     .from(users).where(inArray(users.email, contacts.map(c => c.email.toLowerCase())))
   const optedOut = new Set(accounts.filter(a => !a.emailSubscribed).map(a => a.email))
-  const bad = await undeliverable(contacts.map(c => c.email))
+  const bad = await blastExclusions(contacts.map(c => c.email))
   return contacts
     .filter(c => !optedOut.has(c.email.toLowerCase()) && !bad.has(c.email.toLowerCase()))
     .map(c => ({ email: c.email, displayName: c.first_name || null, unsubscribeToken: contactUnsubscribeToken(c.email, audienceId) }))
@@ -71,7 +102,7 @@ export async function sendableRecipients(
   const rows = await db
     .select({ email: users.email, displayName: users.displayName, unsubscribeToken: users.unsubscribeToken, emailSubscribed: users.emailSubscribed })
     .from(users).where(inArray(users.email, emails))
-  const bad = await undeliverable(emails)
+  const bad = await blastExclusions(emails)
   return new Map(rows.flatMap(u => u.emailSubscribed && u.unsubscribeToken && !bad.has(u.email.toLowerCase())
     ? [[u.email, { email: u.email, displayName: u.displayName || null, unsubscribeToken: u.unsubscribeToken }] as const]
     : []))

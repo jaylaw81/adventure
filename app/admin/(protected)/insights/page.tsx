@@ -9,6 +9,7 @@ import {
   UserPlus, CreditCard, GitBranch, Network,
   Link2, ThumbsUp, MessageSquare, BarChart2,
   Search, MousePointerClick, Eye,
+  MailCheck,
 } from 'lucide-react'
 import GrowthInsights from '@/components/admin/GrowthInsights'
 import { presetHref } from '@/lib/segmentPresets'
@@ -77,7 +78,7 @@ function daysLeft(dateStr: string | null): number {
 type Urgency = 'high' | 'medium' | 'low'
 
 function ActionCard({
-  urgency, icon, title, count, unit, description, cta, ctaHref,
+  urgency, icon, title, count, unit, description, cta, ctaHref, automated,
 }: {
   urgency: Urgency
   icon: React.ReactNode
@@ -85,8 +86,11 @@ function ActionCard({
   count: number
   unit: string
   description: string
-  cta: string
-  ctaHref: string
+  /** Leave out when an automatic email already covers everyone here, so a blast would double it */
+  cta?: string
+  ctaHref?: string
+  /** Which automatic email reaches these people, and when */
+  automated?: string
 }) {
   const colors: Record<Urgency, { border: string; badge: string; dot: string }> = {
     high:   { border: 'border-red-200',    badge: 'bg-red-100 text-red-700',    dot: 'bg-red-500' },
@@ -112,12 +116,20 @@ function ActionCard({
         <p className="text-3xl font-bold text-slate-900">{count.toLocaleString()} <span className="text-base font-normal text-slate-400">{unit}</span></p>
         <p className="text-sm text-slate-500 mt-1">{description}</p>
       </div>
-      <Link
-        href={ctaHref}
-        className="mt-auto inline-flex items-center gap-1.5 px-3 py-1.5 bg-slate-900 hover:bg-slate-700 text-white text-xs font-medium rounded-lg transition-colors w-fit"
-      >
-        {cta} <ExternalLink size={11} />
-      </Link>
+      {automated && (
+        <p className={`${cta ? '' : 'mt-auto '}flex items-start gap-1.5 rounded-lg bg-emerald-50 px-2.5 py-2 text-xs text-emerald-800`}>
+          <MailCheck size={13} className="mt-px shrink-0 text-emerald-600" aria-hidden />
+          <span>{automated}</span>
+        </p>
+      )}
+      {cta && ctaHref && (
+        <Link
+          href={ctaHref}
+          className="mt-auto inline-flex items-center gap-1.5 px-3 py-1.5 bg-slate-900 hover:bg-slate-700 text-white text-xs font-medium rounded-lg transition-colors w-fit"
+        >
+          {cta} <ExternalLink size={11} />
+        </Link>
+      )}
     </div>
   )
 }
@@ -287,8 +299,7 @@ export default function AdminInsightsPage() {
               count={db.trialsExpiringSoon.length}
               unit="users"
               description="These users have active stories and their trial ends within 7 days — prime conversion window."
-              cta="Send conversion email"
-              ctaHref={presetHref('trials_expiring')}
+              automated="Sent automatically: the trial reminder goes to each of them once, 3 days before their trial ends."
             />
           )}
 
@@ -313,8 +324,7 @@ export default function AdminInsightsPage() {
               count={db.newUsersNoStory}
               unit="users"
               description="Joined in the last 14 days but haven't created a story yet. An onboarding nudge could activate them."
-              cta="Send onboarding email"
-              ctaHref={presetHref('new_no_story')}
+              automated="Sent automatically: the welcome email at signup, then up to 3 weekly “Ready to start your story?” reminders from day 10."
             />
           )}
 
@@ -326,6 +336,7 @@ export default function AdminInsightsPage() {
               count={db.needsBillingWithStories}
               unit="users"
               description="Users with stories who have never set up billing. They're invested — a nudge may convert them."
+              automated="Partly automatic: one upgrade email goes out 3 days after a free story passes 200 words. Others haven't had one."
               cta="Email this audience"
               ctaHref={presetHref('engaged_unsubscribed')}
             />
@@ -339,6 +350,7 @@ export default function AdminInsightsPage() {
               count={db.abandonedStories}
               unit="stories"
               description="Stories with scenes but no ending, untouched for 7+ days. May indicate editor friction."
+              automated="Partly automatic: “Come back to your story” starts after 30 quiet days (up to 3). Days 7–30 get nothing."
               cta="Email these writers"
               ctaHref={presetHref('unfinished_stories')}
             />
