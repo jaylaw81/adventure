@@ -19,13 +19,13 @@ export const metadata: Metadata = {
     url: PAGE_URL,
     type: 'article',
     siteName: 'StoryQuestor',
-    images: [{ url: `${SITE_URL}/storyquestor-fb.png`, width: 1200, height: 630, alt: 'StoryQuestor' }],
+    images: [{ url: `${SITE_URL}/storyquestor_share.png`, width: 1200, height: 630, alt: 'StoryQuestor: choose your own adventure. Create free, branching stories.' }],
   },
   twitter: {
     card: 'summary_large_image',
     title: 'Interactive Fiction Genres — A Writer\'s Guide',
     description: 'How branching structure interacts with genre conventions across six major genres.',
-    images: [`${SITE_URL}/storyquestor-fb.png`],
+    images: [`${SITE_URL}/storyquestor_share.png`],
   },
 }
 

@@ -19,13 +19,13 @@ export const metadata: Metadata = {
     url: PAGE_URL,
     type: 'article',
     siteName: 'StoryQuestor',
-    images: [{ url: `${SITE_URL}/storyquestor-fb.png`, width: 1200, height: 630, alt: 'StoryQuestor' }],
+    images: [{ url: `${SITE_URL}/storyquestor_share.png`, width: 1200, height: 630, alt: 'StoryQuestor: choose your own adventure. Create free, branching stories.' }],
   },
   twitter: {
     card: 'summary_large_image',
     title: 'How to Write Branching Stories',
     description: 'A practical, step-by-step approach to planning and drafting a branching story without losing track of your own plot.',
-    images: [`${SITE_URL}/storyquestor-fb.png`],
+    images: [`${SITE_URL}/storyquestor_share.png`],
   },
 }
 

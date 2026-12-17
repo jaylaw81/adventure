@@ -18,7 +18,7 @@ export const metadata: Metadata = {
     url: `${SITE_URL}${PATH}`,
     type: 'website',
     siteName: 'StoryQuestor',
-    images: [{ url: `${SITE_URL}/storyquestor-fb.png`, width: 1200, height: 630, alt: 'StoryQuestor' }],
+    images: [{ url: `${SITE_URL}/storyquestor_share.png`, width: 1200, height: 630, alt: 'StoryQuestor: choose your own adventure. Create free, branching stories.' }],
   },
 }
 

@@ -19,13 +19,13 @@ export const metadata: Metadata = {
     url: PAGE_URL,
     type: 'article',
     siteName: 'StoryQuestor',
-    images: [{ url: `${SITE_URL}/storyquestor-fb.png`, width: 1200, height: 630, alt: 'StoryQuestor' }],
+    images: [{ url: `${SITE_URL}/storyquestor_share.png`, width: 1200, height: 630, alt: 'StoryQuestor: choose your own adventure. Create free, branching stories.' }],
   },
   twitter: {
     card: 'summary_large_image',
     title: 'Branching Story Structure Explained',
     description: 'The handful of structural patterns almost every branching story is built from, and when to use each.',
-    images: [`${SITE_URL}/storyquestor-fb.png`],
+    images: [`${SITE_URL}/storyquestor_share.png`],
   },
 }
 

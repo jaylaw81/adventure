@@ -33,13 +33,13 @@ export const metadata: Metadata = {
     url: PAGE_URL,
     type: 'article',
     siteName: 'StoryQuestor',
-    images: [{ url: `${SITE_URL}/storyquestor-fb.png`, width: 1200, height: 630, alt: 'StoryQuestor' }],
+    images: [{ url: `${SITE_URL}/storyquestor_share.png`, width: 1200, height: 630, alt: 'StoryQuestor: choose your own adventure. Create free, branching stories.' }],
   },
   twitter: {
     card: 'summary_large_image',
     title: 'Choose Your Own Adventure — History, Books & Series Guide',
     description: '184 books. 250 million copies sold. The complete history of the Choose Your Own Adventure series — and where to find them today.',
-    images: [`${SITE_URL}/storyquestor-fb.png`],
+    images: [`${SITE_URL}/storyquestor_share.png`],
   },
 }
 
@@ -203,7 +203,7 @@ export default function CYOAHistoryPage() {
     headline: 'Choose Your Own Adventure — History, Books & Series Guide',
     description: 'The complete history of the Choose Your Own Adventure book series, from its 1969 origin to the Chooseco revival.',
     url: PAGE_URL,
-    image: `${SITE_URL}/storyquestor-fb.png`,
+    image: `${SITE_URL}/storyquestor_share.png`,
     datePublished: '2026-06-14',
     dateModified: '2026-08-22',
     author: { '@type': 'Organization', name: 'StoryQuestor', url: SITE_URL },

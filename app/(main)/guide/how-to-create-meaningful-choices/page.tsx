@@ -19,13 +19,13 @@ export const metadata: Metadata = {
     url: PAGE_URL,
     type: 'article',
     siteName: 'StoryQuestor',
-    images: [{ url: `${SITE_URL}/storyquestor-fb.png`, width: 1200, height: 630, alt: 'StoryQuestor' }],
+    images: [{ url: `${SITE_URL}/storyquestor_share.png`, width: 1200, height: 630, alt: 'StoryQuestor: choose your own adventure. Create free, branching stories.' }],
   },
   twitter: {
     card: 'summary_large_image',
     title: 'How to Create Meaningful Choices',
     description: 'Why some branching choices feel weighty and others feel fake, and the craft techniques that separate the two.',
-    images: [`${SITE_URL}/storyquestor-fb.png`],
+    images: [`${SITE_URL}/storyquestor_share.png`],
   },
 }
 
