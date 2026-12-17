@@ -171,7 +171,7 @@ function ChaptersNavBar({ chapters, activeChapterId, onSelect, onAdd, onRename, 
                 )}
 
                 {editingId !== ch.id && (
-                  <div className="hidden group-hover:flex items-center gap-0.5 shrink-0">
+                  <div className="flex items-center gap-0.5 shrink-0 opacity-50 group-hover:opacity-100 focus-within:opacity-100 transition-opacity">
                     <button
                       onClick={e => { e.stopPropagation(); startEdit(ch) }}
                       className="p-0.5 hover:text-white rounded transition-colors"

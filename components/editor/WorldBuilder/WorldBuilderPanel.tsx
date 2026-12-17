@@ -373,7 +373,7 @@ export default function WorldBuilderPanel({
                           )}
 
                           {chapterEditingId !== ch.id && (
-                            <div className="hidden group-hover:flex items-center gap-0.5 shrink-0">
+                            <div className="flex items-center gap-0.5 shrink-0 opacity-50 group-hover:opacity-100 focus-within:opacity-100 transition-opacity">
                               <button
                                 onClick={e => { e.stopPropagation(); startChapterEdit(ch) }}
                                 className="p-1 text-slate-500 hover:text-white rounded transition-colors"

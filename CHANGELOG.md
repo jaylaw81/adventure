@@ -6,6 +6,14 @@ Skip: dependency bumps, lint fixes, internal refactors, admin-only infrastructur
 
 ---
 
+## 2026-12-17
+
+- **Finish your first story checklist**: Until you publish, your dashboard shows what's left in your latest story (an opening scene, a choice, an ending and, for templates, replacing the prompts), with a button to jump back into writing and a one-click Publish.
+- **Start over while reading**: Every scene after the first now has a "Start over" link next to Back, so readers can restart a story without reaching an ending.
+- **Easier chapter renaming and deleting**: The rename and delete buttons on chapter tabs are always visible now, including on phones and tablets, instead of appearing only when the mouse is over a tab.
+- **Templates recommended for new stories**: The "How would you like to start?" step marks templates as the recommended start and explains that each scene comes with a writing prompt.
+- **Next-story offer after publishing**: Free-plan writers who publish their story now see an invitation to subscribe for unlimited stories in the publish celebration.
+
 ## 2026-12-16
 
 - **Publish celebration**: When you make a story public, a celebration shows the share card readers will see, with one-tap sharing to Facebook, X, Bluesky and Threads and a link you can copy.

@@ -5,10 +5,10 @@ import ProductLanding from '@/components/content/ProductLanding'
 
 const SITE_URL = 'https://www.storyquestor.com'
 const PATH = '/interactive-story-maker'
-const DESCRIPTION = 'Create interactive stories online where readers make the choices. Add scene images, soundscapes and RPG stats, then publish for anyone to play free.'
+const DESCRIPTION = 'Create an interactive story online where readers make the choices. Add scene images, sound and character stats, then publish it free for anyone to play.'
 
 export const metadata: Metadata = {
-  title: { absolute: 'Interactive Story Maker — Create Branching Stories Online | StoryQuestor' },
+  title: { absolute: 'Interactive Story Maker: Create an Interactive Story Free | StoryQuestor' },
   description: DESCRIPTION,
   keywords: ['interactive story maker', 'interactive story creator', 'make an interactive story', 'interactive fiction maker', 'online story maker with choices'],
   alternates: { canonical: `${SITE_URL}${PATH}` },

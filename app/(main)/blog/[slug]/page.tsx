@@ -254,9 +254,9 @@ export default async function BlogPostPage({ params }: { params: Promise<{ slug:
 
           {/* In-article CTA */}
           <aside className="mt-14 border-y border-gray-200 py-8">
-            <p className="text-xl font-extrabold" style={{ color: '#1e0a3c', letterSpacing: '-0.015em' }}>Write your own branching story</p>
+            <p className="text-xl font-extrabold" style={{ color: '#1e0a3c', letterSpacing: '-0.015em' }}>Try this in your own branching story</p>
             <p className="mt-2 text-base text-gray-600 leading-relaxed">
-              StoryQuestor gives you a free visual canvas to build interactive fiction with branching paths, character stats and scene images.
+              Start from a free StoryQuestor template: the scenes, choices and endings are already laid out, with a prompt in each one, so you can begin writing straight away.
             </p>
             <div className="mt-5 flex flex-wrap items-center gap-x-6 gap-y-3">
               <AmberButton href="/sign-up">Try it free <ArrowRight size={14} aria-hidden /></AmberButton>

@@ -7,9 +7,23 @@ import { analytics } from '@/lib/analytics'
 interface Props {
   href: string
   adventureId: string
+  /** 'link' is the small mid-story "Start over" beside Back; the default is the big end-of-story button */
+  variant?: 'button' | 'link'
 }
 
-export default function RestartButton({ href, adventureId }: Props) {
+export default function RestartButton({ href, adventureId, variant = 'button' }: Props) {
+  if (variant === 'link') {
+    return (
+      <Link
+        href={href}
+        onClick={() => analytics.storyRestart(adventureId)}
+        className="flex items-center gap-1 text-gray-500 hover:text-gray-700 text-sm transition-colors"
+      >
+        <RotateCcw size={14} />
+        Start over
+      </Link>
+    )
+  }
   return (
     <Link
       href={href}

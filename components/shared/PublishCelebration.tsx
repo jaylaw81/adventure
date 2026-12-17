@@ -2,7 +2,9 @@
 
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { Check, Copy, ExternalLink, Share2, X } from 'lucide-react'
+import Link from 'next/link'
+import { useSession } from 'next-auth/react'
+import { Check, Copy, ExternalLink, Share2, Sparkles, X } from 'lucide-react'
 import { analytics } from '@/lib/analytics'
 import { taggedShareUrl, type ShareMethod } from '@/lib/shareMethods'
 
@@ -76,6 +78,10 @@ export default function PublishCelebration({ story, onClose }: { story: Publishe
     return () => clearTimeout(t)
   }, [])
   const burst = slow || imageState !== 'loading'
+  const { data: session } = useSession()
+  const user = session?.user
+  const isFreePlan = !!user && !user.isAdmin && user.tier !== 'organization' && !user.grandfathered &&
+    !['active', 'trialing'].includes(user.subscriptionStatus ?? '')
   const [canNativeShare] = useState(() => typeof navigator !== 'undefined' && typeof navigator.share === 'function')
   const url = publicStoryUrl(story)
   const shareText = `I just published "${story.title}", a choose-your-own-adventure story where your choices decide what happens. Read it free on StoryQuestor:`
@@ -254,6 +260,25 @@ export default function PublishCelebration({ story, onClose }: { story: Publishe
               </button>
             )}
           </div>
+
+          {isFreePlan && (
+            // Free writers get one story; right after it goes live is when the next one is most wanted
+            <div className="mt-5 rounded-xl border border-amber-300/25 bg-amber-300/[0.07] p-4 text-left">
+              <p className="flex items-center gap-1.5 text-sm font-semibold text-amber-100">
+                <Sparkles size={14} className="text-amber-300" aria-hidden />
+                Ready for your next story?
+              </p>
+              <p className="mt-1 text-xs leading-relaxed text-violet-200/85">
+                The free plan includes one story. Subscribe to write as many as you like, plus the Node Graph, World Builder and scene images.
+              </p>
+              <Link
+                href="/subscribe?from=first_publish"
+                className="mt-3 inline-flex items-center justify-center rounded-lg bg-amber-400 px-3.5 py-2 text-xs font-bold text-[#1e0a3c] transition-colors hover:bg-amber-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-200"
+              >
+                See plans
+              </Link>
+            </div>
+          )}
         </div>
       </div>
     </dialog>,

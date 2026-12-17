@@ -1,11 +1,12 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import Link from 'next/link'
 import { Plus, BookOpen, Sparkles, Globe } from 'lucide-react'
 import { useSession } from 'next-auth/react'
 import AdventureCard from '@/components/shared/AdventureCard'
 import PageBanner from '@/components/shared/PageBanner'
+import FirstStoryChecklist from './FirstStoryChecklist'
 import type { AdventureWithCounts } from '@/lib/queries'
 import { fetchOrgMe } from '@/lib/orgMeClient'
 import { isPremiumInterval } from '@/lib/plans'
@@ -27,6 +28,11 @@ export default function Dashboard() {
   const [imagesGenerating, setImagesGenerating] = useState(false)
   const [imagesGenerated, setImagesGenerated] = useState(0)
   const [showPrivateNudge, setShowPrivateNudge] = useState(false)
+  // The first-story checklist already covers publishing, so the private-story nudge waits while it shows
+  const [checklistShown, setChecklistShown] = useState(false)
+  const markPublished = useCallback((id: string) => {
+    setAdventures(prev => prev.map(a => (a.id === id ? { ...a, isPublic: true, status: 'active' } : a)))
+  }, [])
 
   const dismissPrivateNudge = () => {
     const n = adventures.filter(a => !a.isPublic).length
@@ -119,7 +125,10 @@ export default function Dashboard() {
       />
 
       <div className="max-w-5xl mx-auto px-6 py-8">
-        {showPrivateNudge && (() => {
+        {!loading && canMakePublic && adventures.length > 0 && (
+          <FirstStoryChecklist onPublished={markPublished} onVisibleChange={setChecklistShown} />
+        )}
+        {showPrivateNudge && !checklistShown && (() => {
           const n = adventures.filter(a => !a.isPublic).length
           return n > 0 ? (
             <div className="mb-5 flex items-center gap-2 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">

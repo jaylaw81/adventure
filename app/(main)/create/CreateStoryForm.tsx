@@ -407,17 +407,20 @@ export default function CreateStoryForm({ isFreeTier = false, canUseStorybook = 
         {step === 'mode' && (
           <div>
             <h2 className="text-xl font-bold text-center mb-1" style={{ color: '#1e0a3c' }}>How would you like to start?</h2>
-            <p className="text-sm text-gray-500 text-center mb-8">Templates give you a ready-made story structure to fill in.</p>
+            <p className="text-sm text-gray-500 text-center mb-8">Templates give you a ready-made story structure to fill in. You can change any of it later.</p>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <button
                 onClick={() => { setMode('template'); setStep('size'); }}
                 className="group text-left p-6 bg-white rounded-2xl border-2 border-violet-200 hover:border-violet-500 hover:shadow-md transition-all"
               >
-                <div className="w-10 h-10 rounded-xl bg-violet-100 flex items-center justify-center mb-4 group-hover:bg-violet-200 transition-colors">
-                  <LayoutTemplate size={20} className="text-violet-600" />
+                <div className="flex items-start justify-between mb-4">
+                  <div className="w-10 h-10 rounded-xl bg-violet-100 flex items-center justify-center group-hover:bg-violet-200 transition-colors">
+                    <LayoutTemplate size={20} className="text-violet-600" />
+                  </div>
+                  <span className="text-[10px] font-bold uppercase tracking-wide px-2 py-0.5 rounded-full bg-violet-100 text-violet-700">Recommended</span>
                 </div>
                 <h3 className="font-bold text-base mb-1" style={{ color: '#1e0a3c' }}>Start from a template</h3>
-                <p className="text-sm text-gray-500 leading-relaxed">Choose a story size and get a pre-built scene structure to fill in.</p>
+                <p className="text-sm text-gray-500 leading-relaxed">Scenes, choices and endings are laid out with prompts in each one, so you just write. The quickest way to a finished story.</p>
               </button>
 
               <button

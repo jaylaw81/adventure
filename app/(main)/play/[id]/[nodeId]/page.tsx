@@ -150,6 +150,7 @@ export default async function ReaderPage({ params }: { params: Promise<{ id: str
         <div className="flex items-center justify-between mb-8">
           <div className="flex items-center gap-3">
             {!isStart && <BackButton />}
+            {!isStart && <RestartButton variant="link" href={`/play/${id}`} adventureId={id} />}
             <Link
               href="/explore"
               className="inline-flex items-center gap-1.5 text-xs font-semibold text-white/70 hover:text-white px-3 py-1.5 rounded-lg border border-white/20 hover:border-white/40 hover:bg-white/10 transition-all"
@@ -307,6 +308,7 @@ export default async function ReaderPage({ params }: { params: Promise<{ id: str
         <div className="flex items-center justify-between mb-8">
           <div className="flex items-center gap-3">
             {!isStart && <BackButton />}
+            {!isStart && <RestartButton variant="link" href={`/play/${id}`} adventureId={id} />}
             <Link
               href="/explore"
               className="inline-flex items-center gap-1.5 text-xs font-semibold text-teal-700 hover:text-teal-900 px-3 py-1.5 rounded-lg border border-teal-200 hover:border-teal-400 hover:bg-teal-50 transition-all"
@@ -395,6 +397,7 @@ export default async function ReaderPage({ params }: { params: Promise<{ id: str
       <div className="flex items-center justify-between mb-8">
         <div className="flex items-center gap-3">
           {!isStart && <BackButton />}
+            {!isStart && <RestartButton variant="link" href={`/play/${id}`} adventureId={id} />}
           <Link
             href="/explore"
             className="inline-flex items-center gap-1.5 text-xs font-semibold text-violet-700 hover:text-violet-900 px-3 py-1.5 rounded-lg border border-violet-200 hover:border-violet-400 hover:bg-violet-50 transition-all"

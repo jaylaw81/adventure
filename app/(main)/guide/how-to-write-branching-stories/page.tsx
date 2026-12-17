@@ -9,8 +9,8 @@ const SITE_URL = 'https://www.storyquestor.com'
 const PAGE_URL = `${SITE_URL}/guide/how-to-write-branching-stories`
 
 export const metadata: Metadata = {
-  title: { absolute: 'How to Write Branching Stories: A Step-by-Step Guide | StoryQuestor' },
-  description: 'How to write branching stories step by step: plan your premise, map the branching paths, draft one route fully, then branch — without losing track of your plot.',
+  title: { absolute: 'How to Write a Branching Narrative, Step by Step | StoryQuestor' },
+  description: 'How to write a branching narrative or branching story step by step: plan the premise, map the paths, draft one route fully, then branch without losing your plot.',
   keywords: ['branching stories', 'branching story', 'how to write a branching story', 'branching narrative', 'narrative branching paths', 'choose your own adventure writing tips'],
   alternates: { canonical: PAGE_URL },
   openGraph: {

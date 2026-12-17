@@ -5,12 +5,12 @@ import ProductLanding from '@/components/content/ProductLanding'
 
 const SITE_URL = 'https://www.storyquestor.com'
 const PATH = '/choose-your-own-adventure-maker'
-const DESCRIPTION = 'Make your own choose your own adventure story online for free. Map every choice on a visual canvas, write each scene, and share a link anyone can play.'
+const DESCRIPTION = 'Create your own adventure story online, free. Write each scene, connect the choices on a visual canvas, and share a link anyone can play. No code or download.'
 
 export const metadata: Metadata = {
-  title: { absolute: 'Choose Your Own Adventure Maker — Free & Online | StoryQuestor' },
+  title: { absolute: 'Free Choose Your Own Adventure Maker & Creator Online | StoryQuestor' },
   description: DESCRIPTION,
-  keywords: ['choose your own adventure maker', 'choose your own adventure creator', 'make a choose your own adventure story', 'cyoa maker', 'cyoa creator online'],
+  keywords: ['choose your own adventure maker', 'choose your own adventure online', 'create your own adventure', 'choose your own adventure creator', 'make a choose your own adventure story', 'cyoa maker', 'cyoa creator online'],
   alternates: { canonical: `${SITE_URL}${PATH}` },
   openGraph: {
     title: 'Choose Your Own Adventure Maker',
