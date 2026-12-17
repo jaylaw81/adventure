@@ -7,7 +7,7 @@ async function rows<T>(query: SQL): Promise<T[]> {
   return result.rows as T[]
 }
 
-const FUNNEL_STEPS = ['free_limit_hit', 'pricing_viewed', 'subscribe_viewed', 'checkout_started', 'checkout_completed'] as const
+const FUNNEL_STEPS = ['free_limit_hit', 'pricing_viewed', 'subscribe_viewed', 'checkout_started', 'checkout_completed', 'checkout_expired'] as const
 
 /**
  * Everything on Admin → Overview: today's numbers, upgrade funnel, subscription trends,
@@ -17,7 +17,7 @@ const FUNNEL_STEPS = ['free_limit_hit', 'pricing_viewed', 'subscribe_viewed', 'c
 export async function getAdminOverview() {
   const [
     signups, subTotals, weekly, funnel30, funnelAll, failedPayments, cancelReasons,
-    cohorts, emailTypes, emailTracking, attention, cron, deletions,
+    cohorts, emailTypes, emailTracking, attention, cron, deletions, subscribeSpeed,
   ] = await Promise.all([
     rows<{ today: number; d7: number; d30: number; prev7: number; total: number }>(sql`
       select
@@ -126,22 +126,28 @@ export async function getAdminOverview() {
              count(*) filter (where event = 'clicked')::int as clicked
       from email_events`),
 
-    rows<{ story_reports: number; review_reports: number; feedback: number; invites: number; invites_joined: number }>(sql`
+    rows<{ story_reports: number; review_reports: number; feedback: number }>(sql`
       select
         (select count(*) from story_reports where status = 'pending')::int as story_reports,
         (select count(*) from review_reports where status = 'pending')::int as review_reports,
-        (select count(*) from site_feedback where status = 'new')::int as feedback,
-        (select count(*) from friend_invites)::int as invites,
-        (select count(*) from friend_invites where signed_up_at is not null)::int as invites_joined`),
+        (select count(*) from site_feedback where status = 'new')::int as feedback`),
 
     rows<{ job_name: string; last_run_at: string; last_run_result: string | null }>(sql`
       select job_name, to_char(last_run_at, 'YYYY-MM-DD"T"HH24:MI:SS"Z"') as last_run_at, last_run_result from cron_logs`),
 
-    rows<{ d30: number; paid: number; total: number }>(sql`
+    rows<{ d30: number; paid: number; total: number; by_admin: number; median_days: number | null }>(sql`
       select count(*) filter (where deleted_at >= now() - interval '30 days')::int as d30,
              count(*) filter (where deleted_at >= now() - interval '30 days' and had_paid_subscription)::int as paid,
-             count(*)::int as total
+             count(*)::int as total,
+             count(*) filter (where reason = 'admin_deleted')::int as by_admin,
+             (percentile_cont(0.5) within group (order by extract(epoch from deleted_at - signed_up_at) / 86400))::float as median_days
       from deleted_accounts`),
+
+    // How long people take to subscribe after signing up (from when subscription tracking began)
+    rows<{ median_days: number | null; n: number }>(sql`
+      select (percentile_cont(0.5) within group (order by extract(epoch from e.created_at - u.created_at) / 86400))::float as median_days,
+             count(e.id)::int as n
+      from subscription_events e join users u on u.email = e.user_email where e.type = 'subscribed'`),
   ])
 
   const funnelMap = (list: { event: string; users: number; events: number }[]) =>
@@ -201,8 +207,8 @@ export async function getAdminOverview() {
       newFeedback: a?.feedback ?? 0,
       failingJobs: jobs.filter(j => j.health === 'fail' || j.health === 'overdue').length,
     },
-    referrals: { invites: a?.invites ?? 0, joined: a?.invites_joined ?? 0 },
     deletions: deletions[0],
+    subscribeSpeed: subscribeSpeed[0],
     jobs,
   }
 }

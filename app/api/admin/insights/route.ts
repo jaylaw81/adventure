@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server'
 import { getServerSession } from 'next-auth'
-import { and, desc, eq, exists, gt, isNotNull, lt, ne, notExists, or, isNull, sql } from 'drizzle-orm'
+import { and, desc, eq, exists, gt, lt, ne, notExists, or, isNull, sql } from 'drizzle-orm'
 import { authOptions } from '@/lib/auth'
 import { db } from '@/lib/db'
 import { users, adventures, nodes, choices, storyReferrers } from '@/lib/schema'
@@ -32,8 +32,6 @@ export async function GET() {
     recentPublic,
     [paidUsersRow],
     [editorModeCounts],
-    [createdFromCounts],
-    acquisitionSourceRows,
     topByReads,
     topBySocial,
   ] = await Promise.all([
@@ -143,22 +141,6 @@ export async function GET() {
       nodeCount:  sql<number>`count(*) filter (where ${adventures.editorMode} = 'node')::int`,
       blockCount: sql<number>`count(*) filter (where ${adventures.editorMode} = 'block')::int`,
     }).from(adventures).where(eq(adventures.status, 'active')),
-
-    // Creation method split: blank canvas vs template (null = pre-tracking)
-    db.select({
-      blankCount:    sql<number>`count(*) filter (where ${adventures.createdFrom} = 'blank')::int`,
-      templateCount: sql<number>`count(*) filter (where ${adventures.createdFrom} = 'template')::int`,
-    }).from(adventures).where(eq(adventures.status, 'active')),
-
-    // Acquisition source breakdown
-    db.select({
-      source: users.acquisitionSource,
-      count:  sql<number>`count(*)::int`,
-    })
-      .from(users)
-      .where(isNotNull(users.acquisitionSource))
-      .groupBy(users.acquisitionSource)
-      .orderBy(sql`count(*) desc`),
 
     // Top 10 stories by read count
     db.select({
@@ -336,14 +318,6 @@ export async function GET() {
         node:  editorModeCounts?.nodeCount  ?? 0,
         block: editorModeCounts?.blockCount ?? 0,
       },
-      createdFrom: {
-        blank:    createdFromCounts?.blankCount    ?? 0,
-        template: createdFromCounts?.templateCount ?? 0,
-      },
-      acquisitionSources: acquisitionSourceRows.map(r => ({
-        source: r.source ?? 'unknown',
-        count:  r.count,
-      })),
       avgStoriesPerActiveUser: (() => {
         const total = (storyCounts?.publicCount ?? 0) + (storyCounts?.privateCount ?? 0)
         const paid = paidUsersRow?.count ?? 0

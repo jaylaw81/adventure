@@ -29,6 +29,19 @@ const FUNNEL_LABEL: Record<string, string> = {
   subscribe_viewed: 'Viewed subscribe page',
   checkout_started: 'Started checkout',
   checkout_completed: 'Completed checkout',
+  checkout_expired: 'Abandoned checkout',
+}
+
+const CANCEL_REASON: Record<string, string> = {
+  too_expensive: 'Too expensive',
+  switched_service: 'Switched service',
+  unused: 'Not using it',
+  missing_features: 'Missing features',
+  low_quality: 'Quality issues',
+  too_complex: 'Too complex',
+  customer_service: 'Customer service',
+  other: 'Other',
+  'not given': 'No reason given',
 }
 
 const EMAIL_LABEL: Record<string, string> = {
@@ -130,7 +143,8 @@ export default function AdminOverviewPage() {
 
   const steps = funnel[funnelRange]
   const mainSteps = steps.filter(s => ['subscribe_viewed', 'checkout_started', 'checkout_completed'].includes(s.step))
-  const entrySteps = steps.filter(s => !mainSteps.includes(s))
+  const abandoned = steps.find(s => s.step === 'checkout_expired')
+  const entrySteps = steps.filter(s => !mainSteps.includes(s) && s !== abandoned)
   const funnelMax = Math.max(1, ...mainSteps.map(s => s.users))
   const weeklyMax = Math.max(1, ...data.weekly.map(w => w.signups))
   const signupTrend = signups.d7 > signups.prev7 ? 'up' : signups.d7 < signups.prev7 ? 'down' : null
@@ -227,7 +241,8 @@ export default function AdminOverviewPage() {
           </div>
           <p className="text-xs text-slate-400 mt-4">
             Other ways in: {entrySteps.map(s => `${FUNNEL_LABEL[s.step].toLowerCase()} ${s.users}`).join(' · ')}.
-            Counts are unique signed-in people per step.
+            {abandoned && abandoned.users > 0 && <> Abandoned checkout: {abandoned.users}.</>}
+            {' '}Counts are unique signed-in people per step.
           </p>
         </Card>
 
@@ -264,7 +279,10 @@ export default function AdminOverviewPage() {
               </tbody>
             </table>
           </div>
-          <p className="text-xs text-slate-400 mt-3">&quot;Failed&quot; counts payment attempts; Stripe retries, so one person can fail several times.</p>
+          <p className="text-xs text-slate-400 mt-3">
+            &quot;Failed&quot; counts payment attempts; Stripe retries, so one person can fail several times.
+            {data.subscribeSpeed.median_days !== null && <> Median time from signing up to subscribing: {Math.round(data.subscribeSpeed.median_days)} days ({data.subscribeSpeed.n} tracked).</>}
+          </p>
         </Card>
       </div>
 
@@ -340,7 +358,7 @@ export default function AdminOverviewPage() {
             <ul className="space-y-1.5">
               {data.cancelReasons.map(r => (
                 <li key={r.reason} className="flex justify-between text-sm">
-                  <span className="text-slate-700 capitalize">{r.reason.replace(/_/g, ' ')}</span>
+                  <span className="text-slate-700">{CANCEL_REASON[r.reason] ?? r.reason.replace(/_/g, ' ')}</span>
                   <span className="tabular-nums text-slate-500">{r.count}</span>
                 </li>
               ))}
@@ -348,7 +366,10 @@ export default function AdminOverviewPage() {
           )}
           <div className="mt-4 pt-3 border-t border-slate-100 text-xs text-slate-500 space-y-1">
             <p>Accounts deleted in the last 30 days: <span className="font-semibold text-slate-700">{data.deletions.d30}</span>{data.deletions.paid > 0 && ` (${data.deletions.paid} had paid)`} · {data.deletions.total} all time</p>
-            <p>Friend invites sent: <span className="font-semibold text-slate-700">{data.referrals.invites}</span>{data.referrals.invites > 0 && ` · ${data.referrals.joined} joined`}</p>
+            <p>
+              {data.deletions.by_admin} removed by an admin
+              {data.deletions.median_days !== null && <> · median time from signing up to deleting: {data.deletions.median_days < 1 ? 'under a day' : `${Math.round(data.deletions.median_days)} days`}</>}
+            </p>
           </div>
         </Card>
       </div>

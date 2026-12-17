@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
+import Link from 'next/link'
 import { ACQUISITION_SOURCE_LABELS } from '@/lib/acquisitionSources'
 
 interface GrowthData {
@@ -10,50 +11,8 @@ interface GrowthData {
   firstStory: { month: string; signups: number; withStory: number; medianMinutes: number | null }[]
   sources: { source: string; signups: number; withStory: number; paid: number }[]
   traffic: { category: string; last30: number; prior30: number }[]
-  deleted: { total: number; last30: number; paid: number; byAdmin: number; withTenure: number; medianDays: number | null }
-  usage: { invites: number; invitesRewarded: number; reviews: number; reviewsWithText: number; surveyResponses: number; feedback: number }
-  upgrade: { event: string; last30: number; total: number }[]
-  subscriptions: {
-    totals: { type: string; last30: number; total: number }[]
-    cancelReasons: { reason: string; count: number }[]
-    speed: { medianDays: number | null; n: number; activeNow: number }
-  }
-  emails: { emailType: string; sent: number; delivered: number; opened: number; clicked: number; bounced: number; subscribed: number }[]
+  usage: { invites: number; invitesJoined: number; invitesRewarded: number; reviews: number; reviewsWithText: number; surveyResponses: number; feedback: number }
   readers: { id: string; title: string; storyType: string | null; starts: number; completions: number; topExit: string | null; topExitCount: number | null }[]
-}
-
-const UPGRADE_STEPS = [
-  { event: 'free_limit_hit', label: 'Hit the free story limit' },
-  { event: 'pricing_viewed', label: 'Viewed pricing (other visits)' },
-  { event: 'subscribe_viewed', label: 'Viewed subscribe page' },
-  { event: 'checkout_started', label: 'Started checkout' },
-  { event: 'checkout_completed', label: 'Completed checkout' },
-  { event: 'checkout_expired', label: 'Abandoned checkout' },
-]
-const SUB_EVENTS: Record<string, string> = {
-  subscribed: 'New subscriptions',
-  plan_changed: 'Plan changes',
-  cancel_scheduled: 'Cancellations scheduled',
-  cancel_reverted: 'Cancellations undone',
-  canceled: 'Subscriptions ended',
-  payment_failed: 'Failed payments',
-}
-const EMAIL_LABELS: Record<string, string> = {
-  upgrade_nudge: 'Upgrade email',
-  checkout_reminder: 'Abandoned checkout',
-  payment_failed: 'Failed payment',
-  cancellation: 'Cancellation',
-}
-const CANCEL_REASONS: Record<string, string> = {
-  too_expensive: 'Too expensive',
-  switched_service: 'Switched service',
-  unused: 'Not using it',
-  missing_features: 'Missing features',
-  low_quality: 'Quality issues',
-  too_complex: 'Too complex',
-  customer_service: 'Customer service',
-  other: 'Other',
-  'not given': 'No reason given',
 }
 
 const pct = (part: number, whole: number) => (whole > 0 ? `${Math.round((part / whole) * 100)}%` : '–')
@@ -113,7 +72,14 @@ export default function GrowthInsights() {
       .catch(() => setError(true))
   }, [])
 
-  const heading = <h2 className="text-xs font-semibold text-slate-500 uppercase tracking-wide mb-3">Growth &amp; conversion</h2>
+  const heading = (
+    <div className="mb-3 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+      <h2 className="text-xs font-semibold text-slate-500 uppercase tracking-wide">Growth &amp; conversion</h2>
+      <p className="text-xs text-slate-400">
+        The upgrade funnel, subscriptions, cancellations, emails and deleted accounts are on <Link href="/admin" className="text-violet-600 hover:underline">Overview</Link>.
+      </p>
+    </div>
+  )
   if (error) return <section>{heading}<p className="text-sm text-red-600">Couldn&apos;t load growth data.</p></section>
   if (!data) return <section>{heading}<p className="text-sm text-slate-400">Loading…</p></section>
 
@@ -126,13 +92,6 @@ export default function GrowthInsights() {
     { label: 'Published', all: a.published, recent: a.published90 },
     { label: 'Ever paid (any step)', all: a.paid, recent: a.paid90 },
   ]
-  const { totals, cancelReasons, speed } = data.subscriptions
-  const countOf = (type: string) => totals.find(t => t.type === type)
-  const ended30 = countOf('canceled')?.last30 ?? 0
-  const upgradeRows = UPGRADE_STEPS
-    .map(s => ({ ...s, row: data.upgrade.find(u => u.event === s.event) }))
-    .filter(s => s.row)
-
   return (
     <section>
       {heading}
@@ -153,49 +112,6 @@ export default function GrowthInsights() {
               </div>
             ))}
           </div>
-        </Card>
-
-        <Card title="Upgrade funnel" note="Distinct signed-in users, from when tracking began.">
-          {upgradeRows.length === 0
-            ? <Empty>No data yet. This fills in as people reach the pricing and checkout pages.</Empty>
-            : <Table head={['Step', 'Last 30 days', 'All time']} rows={upgradeRows.map(s => [s.label, s.row!.last30, s.row!.total])} />}
-        </Card>
-
-        <Card title="Subscription history" note="Starts from when tracking began, so earlier subscribers aren't included.">
-          {totals.length === 0
-            ? <Empty>No subscription changes recorded yet. {speed.activeNow} active right now.</Empty>
-            : (
-              <>
-                <Table
-                  head={['Event', 'Last 30 days', 'All time']}
-                  rows={Object.entries(SUB_EVENTS).flatMap(([type, label]) => {
-                    const row = countOf(type)
-                    return row ? [[label, row.last30, row.total]] : []
-                  })}
-                />
-                <p className="text-xs text-slate-500 mt-3">
-                  Monthly churn: {pct(ended30, speed.activeNow + ended30)} · Median sign-up to subscribe:{' '}
-                  {speed.medianDays === null ? '–' : `${Math.round(speed.medianDays)} days`} ({speed.n} tracked)
-                </p>
-              </>
-            )}
-        </Card>
-
-        <Card title="Why people cancel" note="From Stripe's cancellation form, when the customer answers it.">
-          {cancelReasons.length === 0
-            ? <Empty>No cancellations recorded yet.</Empty>
-            : <Table head={['Reason', 'Count']} rows={cancelReasons.map(r => [CANCEL_REASONS[r.reason] ?? r.reason, r.count])} />}
-        </Card>
-
-        <Card title="Email results" note="Opens and clicks need tracking enabled in Resend. Subscribed = within 7 days of sending.">
-          {data.emails.length === 0
-            ? <Empty>No tracked emails sent yet.</Empty>
-            : (
-              <Table
-                head={['Email', 'Sent', 'Delivered', 'Opened', 'Clicked', 'Bounced', 'Subscribed']}
-                rows={data.emails.map(e => [EMAIL_LABELS[e.emailType] ?? e.emailType, e.sent, e.delivered, e.opened, e.clicked, e.bounced, e.subscribed])}
-              />
-            )}
         </Card>
 
         <Card title="Sign-up to paid by source" note="Self-reported at sign-up. Many users have no source recorded.">
@@ -225,24 +141,12 @@ export default function GrowthInsights() {
             : <Table head={['Category', 'Last 30 days', 'Prior 30 days']} rows={data.traffic.map(t => [t.category, t.last30, t.prior30])} />}
         </Card>
 
-        <Card title="Deleted accounts" note="Time to deletion is only known for accounts deleted from now on.">
-          <Table
-            head={['Metric', 'Count']}
-            rows={[
-              ['Total deleted', data.deleted.total],
-              ['Last 30 days', data.deleted.last30],
-              ['Had paid', data.deleted.paid],
-              ['Removed by admin', data.deleted.byAdmin],
-              ['Median days before deleting', data.deleted.medianDays === null ? '–' : Math.round(data.deleted.medianDays)],
-            ]}
-          />
-        </Card>
-
         <Card title="Feature use">
           <Table
             head={['Feature', 'Count']}
             rows={[
               ['Friend invites sent', data.usage.invites],
+              ['Invites that signed up', data.usage.invitesJoined],
               ['Invites rewarded', data.usage.invitesRewarded],
               ['Story reviews', data.usage.reviews],
               ['Reviews with text', data.usage.reviewsWithText],

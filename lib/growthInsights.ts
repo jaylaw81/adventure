@@ -1,4 +1,5 @@
-// Metrics for the admin insights "Growth & conversion" section.
+// Metrics for the admin insights "Growth & conversion" section. Revenue, upgrade funnel,
+// cancellations, lifecycle emails and deleted accounts live on Admin > Overview (lib/adminOverview.ts).
 import { sql, type SQL } from 'drizzle-orm'
 import { db } from '@/lib/db'
 
@@ -30,8 +31,7 @@ async function rows<T>(query: SQL): Promise<T[]> {
 
 export async function getGrowthInsights() {
   const [
-    activation, depth, firstStory, sources, traffic, deleted, usage,
-    upgrade, subTotals, cancelReasons, subscribeSpeed, emails, readers,
+    activation, depth, firstStory, sources, traffic, usage, readers,
   ] = await Promise.all([
     // Activation funnel: each step requires the one before it, except paid
     rows<Record<string, number>>(sql`
@@ -100,67 +100,16 @@ export async function getGrowthInsights() {
       group by 1 order by 2 desc
     `),
 
-    rows<Record<string, number | null>>(sql`
-      select count(*)::int as total,
-        count(*) filter (where deleted_at > now() - interval '30 days')::int as last30,
-        count(*) filter (where had_paid_subscription)::int as paid,
-        count(*) filter (where reason = 'admin_deleted')::int as "byAdmin",
-        count(signed_up_at)::int as "withTenure",
-        (percentile_cont(0.5) within group (order by extract(epoch from deleted_at - signed_up_at) / 86400))::float as "medianDays"
-      from deleted_accounts
-    `),
-
     // Features with little or no use
     rows<Record<string, number>>(sql`
       select
         (select count(*) from friend_invites)::int as invites,
+        (select count(*) from friend_invites where signed_up_at is not null)::int as "invitesJoined",
         (select count(*) from friend_invites where status = 'rewarded')::int as "invitesRewarded",
         (select count(*) from story_reviews)::int as reviews,
         (select count(*) from story_reviews where coalesce(trim(review_text), '') <> '')::int as "reviewsWithText",
         (select count(*) from survey_responses)::int as "surveyResponses",
         (select count(*) from site_feedback)::int as feedback
-    `),
-
-    // Upgrade funnel: distinct users at each step
-    rows<{ event: string; last30: number; total: number }>(sql`
-      select event,
-        count(distinct user_email) filter (where created_at > now() - interval '30 days')::int as last30,
-        count(distinct user_email)::int as total
-      from funnel_events group by 1
-    `),
-
-    rows<{ type: string; last30: number; total: number }>(sql`
-      select type, count(*) filter (where created_at > now() - interval '30 days')::int as last30, count(*)::int as total
-      from subscription_events group by 1
-    `),
-
-    rows<{ reason: string; count: number }>(sql`
-      select coalesce(detail, 'not given') as reason, count(*)::int as count
-      from subscription_events where type in ('canceled', 'cancel_scheduled')
-      group by 1 order by 2 desc
-    `),
-
-    rows<{ medianDays: number | null; n: number; activeNow: number }>(sql`
-      select (percentile_cont(0.5) within group (order by extract(epoch from e.created_at - u.created_at) / 86400))::float as "medianDays",
-        count(e.id)::int as n,
-        (select count(*) from users where subscription_status in ('active', 'trialing'))::int as "activeNow"
-      from subscription_events e join users u on u.email = e.user_email where e.type = 'subscribed'
-    `),
-
-    // Lifecycle emails, with subscriptions within 7 days of sending
-    rows<{ emailType: string; sent: number; delivered: number; opened: number; clicked: number; bounced: number; subscribed: number }>(sql`
-      select e.email_type as "emailType",
-        count(*) filter (where e.event = 'sent')::int as sent,
-        count(*) filter (where e.event = 'delivered')::int as delivered,
-        count(*) filter (where e.event = 'opened')::int as opened,
-        count(*) filter (where e.event = 'clicked')::int as clicked,
-        count(*) filter (where e.event in ('bounced', 'complained'))::int as bounced,
-        count(*) filter (where e.event = 'sent' and exists (
-          select 1 from subscription_events se
-          where se.user_email = e.recipient and se.type = 'subscribed'
-            and se.created_at between e.created_at and e.created_at + interval '7 days'
-        ))::int as subscribed
-      from email_events e group by 1 order by 2 desc
     `),
 
     // Reader journey, busiest stories first
@@ -190,11 +139,7 @@ export async function getGrowthInsights() {
     firstStory,
     sources,
     traffic,
-    deleted: deleted[0],
     usage: usage[0],
-    upgrade,
-    subscriptions: { totals: subTotals, cancelReasons, speed: subscribeSpeed[0] },
-    emails,
     readers,
   }
 }
