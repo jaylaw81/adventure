@@ -10,6 +10,7 @@ import type { AdminSocial } from '@/app/api/admin/social/route'
 import { PLATFORM_LABEL } from '@/lib/socialPlatforms'
 import TestPostPanel from './TestPostPanel'
 import SocialTrendChart, { PLATFORM_COLOR } from '@/components/admin/SocialTrendChart'
+import SocialPerformance from '@/components/admin/SocialPerformance'
 import { SHARE_METHOD_LABEL } from '@/lib/shareMethods'
 
 
@@ -21,7 +22,6 @@ const FORMAT_CHIP: Record<PostFormat, string> = {
   choose: 'bg-violet-100 text-violet-800', prompt: 'bg-sky-100 text-sky-800', tip: 'bg-slate-100 text-slate-700',
 }
 
-const n1 = (x: number) => (Math.round(x * 10) / 10).toString()
 const dayLabel = (iso: string) => new Date(iso).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })
 const timeLabel = (iso: string) => new Date(iso).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', timeZoneName: 'short' })
 const dateLabel = (iso: string) => new Date(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
@@ -152,53 +152,7 @@ function Overview({ data }: { data: AdminSocial }) {
 
       {data.enabled.length > 0 && <SocialTrendChart rows={data.trend} platforms={data.enabled} />}
 
-      {/* Format performance */}
-      {data.byFormat.length > 0 && (
-        <div className="bg-white border border-slate-200 rounded-xl shadow-sm overflow-hidden mb-6">
-          <div className="px-5 py-3.5 border-b border-slate-200 bg-slate-50 flex items-center justify-between">
-            <h2 className="text-sm font-semibold text-slate-700">What works</h2>
-            <span className="text-xs text-slate-400">average per post</span>
-          </div>
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm min-w-[620px]">
-              <thead>
-                <tr className="text-xs text-slate-500 uppercase tracking-wide border-b border-slate-100">
-                  <th className="text-left px-5 py-2.5 font-semibold">Format</th>
-                  <th className="text-right px-3 py-2.5 font-semibold">Posts</th>
-                  {data.enabled.map(pl => (
-                    <th key={pl} className="text-left px-3 py-2.5 font-semibold">{PLATFORM_LABEL[pl]}</th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-50">
-                {data.byFormat.map(f => (
-                  <tr key={f.format}>
-                    <td className="px-5 py-2.5">
-                      <span className={`inline-flex px-2 py-0.5 rounded-full text-xs font-medium ${FORMAT_CHIP[f.format]}`}>{FORMAT_LABEL[f.format]}</span>
-                    </td>
-                    <td className="px-3 py-2.5 text-right text-slate-600 tabular-nums">{f.posts}</td>
-                    {data.enabled.map(pl => {
-                      const s = f.platforms[pl]
-                      return (
-                        <td key={pl} className="px-3 py-2.5 text-xs text-slate-600">
-                          {s ? (
-                            <span className="flex flex-wrap gap-x-3">
-                              <Metric icon={<Heart size={12} className="text-rose-500" />} value={n1(s.avgLikes)} label="average likes" />
-                              <Metric icon={<Repeat2 size={12} className="text-emerald-600" />} value={n1(s.avgReposts)} label="average reposts" />
-                              <Metric icon={<MessageCircle size={12} className="text-sky-600" />} value={n1(s.avgReplies)} label="average replies" />
-                              <Metric icon={<MousePointerClick size={12} className="text-amber-600" />} value={n1(s.visits / s.posts)} label="average visits" />
-                            </span>
-                          ) : <span className="text-slate-300">—</span>}
-                        </td>
-                      )
-                    })}
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </div>
-      )}
+      <SocialPerformance perf={data.performance} platforms={data.enabled} />
 
       {data.writerShares && <WriterSharesPanel shares={data.writerShares} />}
 

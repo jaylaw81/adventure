@@ -3,6 +3,7 @@ import { db } from '@/lib/db'
 import { adventures, blogPosts, siteSettings } from '@/lib/schema'
 import { SOCIAL_PLATFORMS, type Platform } from '@/lib/socialPlatforms'
 import { FACEBOOK_GRAPH, threadsToken } from '@/lib/social'
+import { analyzeSocial } from '@/lib/socialInsights'
 
 // Admin → Social: the automated posts (from the site_settings logs the crons write), their
 // engagement counts, follower history, and the visits / signups they sent. Bluesky and Mastodon
@@ -42,6 +43,7 @@ export interface SocialPostRow {
   text: string | null
   path: string | null
   platforms: Partial<Record<Platform, PlatformResult>>
+  test?: boolean // sent from Admin → Social as a test post
 }
 
 export type FollowerCounts = Record<Platform, number | null>
@@ -165,6 +167,7 @@ async function loggedPosts(): Promise<SocialPostRow[]> {
         text: typeof v.text === 'string' ? v.text : null,
         path: typeof v.path === 'string' ? v.path : kind === 'prompt' ? '/create' : null,
         platforms,
+        test: !!v.test,
       })
       continue
     }
@@ -374,24 +377,6 @@ export async function getSocialOverview() {
   }
   attribute(posts, events)
 
-  // Average engagement (likes + reposts + replies) per format and platform
-  const formats: PostFormat[] = ['story', 'blog', 'choose', 'prompt', 'tip']
-  const byFormat = formats.map(format => {
-    const rows = posts.filter(p => p.format === format)
-    const per = (platform: Platform) => {
-      const s = rows.map(p => p.platforms[platform]?.stats).filter((x): x is PlatformStats => !!x)
-      const sum = (f: (x: PlatformStats) => number) => s.reduce((n, x) => n + f(x), 0)
-      return s.length ? {
-        posts: s.length,
-        avgLikes: sum(x => x.likes) / s.length,
-        avgReposts: sum(x => x.reposts) / s.length,
-        avgReplies: sum(x => x.replies) / s.length,
-        visits: rows.reduce((n, p) => n + (p.platforms[platform]?.visits ?? 0), 0),
-      } : null
-    }
-    return { format, posts: rows.length, platforms: Object.fromEntries(PLATFORMS.map(p => [p, per(p)])) as Record<Platform, ReturnType<typeof per>> }
-  }).filter(f => f.posts > 0)
-
   // Only platforms that are set up or have posted
   const enabled = PLATFORMS.filter(p => posts.some(x => x.platforms[p]) || isConfigured(p))
 
@@ -399,7 +384,7 @@ export async function getSocialOverview() {
     trackingReady: dailyEvents !== null,
     enabled,
     trend: buildTrend(enabled, history, followers, posts, dailyEvents ?? []),
-    byFormat,
+    performance: analyzeSocial(posts, enabled),
     posts: posts.slice(0, 100),
     perPostLimit: PER_POST_LIMIT,
   }

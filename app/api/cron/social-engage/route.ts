@@ -376,7 +376,7 @@ async function handler(req: Request) {
       title: plan.storyTitle ?? plan.title,
       bluesky: { ...bskyText(postFor('bluesky')), link: withUtm(plan.url, 'bluesky', campaign) },
       mastodon: { status: mastodonText(postFor('mastodon'), withUtm(plan.url, 'mastodon', campaign)), poll: poll ?? null },
-      threads: { text: threadsText(postFor('threads')), link: withUtm(plan.url, 'threads', campaign), poll: hasPoll('threads') ? plan.pollOptions : null },
+      threads: { text: threadsText(postFor('threads'), hasPoll('threads') ? withUtm(plan.url, 'threads', campaign) : undefined), link: withUtm(plan.url, 'threads', campaign), poll: hasPoll('threads') ? plan.pollOptions : null },
       facebook: { message: facebookText(postFor('facebook')), link: withUtm(plan.url, 'facebook', campaign) },
     })
   }

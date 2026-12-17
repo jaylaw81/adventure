@@ -239,11 +239,14 @@ async function threadsCall(path: string, params: Record<string, string>, method:
   return res.json()
 }
 
-/** Threads turns the first hashtag into the post's topic, so only one is used. */
-export function threadsText(post: SocialPost): string {
+/**
+ * Threads turns the first hashtag into the post's topic, so only one is used.
+ * `inlineLink` puts the link in the text, for posts that can't carry a link card (polls).
+ */
+export function threadsText(post: SocialPost, inlineLink?: string): string {
   const tag = post.tags[0] ? `#${post.tags[0]}` : ''
-  const budget = THREADS_MAX_CHARS - (tag ? tag.length + 2 : 0)
-  return [clip(post.text, budget), tag].filter(Boolean).join('\n\n')
+  const budget = THREADS_MAX_CHARS - (tag ? tag.length + 2 : 0) - (inlineLink ? inlineLink.length + 2 : 0)
+  return [clip(post.text, budget), inlineLink, tag].filter(Boolean).join('\n\n')
 }
 
 /** Whether these options fit a Threads poll (2–4 options, 25 characters each). */
@@ -277,8 +280,12 @@ async function publishThreadsContainer(containerId: string): Promise<string> {
 }
 
 export async function postToThreads(post: SocialPost, link: string, pollOptions?: string[]): Promise<{ url: string; id: string }> {
-  const params: Record<string, string> = { media_type: 'TEXT', text: threadsText(post), link_attachment: link }
-  if (threadsPollFits(pollOptions)) {
+  // Threads rejects a link card and a poll on the same post, so a poll carries its link in the text
+  const poll = threadsPollFits(pollOptions)
+  const params: Record<string, string> = poll
+    ? { media_type: 'TEXT', text: threadsText(post, link) }
+    : { media_type: 'TEXT', text: threadsText(post), link_attachment: link }
+  if (poll) {
     const keys = ['option_a', 'option_b', 'option_c', 'option_d']
     params.poll_attachment = JSON.stringify(Object.fromEntries(pollOptions!.map((o, i) => [keys[i], o])))
   }
