@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { signOut } from 'next-auth/react'
+import AdminThemeToggle from './AdminThemeToggle'
 import { ShieldCheck, LayoutDashboard, BookOpen, Flag, LogOut, School, MessageSquareHeart, Users, Settings2, Menu, X, Mail, Building2, TrendingUp, Lightbulb, DollarSign, Newspaper, MessagesSquare, Share2 } from 'lucide-react'
 
 export default function AdminNav() {
@@ -86,6 +87,7 @@ export default function AdminNav() {
 
   const signOutButton = (
     <div className="px-3 py-4 border-t border-slate-700">
+      <AdminThemeToggle />
       <button
         onClick={() => signOut({ callbackUrl: '/admin/sign-in' })}
         className="flex items-center gap-3 w-full px-3 py-2.5 rounded-lg text-sm text-slate-400 hover:bg-slate-800 hover:text-white transition-colors"
