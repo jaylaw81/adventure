@@ -1341,3 +1341,85 @@ function formatCents(cents: number): string {
   const d = cents / 100
   return Number.isInteger(d) ? `$${d}` : `$${d.toFixed(2)}`
 }
+
+/**
+ * "New chapter" emails to a writer's followers and readers who asked for chapter alerts.
+ * Sent through Resend's batch endpoint (up to 100 per call) so a large audience fits in one request.
+ */
+export async function sendNewChapterEmails(opts: {
+  recipients: { email: string; displayName: string | null; unsubscribeToken: string | null }[]
+  authorName: string
+  storyTitle: string
+  chapterTitle: string
+  readUrl: string
+}): Promise<number> {
+  const { recipients, authorName, storyTitle, chapterTitle, readUrl } = opts
+  const safeAuthor = escapeHtml(authorName)
+  const safeStory = escapeHtml(storyTitle)
+  const safeChapter = escapeHtml(chapterTitle)
+  let sent = 0
+
+  for (let i = 0; i < recipients.length; i += 100) {
+    const chunk = recipients.slice(i, i + 100)
+    const payloads = chunk.map(r => {
+      const unsubscribeUrl = r.unsubscribeToken
+        ? `${CANONICAL_URL}/unsubscribe?token=${encodeURIComponent(r.unsubscribeToken)}`
+        : `${CANONICAL_URL}/profile?tab=notifications`
+      const greeting = r.displayName ? escapeHtml(r.displayName) : 'there'
+      return {
+        from: FROM,
+        to: r.email,
+        replyTo: 'contact@storyquestor.com',
+        subject: `New chapter of ${storyTitle}: ${chapterTitle}`,
+        headers: {
+          'List-Unsubscribe': `<${unsubscribeUrl}>`,
+          'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click',
+        },
+        html: `
+      <!DOCTYPE html>
+      <html>
+        <body style="font-family:sans-serif;max-width:580px;margin:0 auto;padding:32px 16px;color:#111;">
+          <h1 style="font-size:22px;font-weight:800;margin-bottom:4px;">
+            Story<span style="color:#f59e0b;">Questor</span>
+          </h1>
+          <hr style="border:none;border-top:1px solid #e5e7eb;margin:20px 0;" />
+
+          <p style="font-size:15px;line-height:1.7;color:#1e0a3c;">Hi ${greeting},</p>
+          <p style="font-size:15px;line-height:1.7;color:#1e0a3c;">
+            <strong>${safeAuthor}</strong> just released a new chapter of <strong>${safeStory}</strong>:
+          </p>
+          <p style="font-size:18px;font-weight:700;line-height:1.5;color:#1e0a3c;margin:8px 0 20px;">${safeChapter}</p>
+
+          <a href="${readUrl}"
+            style="display:inline-block;padding:13px 30px;background:linear-gradient(135deg,#7c3aed,#6d28d9);
+                   color:#fff;font-weight:700;font-size:15px;border-radius:10px;text-decoration:none;">
+            Read the new chapter
+          </a>
+
+          <p style="font-size:13px;color:#6b7280;line-height:1.6;margin-top:24px;">
+            You're getting this because you follow ${safeAuthor} or asked to hear about new chapters of this story.
+          </p>
+
+          <hr style="border:none;border-top:1px solid #e5e7eb;margin:28px 0 12px;" />
+          <p style="font-size:12px;color:#9ca3af;line-height:1.6;">
+            &copy; ${new Date().getFullYear()} StoryQuestor &mdash;
+            <a href="${CANONICAL_URL}" style="color:#9ca3af;">storyquestor.com</a>
+            &nbsp;&middot;&nbsp;
+            <a href="${unsubscribeUrl}" style="color:#9ca3af;">Unsubscribe</a>
+          </p>
+        </body>
+      </html>
+    `,
+      }
+    })
+
+    const { data, error } = await resend.batch.send(payloads)
+    if (error) {
+      console.error('New chapter email batch failed:', error.message)
+      continue
+    }
+    sent += data?.data?.length ?? 0
+    if (i + 100 < recipients.length) await emailGap()
+  }
+  return sent
+}

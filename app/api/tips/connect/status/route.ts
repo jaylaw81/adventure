@@ -10,6 +10,7 @@ import {
   getRecentTipsForCreator,
   TIP_PLATFORM_FEE_PERCENT,
 } from '@/lib/tips'
+import { CHAPTER_PLATFORM_FEE_PERCENT, getCreatorSalesSummary, getRecentSalesForCreator } from '@/lib/chapterSales'
 
 export const dynamic = 'force-dynamic'
 
@@ -56,9 +57,11 @@ export async function GET() {
       }
     }
 
-    const [summary, recentTips] = await Promise.all([
+    const [summary, recentTips, salesSummary, recentSales] = await Promise.all([
       getCreatorTipSummary(email),
       getRecentTipsForCreator(email, 20),
+      getCreatorSalesSummary(email),
+      getRecentSalesForCreator(email, 20),
     ])
 
     return NextResponse.json({
@@ -70,6 +73,9 @@ export async function GET() {
       dashboardUrl,
       summary,
       recentTips,
+      salesFeePercent: CHAPTER_PLATFORM_FEE_PERCENT,
+      salesSummary,
+      recentSales,
     })
   } catch (err) {
     console.error('Tip status failed:', err)

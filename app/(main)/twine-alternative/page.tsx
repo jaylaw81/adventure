@@ -1,6 +1,6 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
-import { MousePointerClick, Globe, Sword, Image as ImageIcon, Download, Star } from 'lucide-react'
+import { MousePointerClick, Globe, Sword, Image as ImageIcon, Download, Star, CalendarClock, Coins } from 'lucide-react'
 import ProductLanding from '@/components/content/ProductLanding'
 
 const SITE_URL = 'https://www.storyquestor.com'
@@ -66,6 +66,8 @@ export default function TwineAlternativePage() {
           { icon: Star, title: 'An audience built in', body: 'Publish to Explore where readers browse by genre, rate stories and leave reviews.' },
           { icon: ImageIcon, title: 'Images and sound', body: 'Add scene illustrations and ambient soundscapes without managing asset files.' },
           { icon: Download, title: 'Twine export', body: 'Take your scenes, choices and map layout into Twine 2 any time.' },
+          { icon: CalendarClock, title: 'Serial releases', body: 'Release chapters one at a time and your followers are told about each one, with no mailing list to run.' },
+          { icon: Coins, title: 'Payments built in', body: 'Take tips, and on Monthly or Yearly sell chapters or the whole story, without setting up a shop or a paywall yourself.' },
         ],
       }}
       faqs={[

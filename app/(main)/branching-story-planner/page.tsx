@@ -54,7 +54,7 @@ export default function BranchingStoryPlannerPage() {
         items: [
           { icon: Map, title: 'Whole-story map', body: 'Every scene and choice on one zoomable canvas, so you never lose your place.' },
           { icon: Move, title: 'Drag to restructure', body: 'Move scenes and rewire choices freely while the plan is still taking shape.' },
-          { icon: Layers, title: 'Chapters', body: 'Group long stories into chapters and plan each one separately.' },
+          { icon: Layers, title: 'Chapters', body: 'Group long stories into chapters, plan each one separately, and release them to readers one at a time.' },
           { icon: Flag, title: 'Reachable ending count', body: 'See how many endings readers can actually reach from the start.' },
           { icon: AlertTriangle, title: 'Spot dead ends', body: 'Every choice is drawn as an arrow, so a scene with no way forward is easy to see on the map before readers find it.' },
           { icon: BookOpen, title: 'Starter structures', body: 'Begin from a small, medium or large ready-made structure instead of a blank page.' },

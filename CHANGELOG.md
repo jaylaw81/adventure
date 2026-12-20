@@ -6,6 +6,14 @@ Skip: dependency bumps, lint fixes, internal refactors, admin-only infrastructur
 
 ---
 
+## 2026-12-19
+
+- **Sell your chapters**: Monthly and Yearly writers can set a price for the whole story, for single chapters, or both ($1.99 to $99.99), from Releases & pricing in the editor's chapter bar. The first chapter is always free. Readers unlock chapters by card, the money goes to the writer's bank through Stripe with StoryQuestor keeping 10%, and sales show up in the Earnings tab.
+- **Release chapters one at a time**: Writers can release a chapter now, schedule it for a date (it comes out at 9am Eastern), or keep it hidden while they write it. New chapters on a published story start hidden. Readers who reach a chapter that isn't out yet see when it's coming.
+- **New chapter alerts**: When a chapter is released, the writer's followers and readers who tapped "Notify me of new chapters" get a notification in the bell and an email. Buying a story or chapter signs readers up automatically.
+- **Plan comparison chart**: The pricing page now has a side-by-side table of everything included in Free, Weekly and Monthly or Yearly, grouped into writing, art and sound, publishing and earning.
+- **Updated privacy policy and terms**: The privacy policy now explains chapter purchases, tips, creator payouts, chapter alerts, translation and Unsplash searches, and the terms now cover current plans, buying chapters, and selling chapters or receiving tips.
+
 ## 2026-12-17
 
 - **Clearer image limit notice**: When you've used the day's 50 AI images, the Generate button pauses and a notice says when more will be available, instead of a red error. A count of images left appears once 10 or fewer remain, and the dashboard says when some scenes will get their pictures on a later visit.

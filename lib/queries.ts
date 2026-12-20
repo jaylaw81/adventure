@@ -511,9 +511,16 @@ export async function getRecentNotifications(userEmail: string, limit = 20) {
       actorUsername: users.username,
       actorDisplayName: users.displayName,
       createdAt: notifications.createdAt,
+      // new_chapter: what came out and where it starts
+      adventureId: notifications.adventureId,
+      storyTitle: adventures.title,
+      chapterTitle: chapters.title,
+      chapterStartNodeId: sql<string | null>`(select n.id from ${nodes} n where n.chapter_id = ${notifications.chapterId} and n.node_type = 'start' limit 1)`,
     })
     .from(notifications)
     .innerJoin(users, eq(users.email, notifications.actorEmail))
+    .leftJoin(adventures, eq(adventures.id, notifications.adventureId))
+    .leftJoin(chapters, eq(chapters.id, notifications.chapterId))
     .where(eq(notifications.userEmail, userEmail))
     .orderBy(desc(notifications.createdAt))
     .limit(limit)

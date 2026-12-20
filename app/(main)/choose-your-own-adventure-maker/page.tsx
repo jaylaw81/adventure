@@ -1,6 +1,6 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
-import { GitBranch, LayoutList, Flag, Globe, Star, Sword } from 'lucide-react'
+import { GitBranch, LayoutList, Flag, Globe, Star, Sword, CalendarClock, Coins } from 'lucide-react'
 import ProductLanding from '@/components/content/ProductLanding'
 
 const SITE_URL = 'https://www.storyquestor.com'
@@ -59,6 +59,8 @@ export default function ChooseYourOwnAdventureMakerPage() {
           { icon: Sword, title: 'World Builder RPG mode', body: 'Add character stats, items and foe combat so choices can depend on what the reader has done.' },
           { icon: Globe, title: 'Free to read, easy to share', body: 'Readers play in any browser on any device. Share a link or publish to Explore.' },
           { icon: Star, title: 'Ratings and reviews', body: 'Readers can rate your story and leave a review when they reach an ending.' },
+          { icon: CalendarClock, title: 'Release it chapter by chapter', body: 'Publish a serial one chapter at a time, now or on a date you pick. Your followers get a notification and an email each time.' },
+          { icon: Coins, title: 'Get paid for your adventure', body: 'Readers can tip you, and on Monthly or Yearly you can sell chapters or the whole story. The first chapter is always free.' },
         ],
       }}
       faqs={[
@@ -66,6 +68,7 @@ export default function ChooseYourOwnAdventureMakerPage() {
         { q: 'Do I need to know how to code?', a: 'No. You write scenes and connect choices with the mouse. There is no scripting or markup to learn.' },
         { q: 'Can readers play on their phones?', a: 'Yes. Stories play in any modern browser, on desktop or mobile, without an app or an account.' },
         { q: 'How long should a choose your own adventure story be?', a: 'Many good first stories have 15 to 30 scenes and three to five endings. That is enough for choices to matter without becoming unmanageable to write.' },
+        { q: 'Can I make money from my adventure?', a: 'Yes. Readers can leave tips on any plan, and Monthly and Yearly writers can sell chapters or the whole story. Payments go to your bank through Stripe, and StoryQuestor keeps 10%.' },
         { q: 'Can I export my story?', a: 'Yes. Paid plans can export any story as a Twine 2 file to open in Twine.' },
       ]}
       related={[

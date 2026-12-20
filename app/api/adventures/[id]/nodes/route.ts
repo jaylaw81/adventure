@@ -7,6 +7,9 @@ import { eq } from 'drizzle-orm'
 export async function GET(_req: Request, { params }: { params: Promise<{ id: string }> }) {
   try {
     const { id } = await params
+    // Owner-only: these return every scene's text, including paid and unreleased chapters.
+    const owned = await requireOwner(id)
+    if (owned.error) return owned.error
     const all = await db.select().from(nodes).where(eq(nodes.adventureId, id))
     return NextResponse.json(all)
   } catch (e) {

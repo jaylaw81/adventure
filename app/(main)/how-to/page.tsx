@@ -439,6 +439,16 @@ export default async function HowToPage() {
                   On the home page, click <Kbd><Share2 size={11} className="inline" /> Share</Kbd> on your story card. This generates a public link and lists your story on the <Link href="/explore" className="text-amber-400 underline underline-offset-2">Explore</Link> page.
                   <Callout>Keeping a story private is a subscriber benefit — <Link href="/pricing" className="text-amber-300 underline underline-offset-2">see plans</Link> to control who can find your work.</Callout>
                 </StepCard>
+                <StepCard number={8} title="Release chapters and sell them" accent="amber" id="releases-and-pricing">
+                  Once a story has two or more chapters, click <Kbd>Releases &amp; pricing</Kbd> on the chapter bar to decide when each chapter comes out and which ones readers pay for.
+                  <ul className="mt-3 flex flex-col gap-2">
+                    <li className="flex items-start gap-2 text-gray-300"><ChevronRight size={14} className="text-amber-400 shrink-0 mt-0.5" /><span>Release a chapter now, pick a date (it comes out at 9am Eastern), or keep it hidden while you write. New chapters on a published story start hidden</span></li>
+                    <li className="flex items-start gap-2 text-gray-300"><ChevronRight size={14} className="text-amber-400 shrink-0 mt-0.5" /><span>When a chapter comes out, your followers and readers who tapped <strong className="text-white">Notify me of new chapters</strong> get a notification and an email</span></li>
+                    <li className="flex items-start gap-2 text-gray-300"><ChevronRight size={14} className="text-amber-400 shrink-0 mt-0.5" /><span>On Monthly or Yearly, mark chapters as <strong className="text-white">paid</strong> and set a whole-story price, a single-chapter price, or both. The first chapter is always free</span></li>
+                    <li className="flex items-start gap-2 text-gray-300"><ChevronRight size={14} className="text-amber-400 shrink-0 mt-0.5" /><span>Set up payouts under <Link href="/profile?tab=earnings" className="text-amber-400 underline underline-offset-2">Profile → Earnings</Link> so readers can buy, and track your sales there</span></li>
+                  </ul>
+                  <Callout>You keep 90% of each sale, less Stripe&apos;s card fee. Readers keep what they bought even if you change your prices.</Callout>
+                </StepCard>
               </div>
               <div className="flex-1 w-full max-w-sm">
                 <AiImageMockup />

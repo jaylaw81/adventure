@@ -9,13 +9,13 @@ import { users, adventures, nodes } from '@/lib/schema'
 import { getPricingConfig, formatCents } from '@/lib/pricing'
 import { logFunnelEvent } from '@/lib/funnel'
 import Link from 'next/link'
-import { Check, ArrowRight, ImageIcon, Music, BarChart2, UserRound, Link2, Lock } from 'lucide-react'
+import { Check, ArrowRight, ImageIcon, Music, BarChart2, UserRound, Link2, Lock, Coins } from 'lucide-react'
 
 const SITE_URL = 'https://www.storyquestor.com'
 
 export const metadata: Metadata = {
   title: 'Story Creator Pricing',
-  description: 'Start free with one story. Go Monthly for unlimited stories, AI scene art, soundscapes and reader analytics. Cancel anytime.',
+  description: 'Start free with one story. Go Monthly for unlimited stories, AI scene art, soundscapes, reader analytics and paid chapters. Cancel anytime.',
   alternates: { canonical: `${SITE_URL}/pricing` },
 }
 
@@ -86,6 +86,7 @@ const MONTHLY_ONLY = [
   { icon: Music, title: 'Soundscapes', detail: 'Rain, crowds, wind or music playing under a scene.' },
   { icon: BarChart2, title: 'Reader analytics', detail: 'Reads, 30-day trends and where your readers came from.' },
   { icon: Link2, title: 'Custom story URLs', detail: 'A clean link that’s easy to share anywhere.' },
+  { icon: Coins, title: 'Sell your chapters', detail: 'Readers pay to unlock chapters or the whole story; you keep 90%, less Stripe’s card fee.' },
 ]
 
 // Weekly and Monthly both include these
@@ -95,7 +96,70 @@ const EVERY_PAID_PLAN = [
   'Private stories',
   'Tags and audience controls',
   'Export to Twine',
+  'Chapter releases that notify your followers',
 ]
+
+// The full side-by-side. true = included, false = not included, string = included with a detail.
+type Cell = boolean | string
+const COMPARISON: { group: string; rows: { feature: string; free: Cell; weekly: Cell; monthly: Cell }[] }[] = [
+  {
+    group: 'Writing',
+    rows: [
+      { feature: 'Stories', free: '1', weekly: 'Unlimited', monthly: 'Unlimited' },
+      { feature: 'Block Builder editor', free: true, weekly: true, monthly: true },
+      { feature: 'Node Graph editor and chapters', free: false, weekly: true, monthly: true },
+      { feature: 'World Builder: stats, items and combat', free: false, weekly: true, monthly: true },
+      { feature: 'Storybook picture books', free: false, weekly: false, monthly: true },
+      { feature: 'Export to Twine', free: false, weekly: true, monthly: true },
+    ],
+  },
+  {
+    group: 'Art and sound',
+    rows: [
+      { feature: 'AI scene art and covers', free: false, weekly: false, monthly: '50 images a day' },
+      { feature: 'Character portraits', free: false, weekly: false, monthly: true },
+      { feature: 'Unsplash photos', free: false, weekly: false, monthly: true },
+      { feature: 'Soundscapes', free: false, weekly: false, monthly: true },
+    ],
+  },
+  {
+    group: 'Publishing and readers',
+    rows: [
+      { feature: 'Publish, share and get reviews', free: true, weekly: true, monthly: true },
+      { feature: 'Private stories', free: false, weekly: true, monthly: true },
+      { feature: 'Chapter releases that notify followers', free: false, weekly: true, monthly: true },
+      { feature: 'Reader analytics', free: false, weekly: false, monthly: true },
+      { feature: 'Custom story URLs', free: false, weekly: false, monthly: true },
+    ],
+  },
+  {
+    group: 'Earning',
+    rows: [
+      { feature: 'Tips from readers', free: true, weekly: true, monthly: true },
+      { feature: 'Sell chapters or whole stories', free: false, weekly: false, monthly: 'You keep 90%' },
+    ],
+  },
+]
+
+function CompareCell({ value }: { value: Cell }) {
+  if (value === true) {
+    return (
+      <>
+        <Check size={17} className="mx-auto text-amber-300" aria-hidden />
+        <span className="sr-only">Included</span>
+      </>
+    )
+  }
+  if (value === false) {
+    return (
+      <>
+        <span aria-hidden className="text-violet-200/30">—</span>
+        <span className="sr-only">Not included</span>
+      </>
+    )
+  }
+  return <span className="text-sm font-semibold text-white">{value}</span>
+}
 
 const FREE_PLAN = [
   'One story, yours to keep editing',
@@ -107,7 +171,8 @@ const FREE_PLAN = [
 const FAQS: { q: string; a: string }[] = [
   { q: 'Can I cancel anytime?', a: 'Yes. Cancel from your profile in a couple of clicks. You keep your plan until the end of the period you paid for, and you won’t be charged again.' },
   { q: 'What happens to my stories if I cancel?', a: 'Nothing is deleted. You move to the free plan, so you can keep editing your first story. Your other stories stay saved and public ones can still be read; you can edit them again whenever you resubscribe.' },
-  { q: 'Why choose Monthly over Weekly?', a: 'Monthly costs less over time and is the only plan with AI scene art, character portraits, soundscapes, reader analytics and custom story URLs. Weekly suits a single short project.' },
+  { q: 'Why choose Monthly over Weekly?', a: 'Monthly costs less over time and is the only plan with AI scene art, character portraits, soundscapes, reader analytics, custom story URLs and paid chapters. Weekly suits a single short project.' },
+  { q: 'How do paid chapters work?', a: 'On Monthly or Yearly, set a price for the whole story, for single chapters, or both. The first chapter is always free. Readers pay by card and the money goes to your bank through Stripe; StoryQuestor keeps 10% and Stripe takes its card fee. Readers keep what they bought even if you change plans.' },
   { q: 'Do I need a card to start?', a: 'No. Sign up and write your first story for free. You only enter payment details when you choose a paid plan.' },
   { q: 'Can I take my stories elsewhere?', a: 'Yes. Paid plans can export any story as a Twine 2 file and open it in Twine.' },
   { q: 'Is payment secure?', a: 'Checkout is handled by Stripe. StoryQuestor never sees or stores your card details.' },
@@ -203,7 +268,7 @@ export default async function PricingPage({ searchParams }: { searchParams: Prom
             </h1>
             <p className="mt-6 max-w-xl text-lg text-violet-100/80 leading-relaxed">
               Monthly turns the story you&apos;re writing into one people want to play: scene art drawn from your words,
-              soundscapes under the action, and analytics that show who&apos;s reading. Unlimited stories included.
+              soundscapes under the action, analytics that show who&apos;s reading, and paid chapters so your story can earn. Unlimited stories included.
             </p>
 
             <div className="mt-9 flex flex-wrap items-center gap-x-6 gap-y-4">
@@ -333,7 +398,7 @@ export default async function PricingPage({ searchParams }: { searchParams: Prom
                     <h3 className="text-lg font-bold text-white">Weekly</h3>
                     <p className="text-sm text-violet-100/75"><span className="text-2xl font-extrabold text-white tabular-nums" style={{ letterSpacing: '-0.02em' }}>{weeklyPrice}</span> / week</p>
                   </div>
-                  <p className="mt-2 text-sm text-violet-100/70 leading-relaxed">For one short project. No scene art, sound or analytics.</p>
+                  <p className="mt-2 text-sm text-violet-100/70 leading-relaxed">For one short project. No scene art, sound, analytics or paid chapters.</p>
                   <ul className="mt-5 space-y-2">
                     {EVERY_PAID_PLAN.map(f => (
                       <li key={f} className="flex gap-2.5 text-sm text-violet-50/90">
@@ -373,6 +438,54 @@ export default async function PricingPage({ searchParams }: { searchParams: Prom
 
           <p className="mt-6 flex items-center gap-2 text-sm text-violet-200/70">
             <Lock size={13} aria-hidden /> Secure checkout with Stripe. Cancel anytime from your profile.
+          </p>
+        </section>
+
+        {/* ── Full comparison ── */}
+        <section aria-labelledby="compare-heading" className="mt-28 sm:mt-36">
+          <h2 id="compare-heading" className="text-3xl font-extrabold text-white" style={{ letterSpacing: '-0.025em' }}>
+            Compare plans
+          </h2>
+          <p className="mt-3 max-w-2xl text-base text-violet-100/75 leading-relaxed">
+            Everything each plan includes. Yearly has everything in Monthly{showYearly ? `, for ${yearlySavingsPct}% less` : ''}.
+          </p>
+          <div className="mt-8 overflow-x-auto rounded-2xl" style={{ border: '1px solid rgba(255,255,255,0.1)' }}>
+            <table className="w-full min-w-[560px] border-collapse text-left">
+              <caption className="sr-only">Features included in the Free, Weekly and Monthly or Yearly plans</caption>
+              <thead>
+                <tr style={{ background: 'rgba(255,255,255,0.04)' }}>
+                  <th scope="col" className="px-5 py-4 text-sm font-semibold text-violet-100/70">Feature</th>
+                  <th scope="col" className="w-[17%] px-3 py-4 text-center text-sm font-bold text-white">Free</th>
+                  <th scope="col" className="w-[17%] px-3 py-4 text-center text-sm font-bold text-white">
+                    Weekly{weeklyIC && <span className="block text-xs font-medium text-violet-100/60">{weeklyPrice}/wk</span>}
+                  </th>
+                  <th scope="col" className="w-[22%] px-3 py-4 text-center text-sm font-bold text-amber-300" style={{ background: 'rgba(124,58,237,0.16)' }}>
+                    Monthly or Yearly
+                    <span className="block text-xs font-medium text-violet-100/60">{monthlyPrice}/mo{showYearly ? ` · ${formatCents(yearlyIC!.priceCents)}/yr` : ''}</span>
+                  </th>
+                </tr>
+              </thead>
+              {COMPARISON.map(g => (
+                <tbody key={g.group}>
+                  <tr>
+                    <th scope="colgroup" colSpan={4} className="px-5 pt-6 pb-2 text-xs font-bold uppercase tracking-wider text-violet-200/60">
+                      {g.group}
+                    </th>
+                  </tr>
+                  {g.rows.map(r => (
+                    <tr key={r.feature} className="border-t border-white/5">
+                      <th scope="row" className="px-5 py-3 text-sm font-medium text-violet-50/90">{r.feature}</th>
+                      <td className="px-3 py-3 text-center"><CompareCell value={r.free} /></td>
+                      <td className="px-3 py-3 text-center"><CompareCell value={r.weekly} /></td>
+                      <td className="px-3 py-3 text-center" style={{ background: 'rgba(124,58,237,0.08)' }}><CompareCell value={r.monthly} /></td>
+                    </tr>
+                  ))}
+                </tbody>
+              ))}
+            </table>
+          </div>
+          <p className="mt-4 text-sm text-violet-200/60">
+            Selling chapters and receiving tips need a Stripe payout account. StoryQuestor keeps 10% of each sale or tip, and Stripe takes its card fee.
           </p>
         </section>
 

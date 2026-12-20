@@ -1,10 +1,11 @@
 'use client'
 
 import { useState } from 'react'
-import { Plus, ChevronRight, Pencil, Trash2, Check, BookMarked, Swords, Package, Skull } from 'lucide-react'
+import { Plus, ChevronRight, Pencil, Trash2, Check, BookMarked, Swords, Package, Skull, CalendarClock } from 'lucide-react'
 import type { WBCharacter, WorldItem, ItemType } from '@/lib/worldBuilder'
 import { ITEM_TYPE_LABELS, ITEM_TYPE_ICONS } from '@/lib/worldBuilder'
 import type { Chapter } from '@/lib/schema'
+import ChapterStatusIcons from '../ChapterStatusIcons'
 import CharacterModal from './CharacterModal'
 import ItemModal from './ItemModal'
 
@@ -24,6 +25,7 @@ interface Props {
   onChapterAdd?: () => void
   onChapterRename?: (id: string, title: string) => void
   onChapterDelete?: (id: string) => void
+  onChapterReleases?: () => void
 }
 
 type Tab = 'characters' | 'items' | 'chapters'
@@ -78,6 +80,7 @@ export default function WorldBuilderPanel({
   onChapterAdd,
   onChapterRename,
   onChapterDelete,
+  onChapterReleases,
 }: Props) {
   const hasChapters = chapters !== undefined
   const [tab, setTab] = useState<Tab>('characters')
@@ -371,6 +374,7 @@ export default function WorldBuilderPanel({
                           ) : (
                             <span className="flex-1 text-xs font-medium truncate">{ch.title}</span>
                           )}
+                          {chapterEditingId !== ch.id && <ChapterStatusIcons chapter={ch} />}
 
                           {chapterEditingId !== ch.id && (
                             <div className="flex items-center gap-0.5 shrink-0 opacity-50 group-hover:opacity-100 focus-within:opacity-100 transition-opacity">
@@ -396,6 +400,18 @@ export default function WorldBuilderPanel({
                   </div>
                 )}
               </nav>
+
+              {(chapters ?? []).length > 1 && onChapterReleases && (
+                <div className="px-3 pt-3">
+                  <button
+                    onClick={onChapterReleases}
+                    className="w-full flex items-center justify-center gap-1.5 py-1.5 rounded-lg border border-teal-500/40 text-teal-300 hover:bg-teal-500/15 text-xs font-semibold transition-colors"
+                  >
+                    <CalendarClock size={12} />
+                    Releases &amp; pricing
+                  </button>
+                </div>
+              )}
 
               {activeChapterId && (
                 <div className="px-3 py-3 border-t border-slate-700">

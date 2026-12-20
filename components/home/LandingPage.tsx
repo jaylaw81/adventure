@@ -174,12 +174,14 @@ function HeroStoryViz() {
 const STEPS = [
   { title: 'Map it on the canvas', body: 'Drag scenes onto an infinite canvas and connect them with choices. You can see every branch, and every dead end, at a glance.' },
   { title: 'Write and illustrate', body: 'Write each scene, then generate a cinematic image for it. No design skills needed.' },
-  { title: 'Publish and share', body: 'Publish with one click and share the link. Readers play through every branch and hunt for every ending.' },
+  { title: 'Publish, release and earn', body: 'Publish with one click and share the link. Release new chapters as you write them, and readers who follow you hear about each one.' },
 ]
 
 const FEATURES = [
   { title: 'World Builder', body: 'RPG-style adventures with a cast of heroes and foes. Attributes like HP, Gold and Strength shift with every choice, and foe encounters bring turn-based combat.' },
-  { title: 'Chapters', body: 'Break long stories into chapters, each with its own scenes, branches and a "Next chapter" transition.' },
+  { title: 'Chapters on your schedule', body: 'Break long stories into chapters and release them one at a time: now, on a date you pick, or when they are ready. Followers get a notification and an email for each new chapter.' },
+  { title: 'Sell your chapters', body: 'On Monthly or Yearly, readers can pay to unlock chapters or the whole story. The first chapter is always free, the money goes to your bank, and you keep 90%.' },
+  { title: 'Tips from readers', body: 'Readers who love your story can leave a one-off tip, no account needed.' },
   { title: 'Dead-end checks', body: 'Built-in validation catches scenes with nowhere to go before your readers find them.' },
   { title: 'Audience controls', body: 'Set age ratings and genre tags so the right readers find the right story.' },
   { title: 'Ratings and reviews', body: 'Readers rate and review the endings they reach, so good stories rise on Explore.' },

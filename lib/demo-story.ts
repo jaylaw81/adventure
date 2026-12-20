@@ -21,6 +21,7 @@ export const DEMO_ADVENTURE: Adventure = {
   imageStyle: null,
   createdFrom: null,
   readCount: 0,
+  storyPriceCents: null,
   createdAt: new Date('2024-01-01'),
   updatedAt: new Date('2024-01-01'),
 }

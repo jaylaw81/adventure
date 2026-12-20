@@ -4,7 +4,7 @@ import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { useSession } from 'next-auth/react'
 import Link from 'next/link'
-import { BookOpen, Sparkles, Gift, ArrowRight, Lock, Wand2, Check, Music, Globe, Tag, Star, Sword, Users, Download } from 'lucide-react'
+import { BookOpen, Sparkles, Gift, ArrowRight, Lock, Wand2, Check, Music, Globe, Tag, Star, Sword, Users, Download, CalendarClock, Coins } from 'lucide-react'
 import OnboardingProgress from '@/components/shared/OnboardingProgress'
 import { analytics } from '@/lib/analytics'
 import { formatCents, getDefaultInterval, getEnabledIntervals } from '@/lib/pricing'
@@ -26,12 +26,14 @@ const FEATURES: {
   { label: 'Tags & audience controls',          icon: Tag,      free: false, weekly: true,  monthly: true  },
   { label: 'Story ratings & reviews',           icon: Star,     free: true,  weekly: true,  monthly: true  },
   { label: 'Export to Twine',                   icon: Download, free: false, weekly: true,  monthly: true  },
+  { label: 'Chapter releases & follower alerts', icon: CalendarClock, free: false, weekly: true, monthly: true },
   { label: 'Scene image generation',            icon: Sparkles, free: false, weekly: false, monthly: true  },
   { label: 'Character portraits',               icon: Sparkles, free: false, weekly: false, monthly: true  },
   { label: 'Scene soundscapes',                 icon: Music,    free: false, weekly: false, monthly: true  },
+  { label: 'Sell chapters to readers',          icon: Coins,    free: false, weekly: false, monthly: true  },
 ]
 
-const PREMIUM_START = 9
+const PREMIUM_START = 10
 
 // Floating background particles — amber/violet/white
 const SPARKS: { size: number; left: string; top: string; color: string; dur: number; delay: number }[] = [
@@ -384,7 +386,7 @@ export default function SubscribeForm({
                   per month{monthlySavingsPct > 0 && <span className="text-amber-400/80"> · save {monthlySavingsPct}% vs weekly</span>}
                 </p>
                 <p className="text-xs text-white/45 mb-6 leading-relaxed flex-1">
-                  Everything in Weekly — plus AI scene images, character portraits, and immersive soundscapes.
+                  Everything in Weekly — plus AI scene images, character portraits, immersive soundscapes, and paid chapters.
                 </p>
                 <button
                   onClick={() => handleSubscribe('month')}

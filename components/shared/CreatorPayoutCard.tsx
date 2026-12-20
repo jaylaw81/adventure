@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react'
 import {
-  Wallet, Heart, ExternalLink, Loader2, Check, Clock, AlertCircle, Users, Coins,
+  Wallet, Heart, ExternalLink, Loader2, Check, Clock, AlertCircle, Users, Coins, Lock,
 } from 'lucide-react'
 import { formatCents } from '@/lib/pricing'
 
@@ -33,6 +33,17 @@ interface StatusData {
     supporterCount: number
   }
   recentTips: RecentTip[]
+  salesFeePercent: number
+  salesSummary: { lifetimeGrossCents: number; lifetimeNetCents: number; saleCount: number; buyerCount: number }
+  recentSales: {
+    id: string
+    scope: string
+    amountCents: number
+    netCents: number
+    paidAt: string | null
+    storyTitle: string | null
+    chapterTitle: string | null
+  }[]
 }
 
 export default function CreatorPayoutCard() {
@@ -111,8 +122,8 @@ export default function CreatorPayoutCard() {
           <Heart size={18} className="text-violet-500 fill-violet-500" /> Tips &amp; earnings
         </h2>
         <p className="text-sm text-gray-500 mt-1">
-          Let readers support your stories with a one-off tip. Payouts go straight to your bank through Stripe.
-          StoryQuestor keeps a {data.platformFeePercent}% platform fee.
+          Readers can tip you and buy your paid chapters. Payouts go straight to your bank through Stripe.
+          StoryQuestor keeps a {data.platformFeePercent}% fee on tips and {data.salesFeePercent}% on chapter sales.
         </p>
       </div>
 
@@ -137,7 +148,7 @@ export default function CreatorPayoutCard() {
               <p className="text-sm text-gray-500 mt-0.5">
                 {data.connected && data.detailsSubmitted
                   ? 'Stripe is reviewing your details. This usually takes just a few minutes — check back shortly.'
-                  : 'Connect a bank account with Stripe so readers can tip you. It only takes a minute.'}
+                  : 'Connect a bank account with Stripe so readers can tip you and buy your paid chapters. It only takes a minute.'}
               </p>
               <button
                 onClick={startOnboarding}
@@ -191,6 +202,48 @@ export default function CreatorPayoutCard() {
         >
           <span className={`absolute top-0.5 left-0.5 w-5 h-5 bg-white rounded-full shadow transition-transform ${data.tipsEnabled ? 'translate-x-5' : ''}`} />
         </button>
+      </div>
+
+      {/* Chapter sales */}
+      <div>
+        <h3 className="text-sm font-semibold text-gray-700 mb-2 flex items-center gap-1.5">
+          <Lock size={13} className="text-violet-500" /> Chapter sales
+        </h3>
+        {data.salesSummary.saleCount === 0 ? (
+          <p className="text-sm text-gray-400 py-6 px-4 text-center border border-dashed border-gray-200 rounded-xl">
+            No chapter sales yet. On Monthly or Yearly, open a story&apos;s chapter bar in the editor and choose
+            Releases &amp; pricing to sell chapters.
+          </p>
+        ) : (
+          <>
+            <div className="grid grid-cols-3 gap-3 mb-3">
+              <Stat icon={Coins} label="Earned (net)" value={formatCents(data.salesSummary.lifetimeNetCents)} />
+              <Stat icon={Lock} label="Sales" value={data.salesSummary.saleCount.toLocaleString()} />
+              <Stat icon={Users} label="Readers" value={data.salesSummary.buyerCount.toLocaleString()} />
+            </div>
+            <ul className="divide-y divide-gray-100 border border-gray-100 rounded-xl overflow-hidden">
+              {data.recentSales.map(sale => (
+                <li key={sale.id} className="flex items-center gap-3 px-4 py-3">
+                  <div className="min-w-0 flex-1">
+                    <p className="text-sm text-gray-800 truncate">
+                      <span className="font-semibold">{sale.storyTitle ?? 'Deleted story'}</span>
+                      <span className="text-gray-500"> · {sale.scope === 'story' ? 'Whole story' : sale.chapterTitle ?? 'Chapter'}</span>
+                    </p>
+                    {sale.paidAt && (
+                      <p className="text-xs text-gray-400 mt-0.5 flex items-center gap-1">
+                        <Clock size={11} /> {formatDate(sale.paidAt)}
+                      </p>
+                    )}
+                  </div>
+                  <div className="shrink-0 text-right">
+                    <p className="text-sm font-bold text-gray-800">{formatCents(sale.netCents)}</p>
+                    <p className="text-[11px] text-gray-400">of {formatCents(sale.amountCents)}</p>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
       </div>
 
       {/* Recent tips */}

@@ -20,7 +20,7 @@ function Section({ title, children }: { title: string; children: React.ReactNode
 }
 
 export default function TermsPage() {
-  const updated = 'May 30, 2026'
+  const updated = 'December 19, 2026'
 
   return (
     <>
@@ -77,23 +77,21 @@ export default function TermsPage() {
           </ul>
         </Section>
 
-        <Section title="Subscription and Billing">
+        <Section title="Plans and Billing">
           <p>
-            <strong>Subscription required</strong> — creating and editing stories requires an active subscription. A subscription is required at sign-up; reading stories is always free for anyone.
+            <strong>Free plan</strong> — reading and browsing published stories is free and doesn&apos;t require an account. With a free account you can write and publish one story.
           </p>
           <p>
-            <strong>Subscription pricing</strong> — StoryQuestor offers daily, weekly, and monthly subscription options. The subscription plan you choose does not affect the features available to you.
+            <strong>Paid plans</strong> — StoryQuestor offers Weekly, Monthly and Yearly subscriptions. Every paid plan includes unlimited stories; Monthly and Yearly also include the features listed on our{' '}
+            <Link href="/pricing" className="text-amber-600 hover:underline">pricing page</Link>, such as AI scene art and selling chapters.
           </p>
           <p>
-            <strong>What requires a subscription</strong> — creating new stories and editing existing stories requires an active subscription. Reading and browsing published stories is always free and does not require an account or subscription.
+            <strong>Billing</strong> — you are charged when you subscribe and then at the start of each week, month or year, depending on your plan. Payments are processed securely by Stripe. By subscribing, you authorise us to charge your payment method on that recurring basis until you cancel.
           </p>
           <p>
-            <strong>Billing</strong> — subscriptions are billed monthly on the date you subscribed. Payments are processed securely by Stripe. By subscribing, you authorise us to charge your payment method on a recurring monthly basis until you cancel.
-          </p>
-          <p>
-            <strong>Pausing and cancelling</strong> — you may pause or cancel your subscription at any time from your{' '}
+            <strong>Pausing and cancelling</strong> — you may cancel your subscription at any time from your{' '}
             <Link href="/profile" className="text-amber-600 hover:underline">Profile Settings</Link>{' '}
-            via the billing portal. Cancellation takes effect at the end of your current billing period; you retain access until then. Pausing suspends your billing and access until you resume.
+            via the billing portal. Cancellation takes effect at the end of your current billing period; you keep your plan until then. If you cancel, your stories are kept, and you move to the free plan.
           </p>
           <p>
             <strong>Account deletion</strong> — if you delete your account, your subscription is cancelled immediately. No refund is issued for any unused portion of the current billing period.
@@ -101,6 +99,42 @@ export default function TermsPage() {
           <p>
             <strong>Refunds</strong> — subscription fees are generally non-refundable. If you believe you have been charged in error, contact us at{' '}
             <a href="mailto:billing@storyquestor.com" className="text-amber-600 hover:underline">billing@storyquestor.com</a>.
+          </p>
+        </Section>
+
+        <Section title="Buying Chapters and Tipping">
+          <p>
+            <strong>Paid chapters</strong> — some writers charge for chapters of their stories. You can buy a single chapter, or the whole story where the writer offers it, which unlocks every paid chapter, including chapters the writer releases later. You need an account to buy, and what you buy stays unlocked on that account. The first chapter of every story is free.
+          </p>
+          <p>
+            <strong>Who you are buying from</strong> — paid chapters and tips are paid to the writer. StoryQuestor processes the payment through Stripe and keeps a fee. Writers are responsible for their stories; we don&apos;t guarantee that a story will be finished, or that future chapters will be released on any schedule.
+          </p>
+          <p>
+            <strong>Changes and removal</strong> — a writer may edit, unpublish or delete a story you have bought, and we may remove a story that breaks these Terms. If a story you paid for is removed by us, or you were charged in error, contact us at{' '}
+            <a href="mailto:billing@storyquestor.com" className="text-amber-600 hover:underline">billing@storyquestor.com</a>{' '}
+            and we will review a refund. Otherwise purchases and tips are final.
+          </p>
+          <p>
+            <strong>Account deletion</strong> — deleting your account removes access to the chapters you bought.
+          </p>
+        </Section>
+
+        <Section title="Selling Chapters and Receiving Tips">
+          <p>
+            <strong>Eligibility</strong> — to sell chapters you need a Monthly or Yearly plan and a Stripe Express account for payouts. Anyone with payouts set up can receive tips. You must meet Stripe&apos;s requirements, including its age and identity checks, and accept the{' '}
+            <a href="https://stripe.com/connect-account/legal" target="_blank" rel="noopener noreferrer" className="text-amber-600 hover:underline">Stripe Connected Account Agreement</a>.
+          </p>
+          <p>
+            <strong>Fees</strong> — StoryQuestor keeps a platform fee on each sale and tip, currently 10%, and Stripe deducts its processing fee from your share. We will show any change to these fees before it applies to new sales. Payouts are made by Stripe to your bank on Stripe&apos;s schedule.
+          </p>
+          <p>
+            <strong>Your responsibilities</strong> — you must own the rights to what you sell, describe it honestly, and follow the content rules in these Terms. You are responsible for any taxes on your earnings.
+          </p>
+          <p>
+            <strong>After a sale</strong> — readers keep access to what they bought, even if you change your prices or plan. If you stop qualifying to sell, for example because you change plans or payouts stop, readers who haven&apos;t bought can&apos;t buy your paid chapters until you qualify again. If you delete your story or your account, buyers lose access to it.
+          </p>
+          <p>
+            <strong>Refunds and disputes</strong> — we may refund a reader when a story is removed for breaking these Terms, when there was a payment error, or when the law requires it. If a reader&apos;s bank reverses a payment, the amount comes back out of your share.
           </p>
         </Section>
 

@@ -14,6 +14,7 @@ export const CRON_JOBS = [
   { name: 'upgrade-nudge', label: 'Upgrade nudge', schedule: 'Daily 12:00 UTC', maxGapHours: 26 },
   { name: 'win-back', label: 'Win-back email', schedule: 'Daily 12:30 UTC', maxGapHours: 26 },
   { name: 'weekly-to-monthly', label: 'Weekly → monthly offer', schedule: 'Daily 13:00 UTC', maxGapHours: 26 },
+  { name: 'release-chapters', label: 'Scheduled chapter releases', schedule: 'Daily 14:05 UTC', maxGapHours: 26 },
   { name: 'social-engage', label: 'Social engagement post', schedule: 'Daily 14:00 UTC', maxGapHours: 26 },
   { name: 'social-post', label: 'Social story/blog post', schedule: 'Daily 15:00 UTC', maxGapHours: 26 },
 ] as const

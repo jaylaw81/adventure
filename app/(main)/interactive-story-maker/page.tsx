@@ -1,6 +1,6 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
-import { Image as ImageIcon, Music, BookOpen, Languages, BarChart2, Users } from 'lucide-react'
+import { Image as ImageIcon, Music, BookOpen, Languages, BarChart2, Users, Coins, Heart } from 'lucide-react'
 import ProductLanding from '@/components/content/ProductLanding'
 
 const SITE_URL = 'https://www.storyquestor.com'
@@ -46,14 +46,16 @@ export default function InteractiveStoryMakerPage() {
           { icon: ImageIcon, title: 'Scene images', body: 'Generate an illustration for any scene, or upload your own, so readers see the world they are choosing their way through.' },
           { icon: Music, title: 'Soundscapes', body: 'Set the mood with ambient sound per scene: rain on a window, a crackling fire, a crowded tavern.' },
           { icon: Users, title: 'Characters with stats', body: 'In World Builder, track health, armor and custom attributes that change with each choice.' },
-          { icon: BookOpen, title: 'Chapters', body: 'Split long stories into chapters so readers can see their progress and you can stay organized.' },
+          { icon: BookOpen, title: 'Chapters on your schedule', body: 'Split long stories into chapters and release them one at a time. Followers hear about every new chapter by notification and email.' },
           { icon: Languages, title: 'Reader translation', body: 'Readers can translate a story into their own language as they play, so your story can reach further.' },
           { icon: BarChart2, title: 'Story analytics', body: 'See how many people read your story and where they came from, so you know what is working.' },
+          { icon: Coins, title: 'Paid chapters', body: 'On Monthly or Yearly, readers can pay to unlock chapters or the whole story, and the money goes straight to your bank.' },
+          { icon: Heart, title: 'Tips from readers', body: 'Readers who enjoy your story can leave a one-off tip, with or without an account.' },
         ],
       }}
       faqs={[
         { q: 'What is an interactive story maker?', a: 'It is a tool for writing stories where the reader makes choices that change what happens. StoryQuestor handles the branching, the reading experience and the hosting, so you can focus on writing.' },
-        { q: 'Can I make an interactive story for free?', a: 'Yes. Your first story is free to write and publish. Scene images, portraits, soundscapes and analytics are included on the Monthly and Yearly plans.' },
+        { q: 'Can I make an interactive story for free?', a: 'Yes. Your first story is free to write and publish. Scene images, portraits, soundscapes, analytics and paid chapters are included on the Monthly and Yearly plans.' },
         { q: 'Who can read my story?', a: 'Anyone with the link, on any device, without signing up. You can also publish it to the Explore page so new readers can find it, or keep it private on a paid plan.' },
         { q: 'Can I use it with a class or group?', a: 'Yes. StoryQuestor for schools gives teachers a private space to invite students, review their work and manage consent.' },
       ]}

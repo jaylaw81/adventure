@@ -3,7 +3,8 @@ import { and, eq, sql } from 'drizzle-orm'
 import Stripe from 'stripe'
 import { stripe } from '@/lib/stripe'
 import { db } from '@/lib/db'
-import { users, friendInvites, subscriptionEvents, organizations, organizationMembers, organizationBilling, tips } from '@/lib/schema'
+import { users, friendInvites, subscriptionEvents, organizations, organizationMembers, organizationBilling, tips, chapterPurchases } from '@/lib/schema'
+import { markPurchasePaid } from '@/lib/chapterSales'
 import { logFunnelEvent } from '@/lib/funnel'
 import { sendGaPurchase } from '@/lib/ga4Server'
 import { sendCheckoutReminderEmail, sendPaymentFailedEmail, sendCancellationEmail } from '@/lib/email'
@@ -318,6 +319,7 @@ export async function POST(req: Request) {
  * (signed with STRIPE_CONNECT_WEBHOOK_SECRET); tip Checkout events come through the platform endpoint.
  */
 async function handleTipEvent(event: Stripe.Event): Promise<boolean> {
+  if (await handleChapterPurchaseEvent(event)) return true
   switch (event.type) {
     case 'checkout.session.completed': {
       const session = event.data.object as Stripe.Checkout.Session
@@ -360,6 +362,28 @@ async function handleTipEvent(event: Stripe.Event): Promise<boolean> {
     default:
       return false
   }
+}
+
+/** Reader purchases of paid chapters (one-off destination charges, like tips). */
+async function handleChapterPurchaseEvent(event: Stripe.Event): Promise<boolean> {
+  if (event.type !== 'checkout.session.completed' && event.type !== 'checkout.session.expired' && event.type !== 'checkout.session.async_payment_succeeded') return false
+  const session = event.data.object as Stripe.Checkout.Session
+  if (session.metadata?.kind !== 'chapter_purchase') return false
+  const purchaseId = session.metadata?.purchaseId
+  if (!purchaseId) return true
+
+  if (event.type === 'checkout.session.expired') {
+    await db.update(chapterPurchases)
+      .set({ status: 'failed' })
+      .where(and(eq(chapterPurchases.id, purchaseId), eq(chapterPurchases.status, 'pending')))
+    return true
+  }
+  if (session.payment_status !== 'paid') return true // delayed methods finish in async_payment_succeeded
+  const paymentIntentId = typeof session.payment_intent === 'string'
+    ? session.payment_intent
+    : session.payment_intent?.id ?? null
+  await markPurchasePaid(purchaseId, paymentIntentId)
+  return true
 }
 
 const orgAccess = (status: string) => (ORG_ACCESS_STATUSES as readonly string[]).includes(status)

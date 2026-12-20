@@ -6,6 +6,8 @@ import { requireOwner } from '@/lib/requireOwner'
 
 export async function GET(_req: Request, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
+  const owned = await requireOwner(id)
+  if (owned.error) return owned.error
   const all = await db
     .select()
     .from(chapters)
@@ -31,9 +33,13 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
 
   const nextOrder = existing.length > 0 ? existing[existing.length - 1].orderIndex + 1 : 0
 
+  // On a story readers can already see, a new chapter (other than the first) stays hidden until the
+  // writer releases it, so a half-written chapter never goes out and followers hear about it on release.
+  const releaseStatus = owned.adventure.isPublic && existing.length > 0 ? 'unreleased' : 'released'
+
   const [chapter] = await db
     .insert(chapters)
-    .values({ adventureId: id, title, orderIndex: nextOrder })
+    .values({ adventureId: id, title, orderIndex: nextOrder, releaseStatus, releasedAt: releaseStatus === 'released' ? new Date() : null })
     .returning()
 
   // Auto-create a start node for the new chapter

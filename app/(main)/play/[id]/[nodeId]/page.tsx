@@ -33,9 +33,20 @@ import SceneEntrance from '@/components/reader/SceneEntrance'
 import WorldBuilderSceneWrapper from '@/components/reader/WorldBuilderSceneWrapper'
 import StorybookPageSpread from '@/components/reader/StorybookPageSpread'
 import type { WBCharacter, WorldItem, SceneItemPickup } from '@/lib/worldBuilder'
+import ChapterGate from '@/components/reader/ChapterGate'
+import StoryAlertButton from '@/components/reader/StoryAlertButton'
+import { users } from '@/lib/schema'
+import { confirmCheckoutReturn, getChapterAccess, hasStoryAlert, isChapterReleased } from '@/lib/chapterSales'
 
-export default async function ReaderPage({ params }: { params: Promise<{ id: string; nodeId: string }> }) {
+export default async function ReaderPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ id: string; nodeId: string }>
+  searchParams: Promise<{ unlocked?: string }>
+}) {
   const { id, nodeId } = await params
+  const { unlocked } = await searchParams
   const [node, choices, adventure, session] = await Promise.all([
     getNode(nodeId),
     getNodeChoices(nodeId),
@@ -61,6 +72,35 @@ export default async function ReaderPage({ params }: { params: Promise<{ id: str
 
   // Block suspended stories — org admins can still view
   if (adventure?.status === 'suspended' && !isOrgAdmin && !isAdmin) notFound()
+
+  // A scene must belong to this story (otherwise any scene id could be read under a free story's URL).
+  if (node.adventureId !== id) notFound()
+
+  // Paid and unreleased chapters. Owners and admins always see everything.
+  const viewerEmail = session?.user?.email ?? null
+  if (adventure && node.chapterId && !isOwner && !isAdmin) {
+    // Back from Checkout: confirm the payment now in case Stripe's webhook hasn't arrived yet.
+    if (unlocked && viewerEmail) await confirmCheckoutReturn(unlocked, viewerEmail)
+    const access = await getChapterAccess({ adventure, chapterId: node.chapterId, viewerEmail })
+    if (access.state !== 'open') {
+      const [[author], alertSubscribed] = await Promise.all([
+        adventure.userEmail
+          ? db.select({ displayName: users.displayName, username: users.username }).from(users).where(eq(users.email, adventure.userEmail))
+          : Promise.resolve([] as { displayName: string; username: string | null }[]),
+        viewerEmail ? hasStoryAlert(viewerEmail, id) : Promise.resolve(undefined),
+      ])
+      return (
+        <ChapterGate
+          adventureId={id}
+          adventureTitle={adventure.title}
+          authorName={author ? author.displayName || (author.username ? `@${author.username}` : null) : null}
+          nodeId={nodeId}
+          access={access}
+          alertSubscribed={alertSubscribed}
+        />
+      )
+    }
+  }
 
   // Count a read and capture referrer whenever a non-owner lands on the start node.
   // Skip crawlers/scrapers — they'd otherwise keep the DB compute awake and inflate
@@ -97,6 +137,11 @@ export default async function ReaderPage({ params }: { params: Promise<{ id: str
 
   // For chapter_end nodes: resolve the next chapter and the specific entry node.
   const nextChapter = isChapterEnd && node.nextChapterId ? await getChapter(node.nextChapterId) : null
+  // When the next chapter isn't out yet, offer chapter alerts instead of a Continue button.
+  const nextChapterComingSoon = !!nextChapter && !isOwner && !isAdmin && !isChapterReleased(nextChapter)
+  const nextChapterDate = nextChapterComingSoon && nextChapter?.releaseStatus === 'scheduled' && nextChapter.releaseAt
+    ? nextChapter.releaseAt.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', timeZone: 'America/New_York' })
+    : null
 
   let nextEntryNodeId: string | null = null
   let nextEntryNodeTitle: string | null = null
@@ -200,7 +245,15 @@ export default async function ReaderPage({ params }: { params: Promise<{ id: str
             <p className="text-teal-200 font-semibold text-lg">End of Chapter</p>
             <span className="text-teal-400 text-lg">✦</span>
           </div>
-          {choices.length > 1 && !node.chapterEntryNodeId ? (
+          {nextChapterComingSoon ? (
+            <div>
+              <p className="text-white/60 mb-6">
+                <span className="font-medium text-white/80">{nextChapter?.title ?? 'The next chapter'}</span>
+                {nextChapterDate ? ` comes out ${nextChapterDate}.` : " isn't out yet."}
+              </p>
+              <StoryAlertButton adventureId={id} dark />
+            </div>
+          ) : choices.length > 1 && !node.chapterEntryNodeId ? (
             <div>
               <p className="text-white/50 mb-6">
                 Continue to: <span className="font-medium text-white/70">{nextChapter?.title ?? 'Next Chapter'}</span>
@@ -433,7 +486,15 @@ export default async function ReaderPage({ params }: { params: Promise<{ id: str
               <span className="text-teal-600 text-lg">✦</span>
             </div>
 
-            {choices.length > 1 && !node.chapterEntryNodeId ? (
+            {nextChapterComingSoon ? (
+              <div>
+                <p className="text-gray-600 mb-6">
+                  <span className="font-medium text-gray-800">{nextChapter?.title ?? 'The next chapter'}</span>
+                  {nextChapterDate ? ` comes out ${nextChapterDate}.` : " isn't out yet."}
+                </p>
+                <StoryAlertButton adventureId={id} />
+              </div>
+            ) : choices.length > 1 && !node.chapterEntryNodeId ? (
               <div>
                 <p className="text-gray-500 mb-6">
                   Continue to: <span className="font-medium text-gray-700">{nextChapter?.title ?? 'Next Chapter'}</span>

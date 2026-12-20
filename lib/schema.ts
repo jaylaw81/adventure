@@ -63,6 +63,8 @@ export const adventures = pgTable('adventures', {
   imageStyle: text('image_style'), // AI art style id from lib/imageStyles.ts; null = standard look
   createdFrom: text('created_from'), // 'blank' | 'template' — null for stories created before tracking
   readCount: integer('read_count').notNull().default(0),
+  // Paid chapters: price (cents) to unlock every paid chapter, current and future. null = not sold as a whole.
+  storyPriceCents: integer('story_price_cents'),
   createdAt: timestamp('created_at').defaultNow().notNull(),
   updatedAt: timestamp('updated_at').defaultNow().notNull(),
 }, (t) => [
@@ -75,6 +77,16 @@ export const chapters = pgTable('chapters', {
   adventureId: uuid('adventure_id').notNull().references(() => adventures.id, { onDelete: 'cascade' }),
   title: text('title').notNull().default('New Chapter'),
   orderIndex: integer('order_index').notNull().default(0),
+  // Release schedule. Existing chapters default to 'released'. A 'scheduled' chapter opens to readers
+  // once releaseAt has passed (lib/chapterAccess.ts); the release-chapters cron then flips it to
+  // 'released' and notifies followers. 'unreleased' = hidden from readers until the writer releases it.
+  releaseStatus: text('release_status').notNull().default('released'), // 'released' | 'scheduled' | 'unreleased'
+  releaseAt: timestamp('release_at'),
+  releasedAt: timestamp('released_at'),
+  releaseNotifiedAt: timestamp('release_notified_at'), // set once followers have been told about this chapter
+  // Paid chapters: readers unlock with a story purchase, or a chapter purchase when priceCents is set.
+  isPaid: boolean('is_paid').notNull().default(false),
+  priceCents: integer('price_cents'), // null = only unlockable through the whole-story price
   createdAt: timestamp('created_at').defaultNow().notNull(),
 }, (t) => [
   index('chapters_adventure_id_idx').on(t.adventureId),
@@ -242,7 +254,9 @@ export const notifications = pgTable('notifications', {
   id: uuid('id').primaryKey().$defaultFn(() => crypto.randomUUID()),
   userEmail: text('user_email').notNull().references(() => users.email, { onDelete: 'cascade' }), // recipient
   actorEmail: text('actor_email').notNull().references(() => users.email, { onDelete: 'cascade' }), // who triggered it
-  type: text('type').notNull(), // 'follow_request' | 'new_follower'
+  type: text('type').notNull(), // 'follow_request' | 'new_follower' | 'new_chapter'
+  adventureId: uuid('adventure_id').references(() => adventures.id, { onDelete: 'cascade' }), // new_chapter
+  chapterId: uuid('chapter_id').references(() => chapters.id, { onDelete: 'cascade' }), // new_chapter
   read: boolean('read').notNull().default(false),
   createdAt: timestamp('created_at').defaultNow().notNull(),
 }, (t) => [
@@ -272,6 +286,41 @@ export const tips = pgTable('tips', {
   index('tips_to_email_idx').on(t.toEmail, t.status),
   index('tips_adventure_id_idx').on(t.adventureId),
   index('tips_from_email_idx').on(t.fromEmail),
+])
+
+// Reader purchases of paid chapters. scope 'story' unlocks every paid chapter of the story (including
+// chapters added later); scope 'chapter' unlocks one chapter. Rows start 'pending' at checkout and the
+// Stripe webhook flips them to 'paid'. Same destination-charge setup as tips (lib/chapterSales.ts).
+export const chapterPurchases = pgTable('chapter_purchases', {
+  id: uuid('id').primaryKey().$defaultFn(() => crypto.randomUUID()),
+  buyerEmail: text('buyer_email').notNull().references(() => users.email, { onDelete: 'cascade' }),
+  sellerEmail: text('seller_email').notNull().references(() => users.email, { onDelete: 'cascade' }),
+  adventureId: uuid('adventure_id').notNull().references(() => adventures.id, { onDelete: 'cascade' }),
+  scope: text('scope').notNull(), // 'story' | 'chapter'
+  chapterId: uuid('chapter_id').references(() => chapters.id, { onDelete: 'set null' }), // scope 'chapter'
+  amountCents: integer('amount_cents').notNull(),
+  platformFeeCents: integer('platform_fee_cents').notNull(),
+  netCents: integer('net_cents').notNull(),
+  currency: text('currency').notNull().default('usd'),
+  status: text('status').notNull().default('pending'), // 'pending' | 'paid' | 'failed'
+  stripeCheckoutSessionId: text('stripe_checkout_session_id').unique(),
+  stripePaymentIntentId: text('stripe_payment_intent_id'),
+  createdAt: timestamp('created_at').defaultNow().notNull(),
+  paidAt: timestamp('paid_at'),
+}, (t) => [
+  index('chapter_purchases_buyer_idx').on(t.buyerEmail, t.adventureId),
+  index('chapter_purchases_seller_idx').on(t.sellerEmail, t.status),
+])
+
+// Readers who asked to be told when a story gets a new chapter (separate from following the writer).
+export const storyAlerts = pgTable('story_alerts', {
+  id: uuid('id').primaryKey().$defaultFn(() => crypto.randomUUID()),
+  userEmail: text('user_email').notNull().references(() => users.email, { onDelete: 'cascade' }),
+  adventureId: uuid('adventure_id').notNull().references(() => adventures.id, { onDelete: 'cascade' }),
+  createdAt: timestamp('created_at').defaultNow().notNull(),
+}, (t) => [
+  uniqueIndex('story_alerts_pair_idx').on(t.userEmail, t.adventureId),
+  index('story_alerts_adventure_idx').on(t.adventureId),
 ])
 
 export const organizations = pgTable('organizations', {
@@ -633,6 +682,7 @@ export type AdminMessage = typeof adminMessages.$inferSelect
 export type User = typeof users.$inferSelect
 export type Tip = typeof tips.$inferSelect
 export type NewTip = typeof tips.$inferInsert
+export type ChapterPurchase = typeof chapterPurchases.$inferSelect
 export type Organization = typeof organizations.$inferSelect
 export type OrganizationGroup = typeof organizationGroups.$inferSelect
 export type MemberGroupPermission = typeof memberGroupPermissions.$inferSelect

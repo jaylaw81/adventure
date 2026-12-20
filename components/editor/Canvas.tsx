@@ -20,7 +20,7 @@ import {
   MarkerType,
 } from '@xyflow/react'
 import '@xyflow/react/dist/style.css'
-import { Plus, Pencil, Trash2, BookMarked, Check, X, ChevronRight, GitBranch, BookOpen } from 'lucide-react'
+import { Plus, Pencil, Trash2, BookMarked, Check, X, ChevronRight, GitBranch, BookOpen, CalendarClock } from 'lucide-react'
 
 import StoryNode, { type StoryNodeData } from './StoryNode'
 import EditableEdge from './EditableEdge'
@@ -31,6 +31,8 @@ import AddSceneBar from './AddSceneBar'
 import AdventureSettingsModal from '@/components/shared/AdventureSettingsModal'
 import ConfirmModal from '@/components/shared/ConfirmModal'
 import InputModal from './InputModal'
+import ChapterReleasesModal from './ChapterReleasesModal'
+import ChapterStatusIcons from './ChapterStatusIcons'
 import WorldBuilderPanel from './WorldBuilder/WorldBuilderPanel'
 import ChoicePathModal from './WorldBuilder/ChoicePathModal'
 import type { Node, Choice, Adventure, Chapter } from '@/lib/schema'
@@ -96,9 +98,10 @@ interface ChaptersNavBarProps {
   onAdd: () => void
   onRename: (id: string, title: string) => void
   onDelete: (id: string) => void
+  onReleases: () => void
 }
 
-function ChaptersNavBar({ chapters, activeChapterId, onSelect, onAdd, onRename, onDelete }: ChaptersNavBarProps) {
+function ChaptersNavBar({ chapters, activeChapterId, onSelect, onAdd, onRename, onDelete, onReleases }: ChaptersNavBarProps) {
   const [editingId, setEditingId] = useState<string | null>(null)
   const [editValue, setEditValue] = useState('')
 
@@ -169,6 +172,7 @@ function ChaptersNavBar({ chapters, activeChapterId, onSelect, onAdd, onRename, 
                 ) : (
                   <span className="text-xs font-medium whitespace-nowrap max-w-[10rem] truncate">{ch.title}</span>
                 )}
+                <ChapterStatusIcons chapter={ch} />
 
                 {editingId !== ch.id && (
                   <div className="flex items-center gap-0.5 shrink-0 opacity-50 group-hover:opacity-100 focus-within:opacity-100 transition-opacity">
@@ -199,6 +203,15 @@ function ChaptersNavBar({ chapters, activeChapterId, onSelect, onAdd, onRename, 
           >
             <Plus size={13} />
           </button>
+          {chapters.length > 1 && (
+            <button
+              onClick={onReleases}
+              className="shrink-0 ml-auto flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-teal-500/40 text-teal-300 hover:bg-teal-500/15 text-xs font-semibold transition-colors"
+            >
+              <CalendarClock size={12} />
+              Releases &amp; pricing
+            </button>
+          )}
         </>
       )}
     </div>
@@ -231,6 +244,7 @@ function CanvasInner({ adventure, initialNodes, initialChoices, initialChapters,
   const [showChapterModal, setShowChapterModal] = useState(false)
   const [chapterNameDraft, setChapterNameDraft] = useState('')
   const [chapterDeleteTarget, setChapterDeleteTarget] = useState<{ id: string; title: string } | null>(null)
+  const [showReleases, setShowReleases] = useState(false)
   const [choiceModalId, setChoiceModalId] = useState<string | null>(null)
 
   // Warn before leaving with unsaved changes
@@ -524,6 +538,18 @@ function CanvasInner({ adventure, initialNodes, initialChoices, initialChapters,
           icon={<BookOpen size={16} />}
         />
       )}
+      {showReleases && (
+        <ChapterReleasesModal
+          adventureId={adventure.id}
+          onClose={() => setShowReleases(false)}
+          onSaved={updated => setDbChapters(prev => prev.map(c => {
+            const u = updated.find(x => x.id === c.id)
+            return u
+              ? { ...c, releaseStatus: u.releaseStatus, releaseAt: u.releaseAt ? new Date(`${u.releaseAt}T14:00:00Z`) : null, isPaid: u.isPaid, priceCents: u.priceCents }
+              : c
+          }))}
+        />
+      )}
       {chapterDeleteTarget && (
         <ConfirmModal
           title={`Delete "${chapterDeleteTarget.title}"?`}
@@ -551,6 +577,7 @@ function CanvasInner({ adventure, initialNodes, initialChoices, initialChapters,
           onAdd={handleAddChapter}
           onRename={handleRenameChapter}
           onDelete={handleDeleteChapter}
+          onReleases={() => setShowReleases(true)}
         />
       )}
       <div className="flex flex-1 overflow-hidden">
@@ -571,6 +598,7 @@ function CanvasInner({ adventure, initialNodes, initialChoices, initialChapters,
             onChapterAdd={handleAddChapter}
             onChapterRename={handleRenameChapter}
             onChapterDelete={handleDeleteChapter}
+            onChapterReleases={() => setShowReleases(true)}
           />
         )}
 
