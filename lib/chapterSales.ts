@@ -25,7 +25,7 @@ export const CHAPTER_PLATFORM_FEE_PERCENT = (() => {
 
 // A $1.99 floor keeps Stripe's fixed ~30¢ fee from eating most of a sale.
 export const SALE_MIN_CENTS = 199
-export const SALE_MAX_CENTS = 699
+export const SALE_MAX_CENTS = 699 // also enforced by DB check constraints in lib/schema.ts
 
 export function saleFeeCents(grossCents: number): number {
   return Math.round((grossCents * CHAPTER_PLATFORM_FEE_PERCENT) / 100)

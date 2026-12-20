@@ -1,4 +1,4 @@
-import { pgTable, uuid, text, timestamp, doublePrecision, integer, boolean, index, uniqueIndex, json } from 'drizzle-orm/pg-core'
+import { pgTable, uuid, text, timestamp, doublePrecision, integer, boolean, index, uniqueIndex, json, check } from 'drizzle-orm/pg-core'
 import { sql } from 'drizzle-orm'
 
 // Forward-declare chapters so nodes can reference it below
@@ -70,6 +70,8 @@ export const adventures = pgTable('adventures', {
 }, (t) => [
   index('adventures_user_email_idx').on(t.userEmail),
   index('adventures_is_public_idx').on(t.isPublic),
+  // Keep in step with SALE_MIN_CENTS / SALE_MAX_CENTS in lib/chapterSales.ts.
+  check('adventures_story_price_range', sql`${t.storyPriceCents} is null or ${t.storyPriceCents} between 199 and 699`),
 ])
 
 export const chapters = pgTable('chapters', {
@@ -90,6 +92,8 @@ export const chapters = pgTable('chapters', {
   createdAt: timestamp('created_at').defaultNow().notNull(),
 }, (t) => [
   index('chapters_adventure_id_idx').on(t.adventureId),
+  // Keep in step with SALE_MIN_CENTS / SALE_MAX_CENTS in lib/chapterSales.ts.
+  check('chapters_price_range', sql`${t.priceCents} is null or ${t.priceCents} between 199 and 699`),
 ])
 
 export const nodes = pgTable('nodes', {
