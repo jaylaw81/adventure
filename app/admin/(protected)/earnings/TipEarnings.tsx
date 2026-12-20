@@ -26,24 +26,24 @@ interface TipData {
   }[]
 }
 
-const money = (c: number) => formatCents(Math.round(c))
+export const money = (c: number) => formatCents(Math.round(c))
 
-function monthLabel(ym: string) {
+export function monthLabel(ym: string) {
   const [y, m] = ym.split('-').map(Number)
   return new Date(y, m - 1, 1).toLocaleDateString('en-US', { month: 'short', year: 'numeric' })
 }
 
-function dateLabel(iso: string) {
+export function dateLabel(iso: string) {
   return new Date(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
 }
 
-const STATUS_CHIP: Record<string, string> = {
+export const STATUS_CHIP: Record<string, string> = {
   paid: 'bg-green-100 text-green-700',
   pending: 'bg-slate-100 text-slate-500',
   failed: 'bg-red-100 text-red-700',
 }
 
-function Stat({ label, value, sub, icon, accent }: { label: string; value: string; sub?: string; icon: React.ReactNode; accent: string }) {
+export function Stat({ label, value, sub, icon, accent }: { label: string; value: string; sub?: string; icon: React.ReactNode; accent: string }) {
   return (
     <div className="bg-white border border-slate-200 rounded-xl p-5 shadow-sm">
       <div className="flex items-start justify-between gap-3">
@@ -58,7 +58,7 @@ function Stat({ label, value, sub, icon, accent }: { label: string; value: strin
   )
 }
 
-function Panel({ title, note, children }: { title: string; note?: string; children: React.ReactNode }) {
+export function Panel({ title, note, children }: { title: string; note?: string; children: React.ReactNode }) {
   return (
     <div className="bg-white border border-slate-200 rounded-xl shadow-sm overflow-hidden">
       <div className="px-5 py-3.5 border-b border-slate-200 bg-slate-50 flex items-center justify-between gap-3">

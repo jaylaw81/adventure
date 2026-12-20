@@ -8,6 +8,7 @@ import {
 } from 'lucide-react'
 import { formatCents } from '@/lib/pricing'
 import TipEarnings from './TipEarnings'
+import ChapterSalesEarnings from './ChapterSalesEarnings'
 
 interface EarningsData {
   mrrCents: number
@@ -281,6 +282,7 @@ export default function AdminEarningsPage() {
       )}
 
       <TipEarnings />
+      <ChapterSalesEarnings />
     </div>
   )
 }
