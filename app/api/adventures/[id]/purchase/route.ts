@@ -5,7 +5,7 @@ import { authOptions } from '@/lib/auth'
 import { db } from '@/lib/db'
 import { adventures, chapterPurchases, chapters, users } from '@/lib/schema'
 import { stripe, SITE_URL } from '@/lib/stripe'
-import { getSellerStatus, isChapterReleased, ownsChapter, ownsStory, saleFeeCents } from '@/lib/chapterSales'
+import { getSellerStatus, isChapterReleased, ownsChapter, ownsStory, saleFeeCents, SALE_MAX_CENTS, SALE_MIN_CENTS } from '@/lib/chapterSales'
 
 // Starts a Stripe Checkout for unlocking a story's paid chapters (scope 'story') or one chapter.
 // Same Connect destination charge as tips: StoryQuestor keeps application_fee_amount, the writer's
@@ -48,6 +48,12 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
       if (await ownsChapter(buyerEmail, id, row.id)) return NextResponse.json({ error: 'You already own this chapter', owned: true }, { status: 409 })
       chapter = row
       amountCents = row.priceCents
+    }
+
+    // Backstop: never charge a stored price outside the allowed range (e.g. one saved before the
+    // limits changed, or edited directly in the database). Prices are only ever read from the DB.
+    if (!Number.isInteger(amountCents) || amountCents < SALE_MIN_CENTS || amountCents > SALE_MAX_CENTS) {
+      return NextResponse.json({ error: "This price isn't available right now" }, { status: 400 })
     }
 
     const feeCents = saleFeeCents(amountCents)
