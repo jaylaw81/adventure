@@ -6,6 +6,10 @@ Skip: dependency bumps, lint fixes, internal refactors, admin-only infrastructur
 
 ---
 
+## 2026-12-25
+
+- **Tidier top menu**: When you're signed in, the how-to page, writing guide, blog and resources now share one Learn menu, so the bar no longer looks squished while you read a story. Tablets and narrow windows get the same menu button as phones.
+
 ## 2026-12-19
 
 - **Sell your chapters**: Monthly and Yearly writers can set a price for the whole story, for single chapters, or both ($1.99 to $6.99), from Releases & pricing in the editor's chapter bar. The first chapter is always free. Readers unlock chapters by card, the money goes to the writer's bank through Stripe with StoryQuestor keeping 10%, and sales show up in the Earnings tab.

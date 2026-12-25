@@ -24,7 +24,7 @@ function NavLink({ href, children }: { href: string; children: React.ReactNode }
   return (
     <Link
       href={href}
-      className={`relative px-1 py-0.5 text-sm font-medium transition-colors ${
+      className={`relative px-1 py-0.5 text-sm font-medium whitespace-nowrap transition-colors ${
         active ? 'text-violet-300' : 'text-white/70 hover:text-white'
       }`}
     >
@@ -33,6 +33,73 @@ function NavLink({ href, children }: { href: string; children: React.ReactNode }
         <span className="absolute -bottom-[17px] left-0 right-0 h-0.5 bg-violet-400 rounded-full" />
       )}
     </Link>
+  )
+}
+
+const LEARN_LINKS = [
+  { href: '/how-to', label: 'How StoryQuestor works' },
+  { href: '/guide', label: 'Writing guide' },
+  { href: '/blog', label: 'Blog' },
+  { href: '/resources', label: 'Resources' },
+]
+
+/** Signed-in users have more in the bar (New Story, account menu), so the help pages share one menu. */
+function LearnMenu() {
+  const pathname = usePathname()
+  const [open, setOpen] = useState(false)
+  const ref = useRef<HTMLDivElement>(null)
+  const isCurrent = (href: string) => pathname === href || pathname.startsWith(`${href}/`)
+  const active = LEARN_LINKS.some(l => isCurrent(l.href))
+
+  useEffect(() => {
+    if (!open) return
+    const onDown = (e: MouseEvent) => {
+      if (!ref.current?.contains(e.target as Node)) setOpen(false)
+    }
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setOpen(false) }
+    document.addEventListener('mousedown', onDown)
+    document.addEventListener('keydown', onKey)
+    return () => {
+      document.removeEventListener('mousedown', onDown)
+      document.removeEventListener('keydown', onKey)
+    }
+  }, [open])
+
+  return (
+    <div ref={ref} className="relative">
+      <button
+        onClick={() => setOpen(v => !v)}
+        aria-expanded={open}
+        className={`relative flex items-center gap-1 px-1 py-0.5 text-sm font-medium whitespace-nowrap transition-colors ${
+          active ? 'text-violet-300' : 'text-white/70 hover:text-white'
+        }`}
+      >
+        Learn
+        <ChevronDown size={13} className={`transition-transform ${open ? 'rotate-180' : ''}`} />
+        {active && (
+          <span className="absolute -bottom-[17px] left-0 right-0 h-0.5 bg-violet-400 rounded-full" />
+        )}
+      </button>
+      {open && (
+        <div
+          className="absolute left-0 top-full mt-3 w-56 py-1 rounded-xl border border-white/10 shadow-2xl overflow-hidden"
+          style={{ background: 'linear-gradient(160deg, #2d0b69, #1a1040)' }}
+        >
+          {LEARN_LINKS.map(l => (
+            <Link
+              key={l.href}
+              href={l.href}
+              onClick={() => setOpen(false)}
+              className={`block px-4 py-2.5 text-sm transition-colors hover:bg-white/5 ${
+                isCurrent(l.href) ? 'text-violet-300' : 'text-white/80 hover:text-white'
+              }`}
+            >
+              {l.label}
+            </Link>
+          ))}
+        </div>
+      )}
+    </div>
   )
 }
 
@@ -105,7 +172,7 @@ export default function Header() {
         />
       )}
 
-      <div className="max-w-6xl mx-auto px-5 h-16 flex items-center gap-6">
+      <div className="max-w-6xl mx-auto px-5 h-16 flex items-center gap-2 lg:gap-4 xl:gap-6">
 
         {/* Logo */}
         <Link href="/" className="flex items-center gap-2.5 group shrink-0">
@@ -120,15 +187,19 @@ export default function Header() {
         </Link>
 
         {/* Nav links */}
-        <nav className="hidden sm:flex items-center gap-5 ml-2">
+        <nav className="hidden lg:flex items-center gap-2 xl:gap-5 ml-2">
           {session?.user.profileComplete && <NavLink href="/">My Stories</NavLink>}
           {session?.user.tier === 'organization' && <NavLink href="/org">My Org</NavLink>}
           {(!session || session.user.profileComplete) && (
             <>
               <NavLink href="/explore">Explore</NavLink>
-              <NavLink href="/how-to">Guide</NavLink>
-              <NavLink href="/guide">Learn</NavLink>
-              <NavLink href="/blog">Blog</NavLink>
+              {session ? <LearnMenu /> : (
+                <>
+                  <NavLink href="/how-to">Guide</NavLink>
+                  <NavLink href="/guide">Learn</NavLink>
+                  <NavLink href="/blog">Blog</NavLink>
+                </>
+              )}
             </>
           )}
           {(!session || (session.user.tier !== 'organization' && session.user.subscriptionStatus !== 'active' && session.user.subscriptionStatus !== 'trialing')) && (
@@ -136,9 +207,7 @@ export default function Header() {
           )}
           {!session && <NavLink href="/pricing">Pricing</NavLink>}
           {!session && <NavLink href="/organizations">For Schools</NavLink>}
-          {(!session || session.user.profileComplete) && (
-            <NavLink href="/resources">Resources</NavLink>
-          )}
+          {!session && <NavLink href="/resources">Resources</NavLink>}
         </nav>
 
         {/* Notification bell */}
@@ -147,7 +216,7 @@ export default function Header() {
         {/* Global mute — mobile */}
         <button
           onClick={handleGlobalMuteToggle}
-          className={`sm:hidden p-2 rounded-lg text-white/60 hover:text-white hover:bg-white/10 transition-colors ${session ? '' : 'ml-auto'}`}
+          className={`lg:hidden p-2 rounded-lg text-white/60 hover:text-white hover:bg-white/10 transition-colors ${session ? '' : 'ml-auto'}`}
           aria-label={globalMuted ? 'Unmute sounds' : 'Mute sounds'}
         >
           {globalMuted ? <VolumeX size={17} /> : <Volume2 size={17} />}
@@ -156,14 +225,14 @@ export default function Header() {
         {/* Hamburger — mobile only */}
         <button
           onClick={() => setMobileOpen(v => !v)}
-          className="sm:hidden p-2 rounded-lg text-white/70 hover:text-white hover:bg-white/10 transition-colors"
+          className="lg:hidden p-2 rounded-lg text-white/70 hover:text-white hover:bg-white/10 transition-colors"
           aria-label="Toggle menu"
         >
           {mobileOpen ? <X size={20} /> : <Menu size={20} />}
         </button>
 
         {/* Global mute toggle — desktop */}
-        <div className={`hidden sm:block relative group ${session ? '' : 'ml-auto'}`}>
+        <div className={`hidden lg:block relative group ${session ? '' : 'ml-auto'}`}>
           <button
             onClick={handleGlobalMuteToggle}
             className="p-2 rounded-lg text-white/60 hover:text-white hover:bg-white/10 transition-colors"
@@ -178,7 +247,7 @@ export default function Header() {
         </div>
 
         {/* Right side */}
-        <div className="hidden sm:flex items-center gap-3">
+        <div className="hidden lg:flex items-center gap-3">
           {status === 'loading' ? (
             <div className="w-8 h-8 rounded-full bg-white/10 animate-pulse" />
           ) : session ? (
@@ -186,7 +255,7 @@ export default function Header() {
               {session.user.profileComplete && pathname !== '/' && (
                 <Link
                   href="/create"
-                  className="hidden sm:flex items-center gap-1.5 px-4 py-2 rounded-lg text-sm font-semibold text-white transition-all hover:scale-105 hover:brightness-110"
+                  className="flex items-center gap-1.5 px-4 py-2 rounded-lg text-sm font-semibold whitespace-nowrap text-white transition-all hover:scale-105 hover:brightness-110"
                   style={{ background: 'linear-gradient(135deg, #7c3aed, #6d28d9)' }}
                 >
                   + New Story
@@ -195,7 +264,7 @@ export default function Header() {
               {!session.user.profileComplete && (
                 <Link
                   href="/profile?required=1"
-                  className="hidden sm:flex items-center gap-1.5 px-4 py-2 rounded-lg text-sm font-semibold bg-violet-500/20 text-violet-300 border border-violet-500/40 hover:bg-violet-500/30 transition-colors"
+                  className="flex items-center gap-1.5 px-4 py-2 rounded-lg text-sm font-semibold whitespace-nowrap bg-violet-500/20 text-violet-300 border border-violet-500/40 hover:bg-violet-500/30 transition-colors"
                 >
                   Complete your profile →
                 </Link>
@@ -222,7 +291,7 @@ export default function Header() {
                       {(session.user?.name ?? session.user?.email ?? '?')[0].toUpperCase()}
                     </div>
                   )}
-                  <span className="text-sm text-white/80 hidden sm:block max-w-[120px] truncate">
+                  <span className="text-sm text-white/80 max-w-[120px] truncate">
                     {session.user?.name ?? session.user?.email}
                   </span>
                   <ChevronDown size={13} className={`text-white/50 transition-transform ${menuOpen ? 'rotate-180' : ''}`} />
@@ -300,13 +369,13 @@ export default function Header() {
             <div className="flex items-center gap-2">
               <Link
                 href="/sign-in"
-                className="text-sm font-medium text-white/70 hover:text-white transition-colors px-3 py-2"
+                className="text-sm font-medium text-white/70 hover:text-white whitespace-nowrap transition-colors px-3 py-2"
               >
                 Sign in
               </Link>
               <Link
                 href="/sign-up"
-                className="flex items-center gap-1.5 px-4 py-2 rounded-lg text-sm font-semibold text-white transition-all hover:scale-105 hover:brightness-110"
+                className="flex items-center gap-1.5 px-4 py-2 rounded-lg text-sm font-semibold whitespace-nowrap text-white transition-all hover:scale-105 hover:brightness-110"
                 style={{ background: 'linear-gradient(135deg, #7c3aed, #6d28d9)' }}
               >
                 Sign up free
@@ -336,7 +405,7 @@ export default function Header() {
       {/* Mobile menu panel */}
       {mobileOpen && (
         <div
-          className="sm:hidden border-t border-white/10 px-5 py-4 flex flex-col gap-1"
+          className="lg:hidden border-t border-white/10 px-5 py-4 flex flex-col gap-1"
           style={{ background: 'linear-gradient(160deg, #2d0b69, #1a1040)' }}
         >
           {session?.user.profileComplete && (
