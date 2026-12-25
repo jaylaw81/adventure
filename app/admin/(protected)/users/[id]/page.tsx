@@ -9,6 +9,7 @@ import {
   Mail, X, Send, MessageSquare, ChevronDown, ChevronUp, Clock,
   Eye, EyeOff, Network,
 } from 'lucide-react'
+import UserDetails from '@/components/admin/UserDetails'
 
 const AUDIENCE_LABEL: Record<string, string> = {
   all: 'All Ages',
@@ -444,6 +445,9 @@ export default function AdminUserDetailPage() {
           </div>
         </div>
       </div>
+
+      {/* Keyed so moving to another user never shows the previous one's details */}
+      <UserDetails key={id} userId={id} />
 
       {/* Accounts sharing this signup IP */}
       {sharedIpUsers.length > 0 && (
