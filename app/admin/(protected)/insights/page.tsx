@@ -12,6 +12,7 @@ import {
   MailCheck,
 } from 'lucide-react'
 import GrowthInsights from '@/components/admin/GrowthInsights'
+import DemographicsInsights from '@/components/admin/DemographicsInsights'
 import { presetHref } from '@/lib/segmentPresets'
 
 interface TrialUser {
@@ -398,6 +399,9 @@ export default function AdminInsightsPage() {
 
       {/* ── Growth & conversion ─────────────────────────────────────────────── */}
       <GrowthInsights />
+
+      {/* ── Demographics ────────────────────────────────────────────────────── */}
+      <DemographicsInsights />
 
       {/* ── Platform snapshot ────────────────────────────────────────────────── */}
       <section>

@@ -15,7 +15,7 @@ interface GrowthData {
   readers: { id: string; title: string; storyType: string | null; starts: number; completions: number; topExit: string | null; topExitCount: number | null }[]
 }
 
-const pct = (part: number, whole: number) => (whole > 0 ? `${Math.round((part / whole) * 100)}%` : '–')
+export const pct = (part: number, whole: number) => (whole > 0 ? `${Math.round((part / whole) * 100)}%` : '–')
 
 function formatMinutes(m: number | null): string {
   if (m === null) return '–'
@@ -24,7 +24,7 @@ function formatMinutes(m: number | null): string {
   return `${Math.round(m / 1440)} days`
 }
 
-function Card({ title, note, children }: { title: string; note?: string; children: React.ReactNode }) {
+export function Card({ title, note, children }: { title: string; note?: string; children: React.ReactNode }) {
   return (
     <div className="bg-white border border-slate-200 rounded-xl p-5 shadow-sm">
       <h3 className="text-sm font-semibold text-slate-700">{title}</h3>
@@ -34,11 +34,11 @@ function Card({ title, note, children }: { title: string; note?: string; childre
   )
 }
 
-function Empty({ children }: { children: React.ReactNode }) {
+export function Empty({ children }: { children: React.ReactNode }) {
   return <p className="text-sm text-slate-400">{children}</p>
 }
 
-function Table({ head, rows }: { head: string[]; rows: (string | number)[][] }) {
+export function Table({ head, rows }: { head: string[]; rows: (string | number)[][] }) {
   return (
     <div className="overflow-x-auto">
       <table className="w-full text-sm">
