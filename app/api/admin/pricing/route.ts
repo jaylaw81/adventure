@@ -11,6 +11,7 @@ import {
   type PricingConfig,
   type BillingInterval,
 } from '@/lib/pricing'
+import { recordPriceChange } from '@/lib/pricingHistory'
 
 async function requireAdmin() {
   const session = await getServerSession(authOptions)
@@ -125,6 +126,8 @@ export async function POST(req: Request) {
   }
 
   await savePricingConfig(config)
+  // Admin → Insights compares results by price period; the prices are already live if this fails
+  await recordPriceChange(config).catch(err => console.error('Recording the price change failed:', err))
 
   const affected = await getAffectedSubscribers(config)
   return NextResponse.json({ config, affected })

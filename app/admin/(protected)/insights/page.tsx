@@ -11,6 +11,7 @@ import {
   Search, MousePointerClick, Eye,
   MailCheck,
 } from 'lucide-react'
+import PricingInsights from '@/components/admin/PricingInsights'
 import GrowthInsights from '@/components/admin/GrowthInsights'
 import DemographicsInsights from '@/components/admin/DemographicsInsights'
 import { presetHref } from '@/lib/segmentPresets'
@@ -396,6 +397,9 @@ export default function AdminInsightsPage() {
           </div>
         )}
       </section>
+
+      {/* ── Pricing ─────────────────────────────────────────────────────────── */}
+      <PricingInsights />
 
       {/* ── Growth & conversion ─────────────────────────────────────────────── */}
       <GrowthInsights />
