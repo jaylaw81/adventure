@@ -30,32 +30,109 @@ function niceMax(v: number) {
   return (n <= 1 ? 1 : n <= 2 ? 2 : n <= 4 ? 4 : n <= 6 ? 6 : n <= 8 ? 8 : 10) * p
 }
 
+const monthLabel = (key: string, long = false) =>
+  new Date(`${key}-01T00:00:00Z`).toLocaleDateString('en-US', { month: 'short', year: long ? 'numeric' : undefined, timeZone: 'UTC' })
+const newSubscribers = (r: TrendMonth) => SERIES.reduce((n, s) => n + r.started[s], 0)
+const per100 = (r: TrendMonth) => (r.signups ? ((newSubscribers(r) / r.signups) * 100).toFixed(1) : '–')
+
+/** Signups above new subscribers. Separate scales, because signups run about 20 times higher and would flatten the other line. */
+function SignupLines({ rows }: { rows: TrendMonth[] }) {
+  const [hover, setHover] = useState<number | null>(null)
+  const panels = [
+    { name: 'New signups', color: 'var(--line-signups)', values: rows.map(r => r.signups) },
+    { name: 'New subscribers', color: 'var(--line-subscribers)', values: rows.map(newSubscribers) },
+  ]
+  const x = (i: number) => ((i + 0.5) / rows.length) * 100
+  const last = rows.length - 1
+  return (
+    <div className="relative" onPointerLeave={() => setHover(null)}>
+      {panels.map(p => {
+        const max = niceMax(Math.max(0, ...p.values))
+        const y = (v: number) => 100 - (v / max) * 100
+        return (
+          <div key={p.name} className="mb-5">
+            <p className="flex items-center gap-1.5 text-xs font-medium text-slate-600 mb-3">
+              <span aria-hidden className="w-3.5 h-0.5 rounded-full" style={{ background: p.color }} />{p.name}
+            </p>
+            <div className="flex gap-2">
+              <div aria-hidden className="relative w-9 h-28 text-[11px] text-slate-500 tabular-nums">
+                {[0, 0.5, 1].map(f => <span key={f} className="absolute right-0 translate-y-1/2" style={{ bottom: `${f * 100}%` }}>{(f * max).toLocaleString()}</span>)}
+              </div>
+              <div className="relative flex-1 min-w-0 h-28">
+                {[0, 0.5, 1].map(f => <div key={f} aria-hidden className={`absolute inset-x-0 border-t ${f === 0 ? 'border-slate-300' : 'border-slate-100'}`} style={{ bottom: `${f * 100}%` }} />)}
+                {hover !== null && <div aria-hidden className="absolute inset-y-0 border-l border-slate-400" style={{ left: `${x(hover)}%` }} />}
+                <svg aria-hidden className="absolute inset-0 w-full h-full overflow-visible" viewBox="0 0 100 100" preserveAspectRatio="none">
+                  <polyline points={p.values.map((v, i) => `${x(i)},${y(v)}`).join(' ')} fill="none" strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" vectorEffect="non-scaling-stroke" style={{ stroke: p.color }} />
+                </svg>
+                {p.values.map((v, i) => (i === last || i === hover) && (
+                  <span key={i} aria-hidden className="absolute w-3 h-3 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 pricing-dot" style={{ left: `${x(i)}%`, top: `${y(v)}%`, background: p.color }} />
+                ))}
+              </div>
+            </div>
+          </div>
+        )
+      })}
+      {/* One hover and keyboard target per month, covering both lines */}
+      <div className="absolute inset-y-0 right-0 left-11 flex">
+        {rows.map((r, i) => (
+          <button
+            key={r.month} type="button" onPointerEnter={() => setHover(i)} onFocus={() => setHover(i)} onBlur={() => setHover(null)}
+            aria-label={`${monthLabel(r.month, true)}: ${r.signups} signups, ${newSubscribers(r)} new subscribers, ${per100(r)} per 100 signups`}
+            className="flex-1 min-w-0 cursor-default rounded focus-visible:outline-2 focus-visible:outline-violet-500"
+          />
+        ))}
+        {hover !== null && (
+          <div
+            className="pointer-events-none absolute top-6 z-10 w-44 rounded-lg border border-slate-200 bg-white px-3 py-2 shadow-lg text-xs text-slate-600"
+            style={hover < rows.length / 2 ? { left: `${((hover + 1) / rows.length) * 100}%` } : { right: `${((rows.length - hover) / rows.length) * 100}%` }}
+          >
+            <p className="font-medium text-slate-500 mb-1">{monthLabel(rows[hover].month, true)}</p>
+            {panels.map(p => (
+              <p key={p.name} className="flex items-center gap-2 py-0.5">
+                <span aria-hidden className="w-3 h-0.5 rounded-full" style={{ background: p.color }} />{p.name}
+                <span className="ml-auto font-semibold text-slate-900 tabular-nums">{p.values[hover]}</span>
+              </p>
+            ))}
+            <p className="flex py-0.5">Per 100 signups<span className="ml-auto font-semibold text-slate-900 tabular-nums">{per100(rows[hover])}</span></p>
+          </div>
+        )}
+      </div>
+      <div aria-hidden className="flex ml-11 -mt-3 text-[11px] text-slate-500">
+        {rows.map((r, i) => <span key={r.month} className={`flex-1 min-w-0 text-center ${i % 2 === rows.length % 2 ? 'max-sm:invisible' : ''}`}>{monthLabel(r.month)}</span>)}
+      </div>
+    </div>
+  )
+}
+
 /** Stacked columns per month, split by plan. Colours are the validated slots 1–3, with dark steps in admin dark mode. */
 function TrendChart({ rows }: { rows: TrendMonth[] }) {
-  const [metric, setMetric] = useState<'revenue' | 'started'>('revenue')
+  const [view, setView] = useState<'revenue' | 'started' | 'signups'>('revenue')
+  const metric = view === 'revenue' ? 'revenue' : 'started'
   const [table, setTable] = useState(false)
   const [hover, setHover] = useState<number | null>(null)
   const scale = metric === 'revenue' ? 100 : 1
   const total = (r: TrendMonth) => SERIES.reduce((n, s) => n + r[metric][s], 0) / scale
   const max = niceMax(Math.max(0, ...rows.map(total)))
   const show = (v: number) => (metric === 'revenue' ? usd(v) : v.toLocaleString())
-  const label = (key: string, long = false) =>
-    new Date(`${key}-01T00:00:00Z`).toLocaleDateString('en-US', { month: 'short', year: long ? 'numeric' : undefined, timeZone: 'UTC' })
+  const label = monthLabel
   const seg = (on: boolean) => `px-2.5 py-1 text-xs font-medium rounded-md transition-colors ${on ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-500 hover:text-slate-800'}`
 
   return (
     <div className="pricing-chart">
       <style>{`
-        .pricing-chart { --plan-week: #257de0; --plan-month: #f47230; --plan-year: #00b894 }
-        .admin-root[data-admin-theme="dark"] .pricing-chart { --plan-week: #338ced; --plan-month: #e76624; --plan-year: #00a888 }
+        .pricing-chart { --plan-week: #257de0; --plan-month: #f47230; --plan-year: #00b894; --line-signups: #64748b; --line-subscribers: #7c3aed }
+        .admin-root[data-admin-theme="dark"] .pricing-chart { --plan-week: #338ced; --plan-month: #e76624; --plan-year: #00a888; --line-signups: #94a3b8; --line-subscribers: #a78bfa }
+        .pricing-dot { border-color: #fff }
+        .admin-root[data-admin-theme="dark"] .pricing-dot { border-color: #0f172a }
       `}</style>
       <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
         <div role="group" aria-label="Measure" className="inline-flex bg-slate-100 rounded-lg p-0.5">
-          <button type="button" aria-pressed={metric === 'revenue'} onClick={() => setMetric('revenue')} className={seg(metric === 'revenue')}>Money collected</button>
-          <button type="button" aria-pressed={metric === 'started'} onClick={() => setMetric('started')} className={seg(metric === 'started')}>New subscribers</button>
+          <button type="button" aria-pressed={view === 'revenue'} onClick={() => setView('revenue')} className={seg(view === 'revenue')}>Money collected</button>
+          <button type="button" aria-pressed={view === 'started'} onClick={() => setView('started')} className={seg(view === 'started')}>New subscribers</button>
+          <button type="button" aria-pressed={view === 'signups'} onClick={() => setView('signups')} className={seg(view === 'signups')}>Signups vs subscribers</button>
         </div>
         <div className="flex items-center gap-4">
-          {SERIES.map(s => (
+          {view !== 'signups' && SERIES.map(s => (
             <span key={s} className="flex items-center gap-1.5 text-xs text-slate-600">
               <span aria-hidden className="w-2.5 h-2.5 rounded-sm" style={{ background: `var(--plan-${s})` }} />{PLAN[s]}
             </span>
@@ -66,7 +143,12 @@ function TrendChart({ rows }: { rows: TrendMonth[] }) {
         </div>
       </div>
 
-      {table ? (
+      {view === 'signups' ? (table ? (
+        <Table
+          head={['Month', 'New signups', 'New subscribers', 'Per 100 signups']}
+          rows={[...rows].reverse().map(r => [label(r.month, true), r.signups, newSubscribers(r), per100(r)])}
+        />
+      ) : <SignupLines rows={rows} />) : table ? (
         <Table
           head={['Month', ...SERIES.map(s => PLAN[s]), 'Total']}
           rows={[...rows].reverse().map(r => [label(r.month, true), ...SERIES.map(s => show(r[metric][s])), show(total(r) * scale)])}
@@ -234,7 +316,7 @@ export default function PricingInsights() {
 
         {data.stripeOk && (
           <div className="lg:col-span-2">
-            <Card title="Month by month" note="Last 12 months, by the plan billed. This month is still filling up.">
+            <Card title="Month by month" note="Last 12 months. This month is still filling up. A subscriber counts in the month they first paid, which can be later than the month they signed up.">
               <TrendChart rows={data.trend} />
             </Card>
           </div>

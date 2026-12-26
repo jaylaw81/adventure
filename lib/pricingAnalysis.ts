@@ -257,12 +257,12 @@ export function recommend(v: Verdict, plans: PlanResult[], config: PricingConfig
   return out.sort((a, b) => rank[a.kind] - rank[b.kind])
 }
 
-/** Last 12 calendar months (UTC): money collected and new subscribers, split by billing interval. */
-export function monthlyTrend(subs: Subscriber[], chargesByInterval: { at: number; cents: number; interval: BillingInterval }[], now: number) {
+/** Last 12 calendar months (UTC): signups, plus money collected and new subscribers split by billing interval. */
+export function monthlyTrend(subs: Subscriber[], chargesByInterval: { at: number; cents: number; interval: BillingInterval }[], now: number, signups: Record<string, number> = {}) {
   const d = new Date(now)
   const keys = Array.from({ length: 12 }, (_, i) => new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() - 11 + i, 1)).toISOString().slice(0, 7))
   const empty = () => ({ week: 0, month: 0, year: 0 })
-  const rows = new Map(keys.map(k => [k, { month: k, revenue: empty(), started: empty() }]))
+  const rows = new Map(keys.map(k => [k, { month: k, signups: signups[k] ?? 0, revenue: empty(), started: empty() }]))
   const at = (t: number) => rows.get(new Date(t).toISOString().slice(0, 7))
   for (const c of chargesByInterval) { const r = at(c.at); if (r && c.interval !== 'day') r.revenue[c.interval] += c.cents }
   for (const s of subs) { const r = at(s.firstPaidAt); if (r && s.interval !== 'day') r.started[s.interval]++ }

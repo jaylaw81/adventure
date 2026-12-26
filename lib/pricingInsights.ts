@@ -89,7 +89,7 @@ export async function getPricingInsights() {
   const yearlyPeriod = [...history].reverse().findIndex(p => p.prices.year === null)
   const yearlySince = (yearlyPeriod === -1 ? history[0] : history[history.length - yearlyPeriod])?.from ?? null
 
-  const [stripeData, periods, funnel, cancelReasons, failed, yearlyViews] = await Promise.all([
+  const [stripeData, periods, funnel, cancelReasons, failed, yearlyViews, signupMonths] = await Promise.all([
     // The rest of the section still works if Stripe doesn't answer
     loadStripe(new Set(excluded.map(e => e.id))).catch(err => { console.error('[insights/pricing] Stripe failed:', err); return null }),
 
@@ -134,6 +134,13 @@ export async function getPricingInsights() {
       select
         (select count(distinct user_email) from funnel_events where event = 'subscribe_viewed' and created_at >= ${yearlySince}::timestamp)::int as viewers,
         (select count(*) from subscription_events where type = 'subscribed' and interval = 'year')::int as sold`),
+
+    // Same people as the signups in the price periods: no organization, grandfathered or admin accounts
+    rows<{ month: string; signups: number }>(sql`
+      select to_char(created_at, 'YYYY-MM') as month, count(*)::int as signups from users
+      where created_at >= date_trunc('month', now()) - interval '11 months'
+        and tier <> 'organization' and not grandfathered and email <> ${ADMIN_EMAIL}
+      group by 1`),
   ])
 
   const subscribers = stripeData?.subscribers ?? []
@@ -158,7 +165,7 @@ export async function getPricingInsights() {
     recommendations: stripeData ? recommend(v, plans, config, signals) : [],
     plans: stripeData ? plans : [],
     breakEven: breakEven(config),
-    trend: stripeData ? monthlyTrend(subscribers, stripeData.charges, now) : [],
+    trend: stripeData ? monthlyTrend(subscribers, stripeData.charges, now, Object.fromEntries(signupMonths.map(m => [m.month, m.signups]))) : [],
     periods: periods.reverse(),
     signals,
   }

@@ -8,7 +8,7 @@ Skip: dependency bumps, lint fixes, internal refactors, admin-only infrastructur
 
 ## 2026-12-26
 
-- **Pricing insights for admins**: The admin Insights page now has a Pricing section that compares the weekly, monthly and yearly plans by money kept per subscriber, shows how close there is to enough data to pick a winner, and lists what to do next. It recalculates on every visit and starts a new comparison period whenever prices change.
+- **Pricing insights for admins**: The admin Insights page now has a Pricing section that compares the weekly, monthly and yearly plans by money kept per subscriber, shows how close there is to enough data to pick a winner, charts signups against new subscribers, and lists what to do next. It recalculates on every visit and starts a new comparison period whenever prices change.
 
 ## 2026-12-25
 
