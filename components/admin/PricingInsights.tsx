@@ -35,43 +35,43 @@ const monthLabel = (key: string, long = false) =>
 const newSubscribers = (r: TrendMonth) => SERIES.reduce((n, s) => n + r.started[s], 0)
 const per100 = (r: TrendMonth) => (r.signups ? ((newSubscribers(r) / r.signups) * 100).toFixed(1) : '–')
 
-/** Signups above new subscribers. Separate scales, because signups run about 20 times higher and would flatten the other line. */
+/**
+ * Signups and new subscribers on one shared scale, so the gap between them is real. Subscribers run far lower,
+ * so that line carries its numbers; its own trend is easier to read under "New subscribers".
+ */
 function SignupLines({ rows }: { rows: TrendMonth[] }) {
   const [hover, setHover] = useState<number | null>(null)
-  const panels = [
+  const lines = [
     { name: 'New signups', color: 'var(--line-signups)', values: rows.map(r => r.signups) },
     { name: 'New subscribers', color: 'var(--line-subscribers)', values: rows.map(newSubscribers) },
   ]
+  const subscribers = lines[1].values
+  const max = niceMax(Math.max(0, ...lines.flatMap(l => l.values)))
   const x = (i: number) => ((i + 0.5) / rows.length) * 100
+  const y = (v: number) => 100 - (v / max) * 100
   const last = rows.length - 1
   return (
     <div className="relative" onPointerLeave={() => setHover(null)}>
-      {panels.map(p => {
-        const max = niceMax(Math.max(0, ...p.values))
-        const y = (v: number) => 100 - (v / max) * 100
-        return (
-          <div key={p.name} className="mb-5">
-            <p className="flex items-center gap-1.5 text-xs font-medium text-slate-600 mb-3">
-              <span aria-hidden className="w-3.5 h-0.5 rounded-full" style={{ background: p.color }} />{p.name}
-            </p>
-            <div className="flex gap-2">
-              <div aria-hidden className="relative w-9 h-28 text-[11px] text-slate-500 tabular-nums">
-                {[0, 0.5, 1].map(f => <span key={f} className="absolute right-0 translate-y-1/2" style={{ bottom: `${f * 100}%` }}>{(f * max).toLocaleString()}</span>)}
-              </div>
-              <div className="relative flex-1 min-w-0 h-28">
-                {[0, 0.5, 1].map(f => <div key={f} aria-hidden className={`absolute inset-x-0 border-t ${f === 0 ? 'border-slate-300' : 'border-slate-100'}`} style={{ bottom: `${f * 100}%` }} />)}
-                {hover !== null && <div aria-hidden className="absolute inset-y-0 border-l border-slate-400" style={{ left: `${x(hover)}%` }} />}
-                <svg aria-hidden className="absolute inset-0 w-full h-full overflow-visible" viewBox="0 0 100 100" preserveAspectRatio="none">
-                  <polyline points={p.values.map((v, i) => `${x(i)},${y(v)}`).join(' ')} fill="none" strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" vectorEffect="non-scaling-stroke" style={{ stroke: p.color }} />
-                </svg>
-                {p.values.map((v, i) => (i === last || i === hover) && (
-                  <span key={i} aria-hidden className="absolute w-3 h-3 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 pricing-dot" style={{ left: `${x(i)}%`, top: `${y(v)}%`, background: p.color }} />
-                ))}
-              </div>
-            </div>
-          </div>
-        )
-      })}
+      <div className="flex gap-2">
+        <div aria-hidden className="relative w-9 h-72 text-[11px] text-slate-500 tabular-nums">
+          {[0, 0.25, 0.5, 0.75, 1].map(f => <span key={f} className="absolute right-0 translate-y-1/2" style={{ bottom: `${f * 100}%` }}>{(f * max).toLocaleString()}</span>)}
+        </div>
+        <div aria-hidden className="relative flex-1 min-w-0 h-72">
+          {[0, 0.25, 0.5, 0.75, 1].map(f => <div key={f} className={`absolute inset-x-0 border-t ${f === 0 ? 'border-slate-300' : 'border-slate-100'}`} style={{ bottom: `${f * 100}%` }} />)}
+          {hover !== null && <div className="absolute inset-y-0 border-l border-slate-400" style={{ left: `${x(hover)}%` }} />}
+          <svg className="absolute inset-0 w-full h-full overflow-visible" viewBox="0 0 100 100" preserveAspectRatio="none">
+            {lines.map(l => (
+              <polyline key={l.name} points={l.values.map((v, i) => `${x(i)},${y(v)}`).join(' ')} fill="none" strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" vectorEffect="non-scaling-stroke" style={{ stroke: l.color }} />
+            ))}
+          </svg>
+          {lines.map(l => l.values.map((v, i) => (i === last || i === hover) && (
+            <span key={`${l.name}${i}`} className="absolute w-3 h-3 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 pricing-dot" style={{ left: `${x(i)}%`, top: `${y(v)}%`, background: l.color }} />
+          )))}
+          {subscribers.map((v, i) => v > 0 && (
+            <span key={i} className="absolute -translate-x-1/2 -translate-y-full pb-2 text-[11px] font-semibold text-slate-700 tabular-nums" style={{ left: `${x(i)}%`, top: `${y(v)}%` }}>{v}</span>
+          ))}
+        </div>
+      </div>
       {/* One hover and keyboard target per month, covering both lines */}
       <div className="absolute inset-y-0 right-0 left-11 flex">
         {rows.map((r, i) => (
@@ -87,7 +87,7 @@ function SignupLines({ rows }: { rows: TrendMonth[] }) {
             style={hover < rows.length / 2 ? { left: `${((hover + 1) / rows.length) * 100}%` } : { right: `${((rows.length - hover) / rows.length) * 100}%` }}
           >
             <p className="font-medium text-slate-500 mb-1">{monthLabel(rows[hover].month, true)}</p>
-            {panels.map(p => (
+            {lines.map(p => (
               <p key={p.name} className="flex items-center gap-2 py-0.5">
                 <span aria-hidden className="w-3 h-0.5 rounded-full" style={{ background: p.color }} />{p.name}
                 <span className="ml-auto font-semibold text-slate-900 tabular-nums">{p.values[hover]}</span>
@@ -97,7 +97,7 @@ function SignupLines({ rows }: { rows: TrendMonth[] }) {
           </div>
         )}
       </div>
-      <div aria-hidden className="flex ml-11 -mt-3 text-[11px] text-slate-500">
+      <div aria-hidden className="flex ml-11 mt-1.5 text-[11px] text-slate-500">
         {rows.map((r, i) => <span key={r.month} className={`flex-1 min-w-0 text-center ${i % 2 === rows.length % 2 ? 'max-sm:invisible' : ''}`}>{monthLabel(r.month)}</span>)}
       </div>
     </div>
@@ -132,6 +132,11 @@ function TrendChart({ rows }: { rows: TrendMonth[] }) {
           <button type="button" aria-pressed={view === 'signups'} onClick={() => setView('signups')} className={seg(view === 'signups')}>Signups vs subscribers</button>
         </div>
         <div className="flex items-center gap-4">
+          {view === 'signups' && [['New signups', 'signups'], ['New subscribers', 'subscribers']].map(([name, key]) => (
+            <span key={key} className="flex items-center gap-1.5 text-xs text-slate-600">
+              <span aria-hidden className="w-3.5 h-0.5 rounded-full" style={{ background: `var(--line-${key})` }} />{name}
+            </span>
+          ))}
           {view !== 'signups' && SERIES.map(s => (
             <span key={s} className="flex items-center gap-1.5 text-xs text-slate-600">
               <span aria-hidden className="w-2.5 h-2.5 rounded-sm" style={{ background: `var(--plan-${s})` }} />{PLAN[s]}
